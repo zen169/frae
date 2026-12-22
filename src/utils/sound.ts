@@ -1,0 +1,79 @@
+import type { SoundKind } from '../types/game';
+
+/** Zero-dependency Web Audio synthesizer for gentle cozy pet sounds. */
+let audioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  return audioCtx;
+}
+
+/** Unlock AudioContext on first user gesture (required by iOS Safari). */
+export function unlockAudio(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') {
+    void ctx.resume().catch(() => {});
+  }
+}
+
+function playTone(
+  ctx: AudioContext,
+  type: OscillatorType,
+  startFreq: number,
+  endFreq: number,
+  startTime: number,
+  duration: number,
+  gainPeak: number
+): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(startFreq, startTime);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), startTime + duration);
+
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.exponentialRampToValueAtTime(gainPeak, startTime + Math.min(0.025, duration * 0.25));
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.02);
+}
+
+/** Play a soft procedural sound cue unless muted. */
+export function playSound(kind: SoundKind, muted: boolean): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+
+  const now = ctx.currentTime;
+  switch (kind) {
+    case 'yip':
+      playTone(ctx, 'triangle', 520, 880, now, 0.14, 0.14);
+      playTone(ctx, 'sine', 784, 1046, now + 0.08, 0.18, 0.09);
+      break;
+    case 'boop':
+      playTone(ctx, 'sine', 640, 290, now, 0.09, 0.15);
+      playTone(ctx, 'triangle', 480, 720, now + 0.07, 0.08, 0.08);
+      break;
+    case 'giggle':
+      playTone(ctx, 'triangle', 460, 620, now, 0.08, 0.11);
+      playTone(ctx, 'triangle', 560, 740, now + 0.085, 0.08, 0.11);
+      playTone(ctx, 'sine', 660, 880, now + 0.17, 0.11, 0.1);
+      break;
+    case 'hop':
+      playTone(ctx, 'sine', 300, 640, now, 0.11, 0.13);
+      playTone(ctx, 'sine', 640, 520, now + 0.1, 0.07, 0.06);
+      break;
+    case 'tap':
+      playTone(ctx, 'sine', 520, 610, now, 0.055, 0.07);
+      break;
+  }
+}
+
