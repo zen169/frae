@@ -38,34 +38,41 @@ export const THEME_CONFIG = {
     frameWood: '#B98359',
     frameArtBg: '#FFF1E3',
     frameHeart: '#EE8B79',
-    shadowColor: 'rgba(84, 48, 22, 0.24)'
+    shadowColor: 'rgba(84, 48, 22, 0.24)',
+    nightOverlay: 'rgba(24, 24, 54, 0.56)',
+    nightSkyTop: '#1A2145',
+    nightSkyBottom: '#354175',
+    moonColor: '#FFF3BF',
+    lampGlow: 'rgba(255, 214, 138, 0.28)'
   },
   hud: {
-    surface: 'rgba(255, 251, 246, 0.88)',
-    border: 'rgba(218, 179, 141, 0.55)',
+    surface: 'rgba(255, 251, 246, 0.9)',
+    border: 'rgba(218, 179, 141, 0.58)',
     textPrimary: '#4A3121',
     textSecondary: '#8A6347',
     accentCoral: '#F07D62',
     accentHoney: '#F4B63F',
     accentMint: '#5CB08B',
     accentSky: '#68B2E8',
+    accentLavender: '#8B79D9',
     xpTrack: '#F0DFCE',
     xpFill: '#F4A261',
     devBtnBg: '#FFF0DF',
     devBtnText: '#8C5835'
   },
+  /** Matched to real puppy Freya: warm golden-biscuit/light fawn & creamy white. */
   freya: {
-    furMain: '#E6A76A', // warm golden caramel
-    furShade: '#CC8649', // deeper ear/tail accent
-    chestCream: '#FFF2E1', // fluffy chest & snout cream
-    earInner: '#F4B5A7', // soft rosy inner ear
-    noseDark: '#3B251B', // glossy button nose
-    eyeDark: '#231610', // expressive dark eyes
-    eyeHighlight: '#FFFFFF', // specular catchlight
-    cheekBlush: '#F49F8E', // subtle rosy cheeks
-    collarStrap: '#E86F5A', // cozy coral collar
+    furMain: '#E5C08D', // warm golden-biscuit/light fawn (ears, temples, back, tail)
+    furShade: '#D7AE76', // slightly deeper fawn shading for outer ears & tail base
+    chestCream: '#FFF8EE', // creamy-white (blaze, muzzle, chest, belly, socks/paws)
+    earInner: '#F4B6C2', // soft pink inner ears
+    noseDark: '#3A2622', // dark brown button nose
+    eyeDark: '#1F1918', // glossy dark espresso eyes
+    eyeHighlight: '#FFFFFF', // white catchlights
+    tonguePink: '#F08CA2', // cute soft pink tongue
+    cheekBlush: '#F4A9A8', // subtle rosy cheeks
+    collarStrap: '#E86F5A', // default cozy coral collar
     collarTag: '#F5C451', // golden name tag
-    pawPad: '#F2B8A6' // rosy toe accent
+    pawPad: '#F2B8B8' // soft pink toe accent
   }
 } as const;
-

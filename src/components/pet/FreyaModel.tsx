@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Euler, Group, Vector3, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
-import type { FreyaNodeName, TouchPart } from '../../types/game';
+import type { EquippedWardrobe, FreyaNodeName, TouchPart } from '../../types/game';
 import { collectNamedNodes, loadCustomGlbIfPresent, type FreyaNodeMap } from '../../utils/loadCustomGlb';
+import { FreyaAccessories } from './FreyaAccessories';
 import { FreyaTemplate } from './FreyaTemplate';
 
 interface PoseSnapshot { pos: Vector3; rot: Euler; scale: Vector3 }
@@ -15,11 +16,14 @@ interface FreyaModelProps {
   wasDragRef: React.MutableRefObject<boolean>;
   isHiddenRef: React.MutableRefObject<boolean>;
   rootRefOut: React.MutableRefObject<Object3D | null>;
+  isSleeping: boolean;
+  equippedWardrobe: EquippedWardrobe;
+  happyPulseId: number;
   onCustomModelStatus: (usingCustom: boolean) => void;
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
-const HEAD_NAMES = new Set(['Head', 'HeadMesh', 'Snout', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R']);
+const HEAD_NAMES = new Set(['Head', 'HeadMesh', 'Snout', 'Tongue', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R']);
 const PAW_NAMES = new Set(['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR']);
 
 function resolveHitPart(obj: Object3D): { part: TouchPart; pawName: FreyaNodeName | null } {
@@ -35,11 +39,13 @@ function resolveHitPart(obj: Object3D): { part: TouchPart; pawName: FreyaNodeNam
 }
 
 export function FreyaModel({
-  targetYawRef, isDraggingRef, wasDragRef, isHiddenRef, rootRefOut, onCustomModelStatus, onTouchPart
+  targetYawRef, isDraggingRef, wasDragRef, isHiddenRef, rootRefOut,
+  isSleeping, equippedWardrobe, happyPulseId, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
   const wrapperRef = useRef<Group>(null);
   const templateRef = useRef<Group>(null);
   const [customScene, setCustomScene] = useState<Object3D | null>(null);
+  const [activeNodes, setActiveNodes] = useState<FreyaNodeMap>({});
   const nodesRef = useRef<FreyaNodeMap>({});
   const restRef = useRef<Partial<Record<FreyaNodeName, PoseSnapshot>>>({});
   const animTimeRef = useRef(0);
@@ -48,7 +54,6 @@ export function FreyaModel({
   const nextTwitchRef = useRef(3.8);
   const yawRef = useRef(0);
 
-  // Safely check /models/freya.glb (verifies magic header so Vite HTML fallback never crashes).
   useEffect(() => {
     let alive = true;
     void loadCustomGlbIfPresent(PET_LAYOUT_CONFIG.modelUrl).then((scene) => {
@@ -64,13 +69,13 @@ export function FreyaModel({
     return () => { alive = false; };
   }, [onCustomModelStatus]);
 
-  // Snapshot rest poses for both template and custom .glb hierarchies.
   useEffect(() => {
     const activeRoot = customScene ?? templateRef.current;
     if (!activeRoot) return;
     rootRefOut.current = activeRoot;
     const nodes = collectNamedNodes(activeRoot);
     nodesRef.current = nodes;
+    setActiveNodes(nodes);
     const snapshots: Partial<Record<FreyaNodeName, PoseSnapshot>> = {};
     (Object.keys(nodes) as FreyaNodeName[]).forEach((name) => {
       const n = nodes[name];
@@ -78,6 +83,12 @@ export function FreyaModel({
     });
     restRef.current = snapshots;
   }, [customScene, rootRefOut]);
+
+  useEffect(() => {
+    if (happyPulseId > 0) {
+      reactionRef.current = { part: 'head', pawName: null, startedAt: animTimeRef.current, duration: 0.72 };
+    }
+  }, [happyPulseId]);
 
   const triggerReaction = useCallback((part: TouchPart, pawName: FreyaNodeName | null, e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -117,7 +128,8 @@ export function FreyaModel({
       else { rxPart = rx.part; rxPaw = rx.pawName; rxK = Math.sin(u * Math.PI); }
     }
 
-    const breath = Math.sin(t * a.breathSpeed) * a.breathAmount;
+    const breathRate = isSleeping ? a.breathSpeed * 0.6 : a.breathSpeed;
+    const breath = Math.sin(t * breathRate) * (isSleeping ? a.breathAmount * 1.25 : a.breathAmount);
     if (nodes.Body && rest.Body) {
       nodes.Body.scale.set(
         rest.Body.scale.x * (1 + breath * 0.65),
@@ -128,31 +140,32 @@ export function FreyaModel({
     }
 
     if (nodes.Tail && rest.Tail) {
-      const excited = rxPart === 'body' || rxPart === 'head';
-      const wag = Math.sin(t * (excited ? a.tailFastWagSpeed : a.tailWagSpeed));
-      nodes.Tail.rotation.z = rest.Tail.rot.z + wag * (excited ? a.tailFastWagAmp : a.tailWagAmp);
+      const excited = !isSleeping && (rxPart === 'body' || rxPart === 'head');
+      const wagSpeed = isSleeping ? a.tailWagSpeed * 0.35 : excited ? a.tailFastWagSpeed : a.tailWagSpeed;
+      const wagAmp = isSleeping ? a.tailWagAmp * 0.25 : excited ? a.tailFastWagAmp : a.tailWagAmp;
+      nodes.Tail.rotation.z = rest.Tail.rot.z + Math.sin(t * wagSpeed) * wagAmp;
     }
 
     const inBlink = t >= nextBlinkRef.current && t <= nextBlinkRef.current + a.blinkDurationSec;
     if (t > nextBlinkRef.current + a.blinkDurationSec) {
       nextBlinkRef.current = t + a.blinkIntervalSec + Math.random() * a.blinkJitterSec;
     }
-    const blinkY = inBlink || rxPart === 'nose' ? 0.12 : 1;
+    const blinkY = isSleeping || inBlink || rxPart === 'nose' ? 0.1 : 1;
     (['Eye_L', 'Eye_R'] as const).forEach((k) => {
       if (nodes[k] && rest[k]) nodes[k]!.scale.set(rest[k]!.scale.x, rest[k]!.scale.y * blinkY, rest[k]!.scale.z);
     });
 
     if (nodes.Head && rest.Head) {
-      nodes.Head.position.y = rest.Head.pos.y + Math.sin(t * a.breathSpeed - 0.5) * a.headBobAmount + (rxPart === 'head' ? 0.08 * rxK : 0);
-      nodes.Head.rotation.x = rest.Head.rot.x + (rxPart === 'nose' ? -0.32 * rxK : 0);
-      nodes.Head.rotation.z = rest.Head.rot.z + (rxPart === 'head' ? Math.sin(t * 18) * 0.18 * rxK : 0);
+      nodes.Head.position.y = rest.Head.pos.y + Math.sin(t * breathRate - 0.5) * a.headBobAmount + (rxPart === 'head' ? 0.08 * rxK : 0);
+      nodes.Head.rotation.x = rest.Head.rot.x + (isSleeping ? 0.18 : 0) + (rxPart === 'nose' ? -0.32 * rxK : 0);
+      nodes.Head.rotation.z = rest.Head.rot.z + (isSleeping ? 0.12 : 0) + (rxPart === 'head' ? Math.sin(t * 18) * 0.18 * rxK : 0);
     }
     if (nodes.Nose && rest.Nose) {
       const sq = rxPart === 'nose' ? 1 + 0.35 * rxK : 1;
       nodes.Nose.scale.set(rest.Nose.scale.x * sq, rest.Nose.scale.y / sq, rest.Nose.scale.z * sq);
     }
 
-    const inTwitch = t >= nextTwitchRef.current && t <= nextTwitchRef.current + a.earTwitchDurationSec;
+    const inTwitch = !isSleeping && t >= nextTwitchRef.current && t <= nextTwitchRef.current + a.earTwitchDurationSec;
     if (t > nextTwitchRef.current + a.earTwitchDurationSec) {
       nextTwitchRef.current = t + a.earTwitchIntervalSec + Math.random() * 2.2;
     }
@@ -170,6 +183,7 @@ export function FreyaModel({
   return (
     <group ref={wrapperRef} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onClick={handleGroupClick}>
       {customScene ? <primitive object={customScene} /> : <FreyaTemplate ref={templateRef} onNodeTap={triggerReaction} />}
+      <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} />
     </group>
   );
 }

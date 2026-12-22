@@ -1,30 +1,32 @@
-import type { ActionBarItem, GameState, TouchPart, TouchRewardConfig } from '../types/game';
+import type { ActionBarItem, GameState, NeedKey, TouchPart, TouchRewardConfig } from '../types/game';
 import { THEME_CONFIG } from './themeConfig';
 
 /**
- * Core gameplay text, starting values, touch rewards, particle presets, and action bar items.
+ * Core gameplay text, starting values, decay rates, rewards, and action bar items.
  */
 export const GAME_CONFIG = {
   appName: 'Frae',
   petName: 'Freya',
-  storageKey: 'frae_game_state_v1',
-  stateVersion: 1,
+  storageKey: 'frae_game_state_v2',
+  stateVersion: 2,
 
   startingState: {
-    version: 1,
-    coins: 120,
+    version: 2,
+    coins: 160,
     xp: 20,
     level: 1,
     needs: {
       hunger: 82,
+      energy: 86,
       happiness: 88,
-      cleanliness: 90,
-      energy: 86
+      hygiene: 90
     },
-    streak: {
-      currentDays: 1,
-      lastCheckInIso: null
-    },
+    isSleeping: false,
+    lastUpdatedAt: Date.now(),
+    ownedItems: [],
+    equippedWardrobe: { hat: null, glasses: null, collar: null },
+    equippedRoom: { rug: null, plant: null, lights: null, windowTheme: null },
+    streak: { currentDays: 1, lastCheckInIso: null },
     soundMuted: false,
     totalTouches: 0
   } satisfies GameState,
@@ -32,6 +34,32 @@ export const GAME_CONFIG = {
   /** XP required to advance from `level` to `level + 1`. */
   baseXpPerLevel: 100,
   xpStepPerLevel: 40,
+  levelUpCoinBonus: 50,
+
+  /** Gentle real-time decay/recovery per minute so the game feels cozy, not stressful. */
+  decayIntervalMs: 30_000,
+  decayPerMinute: {
+    hunger: 0.45,
+    energy: 0.35,
+    happiness: 0.3,
+    hygiene: 0.25
+  } satisfies Record<NeedKey, number>,
+  sleepEnergyPerMinute: 4.5,
+  sleepDecayMultiplier: 0.35,
+
+  bathBubbleReward: {
+    hygiene: 8,
+    happiness: 2,
+    xp: 5,
+    coins: 2
+  },
+
+  needMeta: [
+    { key: 'hunger' as NeedKey, label: 'Food', emoji: '\uD83C\uDF57', color: '#F4A261' },
+    { key: 'energy' as NeedKey, label: 'Energy', emoji: '\u26A1', color: '#8B79D9' },
+    { key: 'happiness' as NeedKey, label: 'Happy', emoji: '\u2764\uFE0F', color: '#F07D62' },
+    { key: 'hygiene' as NeedKey, label: 'Clean', emoji: '\uD83E\uDEE7', color: '#68B2E8' }
+  ],
 
   touchRewards: {
     head: {
@@ -76,15 +104,14 @@ export const GAME_CONFIG = {
   } satisfies Record<TouchPart, string>,
 
   maxActiveParticles: 24,
-  toastDurationMs: 1650,
+  toastDurationMs: 1750,
 
   actionBarItems: [
-    { id: 'feed', label: 'Feed', accentBg: '#FFE8D4', accentText: '#C9672A', hint: 'Feeding coming in Step 2' },
-    { id: 'pet', label: 'Pet', accentBg: '#FFE1DC', accentText: '#C95443', hint: 'Tap Freya directly to pet!' },
-    { id: 'bath', label: 'Bath', accentBg: '#DFF2FF', accentText: '#2F79AE', hint: 'Bath time coming in Step 2' },
-    { id: 'sleep', label: 'Sleep', accentBg: '#EAE4FF', accentText: '#5F4EA3', hint: 'Cozy nap coming in Step 2' },
-    { id: 'shop', label: 'Shop', accentBg: '#FFF1CE', accentText: '#A87918', hint: 'Shop coming in Step 3' },
-    { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Mini-games coming in Step 3' }
+    { id: 'feed', label: 'Feed', accentBg: '#FFE8D4', accentText: '#C9672A', hint: 'Choose a treat for Freya!' },
+    { id: 'pet', label: 'Pet', accentBg: '#FFE1DC', accentText: '#C95443', hint: 'Freya loves head pats!' },
+    { id: 'bath', label: 'Bath', accentBg: '#DFF2FF', accentText: '#2F79AE', hint: 'Pop bubbles to clean Freya!' },
+    { id: 'sleep', label: 'Sleep', accentBg: '#EAE4FF', accentText: '#5F4EA3', hint: 'Sweet dreams, Freya!' },
+    { id: 'shop', label: 'Shop', accentBg: '#FFF1CE', accentText: '#A87918', hint: 'Wardrobe & Room Shop' },
+    { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Mini-games coming in Step 3!' }
   ] satisfies ActionBarItem[]
 } as const;
-

@@ -74,6 +74,19 @@ export function playSound(kind: SoundKind, muted: boolean): void {
     case 'tap':
       playTone(ctx, 'sine', 520, 610, now, 0.055, 0.07);
       break;
+    case 'chomp':
+      playTone(ctx, 'triangle', 260, 140, now, 0.07, 0.14);
+      playTone(ctx, 'triangle', 320, 180, now + 0.09, 0.07, 0.12);
+      break;
+    case 'bubble':
+      playTone(ctx, 'sine', 380, 920, now, 0.09, 0.12);
+      break;
+    case 'levelup':
+      playTone(ctx, 'triangle', 523, 523, now, 0.11, 0.12);
+      playTone(ctx, 'triangle', 659, 659, now + 0.1, 0.11, 0.12);
+      playTone(ctx, 'triangle', 784, 784, now + 0.2, 0.12, 0.13);
+      playTone(ctx, 'sine', 1046, 1046, now + 0.31, 0.28, 0.14);
+      break;
   }
 }
 

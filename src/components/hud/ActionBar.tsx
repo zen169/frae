@@ -21,10 +21,11 @@ const ACTION_ICONS: Record<ActionId, LucideIcon> = {
 };
 
 interface ActionBarProps {
+  activeAction?: ActionId | null;
   onSelectAction: (item: ActionBarItem) => void;
 }
 
-export function ActionBar({ onSelectAction }: ActionBarProps) {
+export function ActionBar({ activeAction, onSelectAction }: ActionBarProps) {
   const hud = THEME_CONFIG.hud;
 
   return (
@@ -38,16 +39,20 @@ export function ActionBar({ onSelectAction }: ActionBarProps) {
       >
         {GAME_CONFIG.actionBarItems.map((item) => {
           const Icon = ACTION_ICONS[item.id];
+          const isActive = activeAction === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectAction(item)}
               className="flex flex-col items-center gap-1 rounded-2xl py-1.5 transition hover:brightness-95 active:scale-90"
-              style={{ color: hud.textPrimary }}
+              style={{
+                color: hud.textPrimary,
+                backgroundColor: isActive ? 'rgba(255, 255, 255, 0.72)' : 'transparent'
+              }}
             >
               <span
-                className="flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm"
+                className={`flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm ${isActive ? 'ring-2 ring-amber-400' : ''}`}
                 style={{ backgroundColor: item.accentBg, color: item.accentText }}
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={2.4} />

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { CanvasTexture, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
-import type { TouchPart } from '../../types/game';
+import type { EquippedWardrobe, TouchPart } from '../../types/game';
 import { exportObjectToGlb } from '../../utils/exportGlb';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
 import { FreyaModel } from './FreyaModel';
@@ -46,12 +46,22 @@ function SoftGroundShadow() {
 }
 
 interface PetCanvasProps {
+  isSleeping: boolean;
+  equippedWardrobe: EquippedWardrobe;
+  happyPulseId: number;
   onCustomModelStatus: (usingCustom: boolean) => void;
   onExportReady: (fn: () => Promise<void>) => void;
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
-export function PetCanvas({ onCustomModelStatus, onExportReady, onTouchPart }: PetCanvasProps) {
+export function PetCanvas({
+  isSleeping,
+  equippedWardrobe,
+  happyPulseId,
+  onCustomModelStatus,
+  onExportReady,
+  onTouchPart
+}: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
   const [contextLost, setContextLost] = useState(false);
 
@@ -148,6 +158,9 @@ export function PetCanvas({ onCustomModelStatus, onExportReady, onTouchPart }: P
               wasDragRef={wasDragRef}
               isHiddenRef={isHiddenRef}
               rootRefOut={rootRefOut}
+              isSleeping={isSleeping}
+              equippedWardrobe={equippedWardrobe}
+              happyPulseId={happyPulseId}
               onCustomModelStatus={onCustomModelStatus}
               onTouchPart={onTouchPart}
             />

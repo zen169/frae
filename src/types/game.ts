@@ -9,6 +9,7 @@ export type FreyaNodeName =
   | 'HeadMesh'
   | 'Snout'
   | 'Nose'
+  | 'Tongue'
   | 'Eye_L'
   | 'Eye_R'
   | 'Ear_L'
@@ -23,20 +24,38 @@ export type FreyaNodeName =
   | 'Collar';
 
 /** Sound cues synthesized by src/utils/sound.ts. */
-export type SoundKind = 'yip' | 'boop' | 'giggle' | 'hop' | 'tap';
+export type SoundKind = 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp' | 'bubble' | 'levelup';
 
-/** Action bar button identifiers (Step 1 placeholders, wired in Step 2+). */
+/** Action bar button identifiers. */
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
 
+export type NeedKey = 'hunger' | 'energy' | 'happiness' | 'hygiene';
+
 export interface PetNeeds {
-  hunger: number; // 0..100 (Step 2+)
-  happiness: number; // 0..100 (Step 2+)
-  cleanliness: number; // 0..100 (Step 2+)
-  energy: number; // 0..100 (Step 2+)
+  hunger: number; // 0..100
+  energy: number; // 0..100
+  happiness: number; // 0..100
+  hygiene: number; // 0..100
+}
+
+export type WardrobeSlot = 'hat' | 'glasses' | 'collar';
+export type RoomSlot = 'rug' | 'plant' | 'lights' | 'windowTheme';
+
+export interface EquippedWardrobe {
+  hat: string | null;
+  glasses: string | null;
+  collar: string | null;
+}
+
+export interface EquippedRoom {
+  rug: string | null;
+  plant: string | null;
+  lights: string | null;
+  windowTheme: string | null;
 }
 
 export interface StreakState {
-  currentDays: number; // Step 2+/4 placeholder
+  currentDays: number;
   lastCheckInIso: string | null;
 }
 
@@ -47,17 +66,36 @@ export interface GameState {
   xp: number;
   level: number;
   needs: PetNeeds;
+  isSleeping: boolean;
+  lastUpdatedAt: number;
+  ownedItems: string[];
+  equippedWardrobe: EquippedWardrobe;
+  equippedRoom: EquippedRoom;
   streak: StreakState;
   soundMuted: boolean;
   totalTouches: number;
 }
 
-export interface TouchReactionEvent {
-  id: number;
-  part: TouchPart;
-  timestamp: number;
-  screenX: number; // normalized 0..1 within phone frame
-  screenY: number; // normalized 0..1 within phone frame
+export interface FoodItem {
+  id: string;
+  name: string;
+  emoji: string;
+  price: number;
+  hungerRestore: number;
+  happinessRestore: number;
+  xpReward: number;
+  coinBonus: number;
+}
+
+export interface ShopItem {
+  id: string;
+  name: string;
+  emoji: string;
+  price: number;
+  category: 'wardrobe' | 'room';
+  slot: WardrobeSlot | RoomSlot;
+  color: string;
+  accentColor?: string;
 }
 
 export interface ParticleItem {
@@ -70,6 +108,13 @@ export interface ParticleItem {
   sizePx: number;
   durationMs: number;
   delayMs: number;
+}
+
+export interface BubbleItem {
+  id: number;
+  xPct: number;
+  yPct: number;
+  sizePx: number;
 }
 
 export interface ActionBarItem {
@@ -88,4 +133,3 @@ export interface TouchRewardConfig {
   particleColor: string;
   particleCount: number;
 }
-
