@@ -18,7 +18,7 @@ export function StickyNoteWidget({ note, onOpen }: StickyNoteWidgetProps) {
       type="button"
       onClick={onOpen}
       aria-label={`Sticky note from ${note.author}: ${raw}`}
-      className="absolute right-3 top-[184px] z-[15] w-[108px] rotate-2 rounded-xl border px-2.5 pb-2 pt-3 text-left shadow-md transition hover:rotate-0 hover:scale-105 active:scale-95"
+      className="absolute right-3 top-[200px] z-[15] w-[108px] rotate-2 rounded-xl border px-2.5 pb-2 pt-3 text-left shadow-md transition hover:rotate-0 hover:scale-105 active:scale-95"
       style={{
         backgroundColor: palette.bg,
         borderColor: palette.border,

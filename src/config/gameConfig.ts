@@ -7,6 +7,7 @@ import type {
   TouchPart,
   TouchRewardConfig
 } from '../types/game';
+import { COUPLE_CONFIG } from './coupleConfig';
 import { THEME_CONFIG } from './themeConfig';
 
 /**
@@ -16,12 +17,12 @@ export const GAME_CONFIG = {
   appName: 'Frae',
   petName: 'Freya',
   storageKey: 'frae_game_state_v2',
-  stateVersion: 3,
+  stateVersion: 4,
 
-  /** Couple defaults (Step 4 Firebase sync can override `playerName` / `partnerName`). */
+  /** Couple gameplay tuning (editable identity/PIN/timezone live in coupleConfig.ts). */
   couple: {
-    defaultAuthor: 'You',
-    partnerFallbackName: 'Partner',
+    defaultAuthor: COUPLE_CONFIG.players[0].name,
+    partnerFallbackName: COUPLE_CONFIG.players[1].name,
     stickyNoteMaxLength: 120,
     stickyNoteSnippetLength: 36,
     affectionHappinessBoost: 6,
@@ -59,7 +60,7 @@ export const GAME_CONFIG = {
   >,
 
   startingState: {
-    version: 3,
+    version: 4,
     coins: 160,
     xp: 20,
     level: 1,
@@ -72,12 +73,22 @@ export const GAME_CONFIG = {
     equippedRoom: { rug: null, plant: null, lights: null, windowTheme: null },
     stickyNote: {
       text: 'Don\u2019t forget Freya\u2019s extra cuddles today!',
-      author: 'You',
+      author: COUPLE_CONFIG.players[0].name,
       color: 'yellow',
       updatedAt: Date.now()
     },
     lastAffection: null,
-    streak: { currentDays: 1, lastCheckInIso: null },
+    streak: {
+      count: 0,
+      lastCompletedDate: null,
+      todayDate: '',
+      fedToday: false,
+      pettedToday: false,
+      revivesLeft: COUPLE_CONFIG.revivesPerMonth,
+      reviveMonth: '',
+      pendingBrokenCount: null
+    },
+    activityLog: [],
     soundMuted: false,
     totalTouches: 0
   } satisfies GameState,

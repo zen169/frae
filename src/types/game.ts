@@ -1,46 +1,39 @@
+import type { ActivityItem } from './couple';
+
+export type {
+  ActivityItem,
+  ActivityKind,
+  CouplePlayer,
+  DeviceProfile,
+  SyncStatus
+} from './couple';
+
+export type {
+  ActionBarItem,
+  BubbleItem,
+  FoodItem,
+  MiniGameItemConfig,
+  ParticleItem,
+  ShopItem,
+  TouchRewardConfig
+} from './items';
+
 /** Parts of Freya that trigger distinct touch reactions & rewards. */
 export type TouchPart = 'head' | 'nose' | 'body' | 'paw';
 
 /** Named 3D Blender-compatible nodes mapped on both template and custom .glb models. */
 export type FreyaNodeName =
-  | 'FreyaRoot'
-  | 'Body'
-  | 'Head'
-  | 'HeadMesh'
-  | 'Snout'
-  | 'Nose'
-  | 'Tongue'
-  | 'Eye_L'
-  | 'Eye_R'
-  | 'Ear_L'
-  | 'Ear_R'
-  | 'Anchor_Hat'
-  | 'Anchor_Glasses'
-  | 'Tail'
-  | 'Paw_FL'
-  | 'Paw_FR'
-  | 'Paw_BL'
-  | 'Paw_BR'
-  | 'Collar';
+  | 'FreyaRoot' | 'Body' | 'Head' | 'HeadMesh' | 'Snout' | 'Nose'
+  | 'Tongue' | 'Eye_L' | 'Eye_R' | 'Ear_L' | 'Ear_R'
+  | 'Anchor_Hat' | 'Anchor_Glasses' | 'Tail'
+  | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR' | 'Collar';
 
 /** Sound cues synthesized by src/utils/sound.ts. */
 export type SoundKind =
-  | 'yip'
-  | 'boop'
-  | 'giggle'
-  | 'hop'
-  | 'tap'
-  | 'chomp'
-  | 'bubble'
-  | 'levelup'
-  | 'catch'
-  | 'hazard'
-  | 'gameOver'
-  | 'affection';
+  | 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp'
+  | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection';
 
-/** Action bar button identifiers. */
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
-
 export type NeedKey = 'hunger' | 'energy' | 'happiness' | 'hygiene';
 
 export interface PetNeeds {
@@ -85,11 +78,17 @@ export interface AffectionEvent {
 }
 
 export interface StreakState {
-  currentDays: number;
-  lastCheckInIso: string | null;
+  count: number;
+  lastCompletedDate: string | null; // YYYY-MM-DD in COUPLE_CONFIG.timezone
+  todayDate: string; // YYYY-MM-DD
+  fedToday: boolean;
+  pettedToday: boolean;
+  revivesLeft: number; // starts at COUPLE_CONFIG.revivesPerMonth
+  reviveMonth: string; // YYYY-MM (auto-resets revivesLeft on month change)
+  pendingBrokenCount: number | null;
 }
 
-/** Root persisted game state (localStorage now; Firebase sync in Step 4). */
+/** Root persisted & Firestore-synced game state. */
 export interface GameState {
   version: number;
   coins: number;
@@ -105,74 +104,7 @@ export interface GameState {
   stickyNote: StickyNote;
   lastAffection: AffectionEvent | null;
   streak: StreakState;
+  activityLog: ActivityItem[];
   soundMuted: boolean;
   totalTouches: number;
-}
-
-export interface FoodItem {
-  id: string;
-  name: string;
-  emoji: string;
-  price: number;
-  hungerRestore: number;
-  happinessRestore: number;
-  xpReward: number;
-  coinBonus: number;
-}
-
-export interface ShopItem {
-  id: string;
-  name: string;
-  emoji: string;
-  price: number;
-  category: 'wardrobe' | 'room';
-  slot: WardrobeSlot | RoomSlot;
-  color: string;
-  accentColor?: string;
-}
-
-export interface MiniGameItemConfig {
-  id: string;
-  name: string;
-  emoji: string;
-  points: number;
-  isHazard: boolean;
-  weight: number;
-  sizePx: number;
-}
-
-export interface ParticleItem {
-  id: number;
-  emoji: string;
-  color: string;
-  xPct: number;
-  yPct: number;
-  driftX: number;
-  sizePx: number;
-  durationMs: number;
-  delayMs: number;
-}
-
-export interface BubbleItem {
-  id: number;
-  xPct: number;
-  yPct: number;
-  sizePx: number;
-}
-
-export interface ActionBarItem {
-  id: ActionId;
-  label: string;
-  accentBg: string;
-  accentText: string;
-  hint: string;
-}
-
-export interface TouchRewardConfig {
-  coins: number;
-  xp: number;
-  sound: SoundKind;
-  particleEmojis: string[];
-  particleColor: string;
-  particleCount: number;
 }
