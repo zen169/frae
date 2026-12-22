@@ -1,82 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
-import type { FoodItem, GameState, PetNeeds, RoomSlot, ShopItem, TouchPart, WardrobeSlot } from '../types/game';
+import { MINIGAME_CONFIG } from '../config/minigameConfig';
+import type {
+  AffectionEvent, AffectionType, FoodItem, GameState,
+  RoomSlot, ShopItem, StickyNoteColor, TouchPart, WardrobeSlot
+} from '../types/game';
+import {
+  applyElapsedDecay, applyXpAndLevel, clampNeed,
+  getXpForNextLevel, loadGameState, persistGameState
+} from '../utils/gameStateHelpers';
 
-export function getXpForNextLevel(level: number): number {
-  return GAME_CONFIG.baseXpPerLevel + (level - 1) * GAME_CONFIG.xpStepPerLevel;
-}
-
-function clampNeed(val: number): number {
-  return Math.max(0, Math.min(100, val));
-}
-
-function applyElapsedDecay(state: GameState, now: number): GameState {
-  const elapsedMin = Math.max(0, (now - (state.lastUpdatedAt || now)) / 60_000);
-  if (elapsedMin < 0.05) return state;
-
-  const mult = state.isSleeping ? GAME_CONFIG.sleepDecayMultiplier : 1;
-  const d = GAME_CONFIG.decayPerMinute;
-  const needs: PetNeeds = {
-    hunger: clampNeed(state.needs.hunger - d.hunger * mult * elapsedMin),
-    happiness: clampNeed(state.needs.happiness - d.happiness * mult * elapsedMin),
-    hygiene: clampNeed(state.needs.hygiene - d.hygiene * mult * elapsedMin),
-    energy: state.isSleeping
-      ? clampNeed(state.needs.energy + GAME_CONFIG.sleepEnergyPerMinute * elapsedMin)
-      : clampNeed(state.needs.energy - d.energy * elapsedMin)
-  };
-  return { ...state, needs, lastUpdatedAt: now };
-}
-
-function applyXpAndLevel(prev: GameState, xpGain: number, coinGain: number) {
-  let nextXp = prev.xp + xpGain;
-  let nextLevel = prev.level;
-  let leveledUp = false;
-  let bonusCoins = 0;
-  let needed = getXpForNextLevel(nextLevel);
-  while (nextXp >= needed) {
-    nextXp -= needed;
-    nextLevel += 1;
-    leveledUp = true;
-    bonusCoins += GAME_CONFIG.levelUpCoinBonus;
-    needed = getXpForNextLevel(nextLevel);
-  }
-  return {
-    coins: prev.coins + coinGain + bonusCoins,
-    xp: nextXp,
-    level: nextLevel,
-    leveledUp,
-    newLevel: nextLevel,
-    bonusCoins
-  };
-}
-
-function loadState(): GameState {
-  try {
-    const raw = window.localStorage.getItem(GAME_CONFIG.storageKey);
-    if (!raw) return structuredClone(GAME_CONFIG.startingState);
-    const parsed = JSON.parse(raw) as Partial<GameState>;
-    const base = structuredClone(GAME_CONFIG.startingState);
-    const merged: GameState = {
-      ...base,
-      ...parsed,
-      needs: { ...base.needs, ...(parsed.needs ?? {}) },
-      equippedWardrobe: { ...base.equippedWardrobe, ...(parsed.equippedWardrobe ?? {}) },
-      equippedRoom: { ...base.equippedRoom, ...(parsed.equippedRoom ?? {}) },
-      streak: { ...base.streak, ...(parsed.streak ?? {}) }
-    };
-    return applyElapsedDecay(merged, Date.now());
-  } catch {
-    return structuredClone(GAME_CONFIG.startingState);
-  }
-}
-
-function persistState(state: GameState): void {
-  try {
-    window.localStorage.setItem(GAME_CONFIG.storageKey, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota / private mode failures gracefully.
-  }
-}
+export { getXpForNextLevel };
 
 export interface RewardResult {
   coinsEarned: number;
@@ -87,19 +21,16 @@ export interface RewardResult {
 }
 
 export function useGameState() {
-  const [state, setState] = useState<GameState>(() => loadState());
+  const [state, setState] = useState<GameState>(() => loadGameState());
   const stateRef = useRef<GameState>(state);
 
   useEffect(() => {
     stateRef.current = state;
-    persistState(state);
+    persistGameState(state);
   }, [state]);
 
-  // Gentle real-time decay tick every 30s
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setState((prev) => applyElapsedDecay(prev, Date.now()));
-    }, GAME_CONFIG.decayIntervalMs);
+    const id = window.setInterval(() => setState((p) => applyElapsedDecay(p, Date.now())), GAME_CONFIG.decayIntervalMs);
     return () => window.clearInterval(id);
   }, []);
 
@@ -113,12 +44,7 @@ export function useGameState() {
     const prev = stateRef.current;
     const prog = applyXpAndLevel(prev, reward.xp, reward.coins);
     commit({
-      ...prev,
-      coins: prog.coins,
-      xp: prog.xp,
-      level: prog.level,
-      totalTouches: prev.totalTouches + 1,
-      lastUpdatedAt: Date.now(),
+      ...prev, ...prog, totalTouches: prev.totalTouches + 1, lastUpdatedAt: Date.now(),
       needs: { ...prev.needs, happiness: clampNeed(prev.needs.happiness + 2) }
     });
     return { coinsEarned: reward.coins, xpEarned: reward.xp, ...prog };
@@ -129,17 +55,8 @@ export function useGameState() {
     if (prev.coins < food.price) return null;
     const prog = applyXpAndLevel(prev, food.xpReward, food.coinBonus - food.price);
     commit({
-      ...prev,
-      coins: Math.max(0, prog.coins),
-      xp: prog.xp,
-      level: prog.level,
-      isSleeping: false,
-      lastUpdatedAt: Date.now(),
-      needs: {
-        ...prev.needs,
-        hunger: clampNeed(prev.needs.hunger + food.hungerRestore),
-        happiness: clampNeed(prev.needs.happiness + food.happinessRestore)
-      }
+      ...prev, coins: prog.coins, xp: prog.xp, level: prog.level, isSleeping: false, lastUpdatedAt: Date.now(),
+      needs: { ...prev.needs, hunger: clampNeed(prev.needs.hunger + food.hungerRestore), happiness: clampNeed(prev.needs.happiness + food.happinessRestore) }
     });
     return { coinsEarned: food.coinBonus, xpEarned: food.xpReward, ...prog };
   }, [commit]);
@@ -149,16 +66,8 @@ export function useGameState() {
     const r = GAME_CONFIG.bathBubbleReward;
     const prog = applyXpAndLevel(prev, r.xp, r.coins);
     commit({
-      ...prev,
-      coins: prog.coins,
-      xp: prog.xp,
-      level: prog.level,
-      lastUpdatedAt: Date.now(),
-      needs: {
-        ...prev.needs,
-        hygiene: clampNeed(prev.needs.hygiene + r.hygiene),
-        happiness: clampNeed(prev.needs.happiness + r.happiness)
-      }
+      ...prev, coins: prog.coins, xp: prog.xp, level: prog.level, lastUpdatedAt: Date.now(),
+      needs: { ...prev.needs, hygiene: clampNeed(prev.needs.hygiene + r.hygiene), happiness: clampNeed(prev.needs.happiness + r.happiness) }
     });
     return { coinsEarned: r.coins, xpEarned: r.xp, ...prog };
   }, [commit]);
@@ -172,44 +81,64 @@ export function useGameState() {
 
   const buyOrEquipItem = useCallback((item: ShopItem): 'bought' | 'equipped' | 'unequipped' | 'insufficient' => {
     const prev = stateRef.current;
-    const owned = prev.ownedItems.includes(item.id);
-    if (!owned) {
+    const isWardrobe = item.category === 'wardrobe';
+    if (!prev.ownedItems.includes(item.id)) {
       if (prev.coins < item.price) return 'insufficient';
-      const next: GameState = {
-        ...prev,
-        coins: prev.coins - item.price,
-        ownedItems: [...prev.ownedItems, item.id],
-        equippedWardrobe: item.category === 'wardrobe'
-          ? { ...prev.equippedWardrobe, [item.slot as WardrobeSlot]: item.id }
-          : prev.equippedWardrobe,
-        equippedRoom: item.category === 'room'
-          ? { ...prev.equippedRoom, [item.slot as RoomSlot]: item.id }
-          : prev.equippedRoom
-      };
-      commit(next);
+      commit({
+        ...prev, coins: prev.coins - item.price, ownedItems: [...prev.ownedItems, item.id],
+        equippedWardrobe: isWardrobe ? { ...prev.equippedWardrobe, [item.slot as WardrobeSlot]: item.id } : prev.equippedWardrobe,
+        equippedRoom: !isWardrobe ? { ...prev.equippedRoom, [item.slot as RoomSlot]: item.id } : prev.equippedRoom
+      });
       return 'bought';
     }
-    if (item.category === 'wardrobe') {
+    if (isWardrobe) {
       const slot = item.slot as WardrobeSlot;
-      const isEq = prev.equippedWardrobe[slot] === item.id;
-      commit({ ...prev, equippedWardrobe: { ...prev.equippedWardrobe, [slot]: isEq ? null : item.id } });
-      return isEq ? 'unequipped' : 'equipped';
+      const eq = prev.equippedWardrobe[slot] === item.id;
+      commit({ ...prev, equippedWardrobe: { ...prev.equippedWardrobe, [slot]: eq ? null : item.id } });
+      return eq ? 'unequipped' : 'equipped';
     }
     const slot = item.slot as RoomSlot;
-    const isEq = prev.equippedRoom[slot] === item.id;
-    commit({ ...prev, equippedRoom: { ...prev.equippedRoom, [slot]: isEq ? null : item.id } });
-    return isEq ? 'unequipped' : 'equipped';
+    const eq = prev.equippedRoom[slot] === item.id;
+    commit({ ...prev, equippedRoom: { ...prev.equippedRoom, [slot]: eq ? null : item.id } });
+    return eq ? 'unequipped' : 'equipped';
   }, [commit]);
 
-  const toggleMute = useCallback(() => {
-    setState((prev) => ({ ...prev, soundMuted: !prev.soundMuted }));
-  }, []);
+  const finishMiniGame = useCallback((score: number, coinsEarned: number, xpEarned: number): RewardResult & { isNewBest: boolean } => {
+    const prev = stateRef.current;
+    const isNewBest = score > prev.highScore;
+    const prog = applyXpAndLevel(prev, xpEarned, coinsEarned);
+    commit({
+      ...prev, coins: prog.coins, xp: prog.xp, level: prog.level,
+      highScore: Math.max(prev.highScore, score), lastUpdatedAt: Date.now(),
+      needs: { ...prev.needs, happiness: clampNeed(prev.needs.happiness + MINIGAME_CONFIG.happinessBoost) }
+    });
+    return { coinsEarned, xpEarned, isNewBest, ...prog };
+  }, [commit]);
+
+  const updateStickyNote = useCallback((text: string, color: StickyNoteColor) => {
+    const prev = stateRef.current;
+    const trimmed = text.trim().slice(0, GAME_CONFIG.couple.stickyNoteMaxLength);
+    commit({ ...prev, stickyNote: { text: trimmed, author: GAME_CONFIG.couple.defaultAuthor, color, updatedAt: Date.now() } });
+  }, [commit]);
+
+  const sendAffection = useCallback((type: AffectionType): RewardResult & { event: AffectionEvent } => {
+    const prev = stateRef.current;
+    const event: AffectionEvent = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, from: GAME_CONFIG.couple.defaultAuthor, sentAt: Date.now() };
+    const prog = applyXpAndLevel(prev, GAME_CONFIG.couple.affectionXpReward, 0);
+    commit({
+      ...prev, coins: prog.coins, xp: prog.xp, level: prog.level, isSleeping: false,
+      lastAffection: event, lastUpdatedAt: Date.now(),
+      needs: { ...prev.needs, happiness: clampNeed(prev.needs.happiness + GAME_CONFIG.couple.affectionHappinessBoost) }
+    });
+    return { coinsEarned: 0, xpEarned: GAME_CONFIG.couple.affectionXpReward, event, ...prog };
+  }, [commit]);
+
+  const toggleMute = useCallback(() => setState((p) => ({ ...p, soundMuted: !p.soundMuted })), []);
 
   const xpNeeded = getXpForNextLevel(state.level);
-  const xpProgress = Math.min(1, Math.max(0, state.xp / xpNeeded));
-
   return {
-    state, xpNeeded, xpProgress,
-    rewardTouch, feedPet, popBathBubble, toggleSleep, buyOrEquipItem, toggleMute
+    state, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
+    rewardTouch, feedPet, popBathBubble, toggleSleep, buyOrEquipItem,
+    finishMiniGame, updateStickyNote, sendAffection, toggleMute
   };
 }

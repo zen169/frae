@@ -24,7 +24,19 @@ export type FreyaNodeName =
   | 'Collar';
 
 /** Sound cues synthesized by src/utils/sound.ts. */
-export type SoundKind = 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp' | 'bubble' | 'levelup';
+export type SoundKind =
+  | 'yip'
+  | 'boop'
+  | 'giggle'
+  | 'hop'
+  | 'tap'
+  | 'chomp'
+  | 'bubble'
+  | 'levelup'
+  | 'catch'
+  | 'hazard'
+  | 'gameOver'
+  | 'affection';
 
 /** Action bar button identifiers. */
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
@@ -54,6 +66,24 @@ export interface EquippedRoom {
   windowTheme: string | null;
 }
 
+export type StickyNoteColor = 'yellow' | 'pink' | 'mint' | 'lavender';
+
+export interface StickyNote {
+  text: string;
+  author: string;
+  color: StickyNoteColor;
+  updatedAt: number;
+}
+
+export type AffectionType = 'kiss' | 'hug';
+
+export interface AffectionEvent {
+  id: string;
+  type: AffectionType;
+  from: string;
+  sentAt: number;
+}
+
 export interface StreakState {
   currentDays: number;
   lastCheckInIso: string | null;
@@ -65,12 +95,15 @@ export interface GameState {
   coins: number;
   xp: number;
   level: number;
+  highScore: number;
   needs: PetNeeds;
   isSleeping: boolean;
   lastUpdatedAt: number;
   ownedItems: string[];
   equippedWardrobe: EquippedWardrobe;
   equippedRoom: EquippedRoom;
+  stickyNote: StickyNote;
+  lastAffection: AffectionEvent | null;
   streak: StreakState;
   soundMuted: boolean;
   totalTouches: number;
@@ -96,6 +129,16 @@ export interface ShopItem {
   slot: WardrobeSlot | RoomSlot;
   color: string;
   accentColor?: string;
+}
+
+export interface MiniGameItemConfig {
+  id: string;
+  name: string;
+  emoji: string;
+  points: number;
+  isHazard: boolean;
+  weight: number;
+  sizePx: number;
 }
 
 export interface ParticleItem {

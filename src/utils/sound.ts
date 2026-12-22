@@ -87,6 +87,22 @@ export function playSound(kind: SoundKind, muted: boolean): void {
       playTone(ctx, 'triangle', 784, 784, now + 0.2, 0.12, 0.13);
       playTone(ctx, 'sine', 1046, 1046, now + 0.31, 0.28, 0.14);
       break;
+    case 'catch':
+      playTone(ctx, 'sine', 580, 980, now, 0.09, 0.11);
+      playTone(ctx, 'triangle', 880, 1175, now + 0.05, 0.08, 0.07);
+      break;
+    case 'hazard':
+      playTone(ctx, 'sawtooth', 220, 115, now, 0.14, 0.08);
+      break;
+    case 'gameOver':
+      playTone(ctx, 'triangle', 523, 523, now, 0.1, 0.11);
+      playTone(ctx, 'triangle', 659, 659, now + 0.1, 0.1, 0.11);
+      playTone(ctx, 'sine', 784, 1046, now + 0.2, 0.26, 0.12);
+      break;
+    case 'affection':
+      playTone(ctx, 'sine', 587, 880, now, 0.14, 0.11);
+      playTone(ctx, 'sine', 784, 1174, now + 0.1, 0.22, 0.1);
+      break;
   }
 }
 

@@ -1,31 +1,82 @@
-import type { ActionBarItem, GameState, NeedKey, TouchPart, TouchRewardConfig } from '../types/game';
+import type {
+  ActionBarItem,
+  AffectionType,
+  GameState,
+  NeedKey,
+  StickyNoteColor,
+  TouchPart,
+  TouchRewardConfig
+} from '../types/game';
 import { THEME_CONFIG } from './themeConfig';
 
 /**
- * Core gameplay text, starting values, decay rates, rewards, and action bar items.
+ * Core gameplay text, starting values, decay rates, rewards, couple defaults, and action bar items.
  */
 export const GAME_CONFIG = {
   appName: 'Frae',
   petName: 'Freya',
   storageKey: 'frae_game_state_v2',
-  stateVersion: 2,
+  stateVersion: 3,
+
+  /** Couple defaults (Step 4 Firebase sync can override `playerName` / `partnerName`). */
+  couple: {
+    defaultAuthor: 'You',
+    partnerFallbackName: 'Partner',
+    stickyNoteMaxLength: 120,
+    stickyNoteSnippetLength: 36,
+    affectionHappinessBoost: 6,
+    affectionXpReward: 6,
+    affectionBannerMs: 3200
+  },
+
+  stickyNoteColors: {
+    yellow: { bg: '#FFF5BA', border: '#EEDB7E', pin: '#F07D62', text: '#564123' },
+    pink: { bg: '#FFE0E9', border: '#F2B8CB', pin: '#E86F91', text: '#592F3E' },
+    mint: { bg: '#DCF6E7', border: '#A7DFC0', pin: '#4F9E78', text: '#244A39' },
+    lavender: { bg: '#EAE3FF', border: '#C9B9FA', pin: '#8B79D9', text: '#3B3063' }
+  } satisfies Record<StickyNoteColor, { bg: string; border: string; pin: string; text: string }>,
+
+  affectionMeta: {
+    kiss: {
+      label: 'Send Kiss',
+      emoji: '\uD83D\uDE18',
+      particleEmojis: ['\uD83D\uDE18', '\uD83D\uDC96', '\u2728'],
+      color: '#F07D9E',
+      sentToast: 'Sent a Kiss to Freya & partner!',
+      receivedVerb: 'sent a Kiss!'
+    },
+    hug: {
+      label: 'Send Hug',
+      emoji: '\uD83E\uDD17',
+      particleEmojis: ['\uD83E\uDD17', '\uD83E\uDDE1', '\u2728'],
+      color: '#F4A261',
+      sentToast: 'Sent a big cozy Hug!',
+      receivedVerb: 'sent a Hug!'
+    }
+  } satisfies Record<
+    AffectionType,
+    { label: string; emoji: string; particleEmojis: string[]; color: string; sentToast: string; receivedVerb: string }
+  >,
 
   startingState: {
-    version: 2,
+    version: 3,
     coins: 160,
     xp: 20,
     level: 1,
-    needs: {
-      hunger: 82,
-      energy: 86,
-      happiness: 88,
-      hygiene: 90
-    },
+    highScore: 0,
+    needs: { hunger: 82, energy: 86, happiness: 88, hygiene: 90 },
     isSleeping: false,
     lastUpdatedAt: Date.now(),
     ownedItems: [],
     equippedWardrobe: { hat: null, glasses: null, collar: null },
     equippedRoom: { rug: null, plant: null, lights: null, windowTheme: null },
+    stickyNote: {
+      text: 'Don\u2019t forget Freya\u2019s extra cuddles today!',
+      author: 'You',
+      color: 'yellow',
+      updatedAt: Date.now()
+    },
+    lastAffection: null,
     streak: { currentDays: 1, lastCheckInIso: null },
     soundMuted: false,
     totalTouches: 0
@@ -47,12 +98,7 @@ export const GAME_CONFIG = {
   sleepEnergyPerMinute: 4.5,
   sleepDecayMultiplier: 0.35,
 
-  bathBubbleReward: {
-    hygiene: 8,
-    happiness: 2,
-    xp: 5,
-    coins: 2
-  },
+  bathBubbleReward: { hygiene: 8, happiness: 2, xp: 5, coins: 2 },
 
   needMeta: [
     { key: 'hunger' as NeedKey, label: 'Food', emoji: '\uD83C\uDF57', color: '#F4A261' },
@@ -62,38 +108,10 @@ export const GAME_CONFIG = {
   ],
 
   touchRewards: {
-    head: {
-      coins: 3,
-      xp: 8,
-      sound: 'yip',
-      particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'],
-      particleColor: THEME_CONFIG.hud.accentCoral,
-      particleCount: 4
-    },
-    nose: {
-      coins: 4,
-      xp: 10,
-      sound: 'boop',
-      particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'],
-      particleColor: THEME_CONFIG.hud.accentHoney,
-      particleCount: 3
-    },
-    body: {
-      coins: 2,
-      xp: 6,
-      sound: 'giggle',
-      particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'],
-      particleColor: THEME_CONFIG.hud.accentMint,
-      particleCount: 4
-    },
-    paw: {
-      coins: 2,
-      xp: 7,
-      sound: 'hop',
-      particleEmojis: ['\uD83D\uDC3E', '\u2B50'],
-      particleColor: THEME_CONFIG.hud.accentSky,
-      particleCount: 3
-    }
+    head: { coins: 3, xp: 8, sound: 'yip', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    nose: { coins: 4, xp: 10, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
+    body: { coins: 2, xp: 6, sound: 'giggle', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
+    paw: { coins: 2, xp: 7, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
   } satisfies Record<TouchPart, TouchRewardConfig>,
 
   touchToasts: {
@@ -112,6 +130,6 @@ export const GAME_CONFIG = {
     { id: 'bath', label: 'Bath', accentBg: '#DFF2FF', accentText: '#2F79AE', hint: 'Pop bubbles to clean Freya!' },
     { id: 'sleep', label: 'Sleep', accentBg: '#EAE4FF', accentText: '#5F4EA3', hint: 'Sweet dreams, Freya!' },
     { id: 'shop', label: 'Shop', accentBg: '#FFF1CE', accentText: '#A87918', hint: 'Wardrobe & Room Shop' },
-    { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Mini-games coming in Step 3!' }
+    { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Catch the Treats!' }
   ] satisfies ActionBarItem[]
 } as const;

@@ -8,7 +8,7 @@ import { FreyaAccessories } from './FreyaAccessories';
 import { FreyaTemplate } from './FreyaTemplate';
 
 interface PoseSnapshot { pos: Vector3; rot: Euler; scale: Vector3 }
-interface ActiveReaction { part: TouchPart; pawName: FreyaNodeName | null; startedAt: number; duration: number }
+interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 
 interface FreyaModelProps {
   targetYawRef: React.MutableRefObject<number>;
@@ -58,13 +58,8 @@ export function FreyaModel({
     let alive = true;
     void loadCustomGlbIfPresent(PET_LAYOUT_CONFIG.modelUrl).then((scene) => {
       if (!alive) return;
-      if (scene) {
-        scene.name = scene.name || 'FreyaRoot';
-        setCustomScene(scene);
-        onCustomModelStatus(true);
-      } else {
-        onCustomModelStatus(false);
-      }
+      if (scene) { scene.name = scene.name || 'FreyaRoot'; setCustomScene(scene); onCustomModelStatus(true); }
+      else onCustomModelStatus(false);
     });
     return () => { alive = false; };
   }, [onCustomModelStatus]);
@@ -86,16 +81,14 @@ export function FreyaModel({
 
   useEffect(() => {
     if (happyPulseId > 0) {
-      reactionRef.current = { part: 'head', pawName: null, startedAt: animTimeRef.current, duration: 0.72 };
+      reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 };
     }
   }, [happyPulseId]);
 
   const triggerReaction = useCallback((part: TouchPart, pawName: FreyaNodeName | null, e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (wasDragRef.current) return;
-    reactionRef.current = {
-      part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part]
-    };
+    reactionRef.current = { kind: part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part] };
     onTouchPart(part, e.clientX, e.clientY);
   }, [onTouchPart, wasDragRef]);
 
@@ -116,67 +109,60 @@ export function FreyaModel({
     if (!isDraggingRef.current) targetYawRef.current *= Math.exp(-PET_LAYOUT_CONFIG.drag.springStiffness * dt);
     yawRef.current += (targetYawRef.current - yawRef.current) * Math.min(1, dt * 14);
     wrapperRef.current.rotation.y = yawRef.current;
-    wrapperRef.current.position.y = PET_LAYOUT_CONFIG.root.position[1];
 
-    let rxPart: TouchPart | null = null;
+    let rxKind: TouchPart | 'joy' | null = null;
     let rxPaw: FreyaNodeName | null = null;
     let rxK = 0;
     const rx = reactionRef.current;
     if (rx) {
       const u = (t - rx.startedAt) / rx.duration;
       if (u >= 1) reactionRef.current = null;
-      else { rxPart = rx.part; rxPaw = rx.pawName; rxK = Math.sin(u * Math.PI); }
+      else { rxKind = rx.kind; rxPaw = rx.pawName; rxK = Math.sin(u * Math.PI); }
     }
+
+    const bounceY = rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.19 * rxK : 0;
+    wrapperRef.current.position.y = PET_LAYOUT_CONFIG.root.position[1] + bounceY;
 
     const breathRate = isSleeping ? a.breathSpeed * 0.6 : a.breathSpeed;
     const breath = Math.sin(t * breathRate) * (isSleeping ? a.breathAmount * 1.25 : a.breathAmount);
     if (nodes.Body && rest.Body) {
-      nodes.Body.scale.set(
-        rest.Body.scale.x * (1 + breath * 0.65),
-        rest.Body.scale.y * (1 - breath * 0.55),
-        rest.Body.scale.z * (1 + breath * 0.5)
-      );
-      nodes.Body.rotation.z = rest.Body.rot.z + (rxPart === 'body' ? Math.sin(t * 28) * 0.14 * rxK : 0);
+      nodes.Body.scale.set(rest.Body.scale.x * (1 + breath * 0.65), rest.Body.scale.y * (1 - breath * 0.55), rest.Body.scale.z * (1 + breath * 0.5));
+      nodes.Body.rotation.z = rest.Body.rot.z + (rxKind === 'body' ? Math.sin(t * 28) * 0.14 * rxK : 0);
     }
 
     if (nodes.Tail && rest.Tail) {
-      const excited = !isSleeping && (rxPart === 'body' || rxPart === 'head');
+      const excited = !isSleeping && (rxKind === 'body' || rxKind === 'head' || rxKind === 'joy');
       const wagSpeed = isSleeping ? a.tailWagSpeed * 0.35 : excited ? a.tailFastWagSpeed : a.tailWagSpeed;
       const wagAmp = isSleeping ? a.tailWagAmp * 0.25 : excited ? a.tailFastWagAmp : a.tailWagAmp;
       nodes.Tail.rotation.z = rest.Tail.rot.z + Math.sin(t * wagSpeed) * wagAmp;
     }
 
     const inBlink = t >= nextBlinkRef.current && t <= nextBlinkRef.current + a.blinkDurationSec;
-    if (t > nextBlinkRef.current + a.blinkDurationSec) {
-      nextBlinkRef.current = t + a.blinkIntervalSec + Math.random() * a.blinkJitterSec;
-    }
-    const blinkY = isSleeping || inBlink || rxPart === 'nose' ? 0.1 : 1;
+    if (t > nextBlinkRef.current + a.blinkDurationSec) nextBlinkRef.current = t + a.blinkIntervalSec + Math.random() * a.blinkJitterSec;
+    const blinkY = isSleeping || inBlink || rxKind === 'nose' ? 0.1 : 1;
     (['Eye_L', 'Eye_R'] as const).forEach((k) => {
       if (nodes[k] && rest[k]) nodes[k]!.scale.set(rest[k]!.scale.x, rest[k]!.scale.y * blinkY, rest[k]!.scale.z);
     });
 
     if (nodes.Head && rest.Head) {
-      nodes.Head.position.y = rest.Head.pos.y + Math.sin(t * breathRate - 0.5) * a.headBobAmount + (rxPart === 'head' ? 0.08 * rxK : 0);
-      nodes.Head.rotation.x = rest.Head.rot.x + (isSleeping ? 0.18 : 0) + (rxPart === 'nose' ? -0.32 * rxK : 0);
-      nodes.Head.rotation.z = rest.Head.rot.z + (isSleeping ? 0.12 : 0) + (rxPart === 'head' ? Math.sin(t * 18) * 0.18 * rxK : 0);
+      nodes.Head.position.y = rest.Head.pos.y + Math.sin(t * breathRate - 0.5) * a.headBobAmount + (rxKind === 'head' || rxKind === 'joy' ? 0.08 * rxK : 0);
+      nodes.Head.rotation.x = rest.Head.rot.x + (isSleeping ? 0.18 : 0) + (rxKind === 'nose' ? -0.32 * rxK : 0);
+      nodes.Head.rotation.z = rest.Head.rot.z + (isSleeping ? 0.12 : 0) + (rxKind === 'head' || rxKind === 'joy' ? Math.sin(t * 18) * 0.18 * rxK : 0);
     }
     if (nodes.Nose && rest.Nose) {
-      const sq = rxPart === 'nose' ? 1 + 0.35 * rxK : 1;
+      const sq = rxKind === 'nose' ? 1 + 0.35 * rxK : 1;
       nodes.Nose.scale.set(rest.Nose.scale.x * sq, rest.Nose.scale.y / sq, rest.Nose.scale.z * sq);
     }
 
     const inTwitch = !isSleeping && t >= nextTwitchRef.current && t <= nextTwitchRef.current + a.earTwitchDurationSec;
-    if (t > nextTwitchRef.current + a.earTwitchDurationSec) {
-      nextTwitchRef.current = t + a.earTwitchIntervalSec + Math.random() * 2.2;
-    }
+    if (t > nextTwitchRef.current + a.earTwitchDurationSec) nextTwitchRef.current = t + a.earTwitchIntervalSec + Math.random() * 2.2;
     const tw = inTwitch ? Math.sin(((t - nextTwitchRef.current) / a.earTwitchDurationSec) * Math.PI * 2) * a.earTwitchAmp : 0;
-    const wig = rxPart === 'head' || rxPart === 'nose' ? Math.sin(t * 24) * 0.28 * rxK : 0;
+    const wig = rxKind === 'head' || rxKind === 'nose' || rxKind === 'joy' ? Math.sin(t * 24) * 0.28 * rxK : 0;
     if (nodes.Ear_L && rest.Ear_L) nodes.Ear_L.rotation.z = rest.Ear_L.rot.z + tw + wig;
     if (nodes.Ear_R && rest.Ear_R) nodes.Ear_R.rotation.z = rest.Ear_R.rot.z - tw * 0.5 - wig;
 
-    if (rxPart === 'paw') wrapperRef.current.position.y = PET_LAYOUT_CONFIG.root.position[1] + 0.16 * rxK;
     (['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const).forEach((pk) => {
-      if (nodes[pk] && rest[pk]) nodes[pk]!.position.y = rest[pk]!.pos.y + (rxPart === 'paw' && rxPaw === pk ? 0.11 * rxK : 0);
+      if (nodes[pk] && rest[pk]) nodes[pk]!.position.y = rest[pk]!.pos.y + (rxKind === 'paw' && rxPaw === pk ? 0.11 * rxK : 0);
     });
   });
 
