@@ -1,120 +1,87 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { CanvasTexture, type Object3D } from 'three';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import type { Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
-import type { EquippedWardrobe, TouchPart } from '../../types/game';
+import type { ActiveRoom, EquippedRoom, EquippedWardrobe, TouchPart } from '../../types/game';
 import { exportObjectToGlb } from '../../utils/exportGlb';
+import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
 import { FreyaModel } from './FreyaModel';
-
-function CameraLookAt() {
-  const { camera } = useThree();
-  useEffect(() => {
-    const [x, y, z] = PET_LAYOUT_CONFIG.camera.lookAt;
-    camera.lookAt(x, y, z);
-  }, [camera]);
-  return null;
-}
-
-/** Lightweight radial-gradient shadow plane (zero shadow-map cost on mobile GPUs). */
-function SoftGroundShadow() {
-  const texture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
-      grad.addColorStop(0, 'rgba(66, 36, 16, 0.55)');
-      grad.addColorStop(0.55, 'rgba(66, 36, 16, 0.22)');
-      grad.addColorStop(1, 'rgba(66, 36, 16, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 128, 128);
-    }
-    return new CanvasTexture(canvas);
-  }, []);
-
-  useEffect(() => () => texture.dispose(), [texture]);
-  const s = PET_LAYOUT_CONFIG.shadow;
-
-  return (
-    <mesh position={s.position} rotation={[-Math.PI / 2, 0, 0]} scale={[s.radiusX, s.radiusZ, 1]}>
-      <planeGeometry args={[2, 2]} />
-      <meshBasicMaterial map={texture} transparent opacity={s.opacity} depthWrite={false} />
-    </mesh>
-  );
-}
+import { Room3D } from './Room3D';
+import { RoomProps3D } from './RoomProps3D';
 
 interface PetCanvasProps {
+  activeRoom: ActiveRoom;
   isSleeping: boolean;
   equippedWardrobe: EquippedWardrobe;
+  equippedRoom: EquippedRoom;
   happyPulseId: number;
+  soundMuted: boolean;
   onCustomModelStatus: (usingCustom: boolean) => void;
   onExportReady: (fn: () => Promise<void>) => void;
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
 export function PetCanvas({
-  isSleeping,
-  equippedWardrobe,
-  happyPulseId,
-  onCustomModelStatus,
-  onExportReady,
-  onTouchPart
+  activeRoom, isSleeping, equippedWardrobe, equippedRoom, happyPulseId,
+  soundMuted, onCustomModelStatus, onExportReady, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
   const [contextLost, setContextLost] = useState(false);
 
   const isHiddenRef = useRef(isHidden);
+  const isDraggingPetRef = useRef(false);
+  const isOrbitingRef = useRef(false);
+  const orbitStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const targetYawRef = useRef(0);
-  const isDraggingRef = useRef(false);
-  const wasDragRef = useRef(false);
-  const dragStartRef = useRef<{ x: number; y: number; yaw: number } | null>(null);
+  const targetPitchRef = useRef(BASE_PITCH_RAD);
+  const petPoseRef = useRef<PetPoseState>({ x: PET_LAYOUT_CONFIG.root.position[0], y: PET_LAYOUT_CONFIG.root.position[1] });
   const rootRefOut = useRef<Object3D | null>(null);
 
   useEffect(() => {
-    const onVis = () => {
-      const hidden = document.hidden;
-      isHiddenRef.current = hidden;
-      setIsHidden(hidden);
-    };
+    const onVis = () => { isHiddenRef.current = document.hidden; setIsHidden(document.hidden); };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
+
+  // Recenter smoothly when switching rooms so each room's hero props frame cleanly.
+  useEffect(() => {
+    targetYawRef.current = 0;
+    targetPitchRef.current = BASE_PITCH_RAD;
+  }, [activeRoom]);
 
   const exportGlb = useCallback(async () => {
     if (!rootRefOut.current) throw new Error('3D model is not ready yet.');
     await exportObjectToGlb(rootRefOut.current, PET_LAYOUT_CONFIG.exportFilename);
   }, []);
 
-  useEffect(() => {
-    onExportReady(exportGlb);
-  }, [exportGlb, onExportReady]);
+  useEffect(() => { onExportReady(exportGlb); }, [exportGlb, onExportReady]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = true;
-    wasDragRef.current = false;
-    dragStartRef.current = { x: e.clientX, y: e.clientY, yaw: targetYawRef.current };
+    if (isDraggingPetRef.current) return;
+    isOrbitingRef.current = true;
+    orbitStartRef.current = { x: e.clientX, y: e.clientY, yaw: targetYawRef.current, pitch: targetPitchRef.current };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || !dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-    if (Math.hypot(dx, dy) > PET_LAYOUT_CONFIG.drag.dragThresholdPx) {
-      wasDragRef.current = true;
-    }
-    const nextYaw = dragStartRef.current.yaw + dx * PET_LAYOUT_CONFIG.drag.sensitivity;
-    const lim = PET_LAYOUT_CONFIG.drag.maxYawRad;
-    targetYawRef.current = Math.max(-lim, Math.min(lim, nextYaw));
+    if (isDraggingPetRef.current) { isOrbitingRef.current = false; return; }
+    if (!isOrbitingRef.current || !orbitStartRef.current) return;
+    const orbit = PET_LAYOUT_CONFIG.cameraOrbit;
+    const dx = e.clientX - orbitStartRef.current.x;
+    const dy = e.clientY - orbitStartRef.current.y;
+    const nextYaw = orbitStartRef.current.yaw - dx * orbit.yawSensitivity;
+    const nextPitch = orbitStartRef.current.pitch + dy * orbit.pitchSensitivity;
+    targetYawRef.current = Math.max(-orbit.maxYawRad, Math.min(orbit.maxYawRad, nextYaw));
+    targetPitchRef.current = Math.max(BASE_PITCH_RAD - orbit.maxPitchRad, Math.min(BASE_PITCH_RAD + orbit.maxPitchRad, nextPitch));
   };
 
   const handlePointerUp = () => {
-    isDraggingRef.current = false;
-    dragStartRef.current = null;
+    isOrbitingRef.current = false;
+    orbitStartRef.current = null;
   };
 
   const l = PET_LAYOUT_CONFIG.lighting;
+  const isNight = isSleeping || activeRoom === 'bedroom';
 
   return (
     <CanvasErrorBoundary>
@@ -134,31 +101,33 @@ export function PetCanvas({
           <Canvas
             dpr={[1, 2]}
             frameloop={isHidden ? 'never' : 'always'}
-            camera={{ position: PET_LAYOUT_CONFIG.camera.position, fov: PET_LAYOUT_CONFIG.camera.fov, near: 0.1, far: 30 }}
+            camera={{ position: PET_LAYOUT_CONFIG.camera.position, fov: PET_LAYOUT_CONFIG.camera.fov, near: 0.1, far: 40 }}
             gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
             onCreated={({ gl }) => {
-              gl.domElement.addEventListener('webglcontextlost', (ev) => {
-                ev.preventDefault();
-                setContextLost(true);
-              });
+              gl.domElement.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); setContextLost(true); });
               gl.domElement.addEventListener('webglcontextrestored', () => setContextLost(false));
             }}
           >
-            <CameraLookAt />
-            <ambientLight intensity={l.ambientIntensity} />
-            <hemisphereLight args={[l.hemisphereSky, l.hemisphereGround, l.hemisphereIntensity]} />
-            <directionalLight position={l.keyPosition} intensity={l.keyIntensity} color={l.keyColor} />
-            <directionalLight position={l.fillPosition} intensity={l.fillIntensity} color={l.fillColor} />
-            <directionalLight position={l.rimPosition} intensity={l.rimIntensity} color={l.rimColor} />
+            <CameraOrbitRig targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
 
-            <SoftGroundShadow />
+            {/* Soft stylized lighting tuned for warm daylight vs cozy night bedroom */}
+            <ambientLight intensity={isNight ? 0.42 : l.ambientIntensity} color={isNight ? '#C8D2FF' : '#FFFFFF'} />
+            <hemisphereLight args={[isNight ? '#525E96' : l.hemisphereSky, isNight ? '#33242B' : l.hemisphereGround, isNight ? 0.48 : l.hemisphereIntensity]} />
+            <directionalLight position={l.keyPosition} intensity={isNight ? 0.58 : l.keyIntensity} color={isNight ? '#B9CBFF' : l.keyColor} />
+            <directionalLight position={l.fillPosition} intensity={isNight ? 0.25 : l.fillIntensity} color={l.fillColor} />
+            <directionalLight position={l.rimPosition} intensity={isNight ? 0.36 : l.rimIntensity} color={isNight ? '#9FAEFF' : l.rimColor} />
+
+            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedRoom={equippedRoom} />
+            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} equippedRoom={equippedRoom} />
+            <DynamicGroundShadow petPoseRef={petPoseRef} />
+
             <FreyaModel
-              targetYawRef={targetYawRef}
-              isDraggingRef={isDraggingRef}
-              wasDragRef={wasDragRef}
+              isDraggingPetRef={isDraggingPetRef}
+              petPoseRef={petPoseRef}
               isHiddenRef={isHiddenRef}
               rootRefOut={rootRefOut}
               isSleeping={isSleeping}
+              soundMuted={soundMuted}
               equippedWardrobe={equippedWardrobe}
               happyPulseId={happyPulseId}
               onCustomModelStatus={onCustomModelStatus}
@@ -170,4 +139,3 @@ export function PetCanvas({
     </CanvasErrorBoundary>
   );
 }
-

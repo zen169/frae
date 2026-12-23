@@ -28,11 +28,31 @@ export const PET_LAYOUT_CONFIG = {
     hemisphereIntensity: 0.55
   },
 
-  drag: {
-    sensitivity: 0.0085,
-    maxYawRad: 0.95,
-    springStiffness: 6.5,
-    dragThresholdPx: 8 // below this distance counts as a tap/pet
+  cameraOrbit: {
+    maxYawRad: Math.PI / 4, // ±45° = 90° total horizontal look-around
+    maxPitchRad: 0.14,
+    damping: 8,
+    yawSensitivity: 0.0068,
+    pitchSensitivity: 0.0046,
+    minCamY: 0.32
+  },
+
+  pickup: {
+    minX: -1.15,
+    maxX: 1.15,
+    minY: 0.18,
+    maxY: 1.15,
+    dragThresholdPx: 8,
+    grabOffsetY: 0.52,
+    dropGravity: 18,
+    followLerp: 14,
+    maxTiltRad: 0.24
+  },
+
+  headTracking: {
+    maxYaw: 0.42,
+    maxPitch: 0.25,
+    lerpSpeed: 7
   },
 
   root: {

@@ -60,6 +60,37 @@ export const THEME_CONFIG = {
     devBtnBg: '#FFF0DF',
     devBtnText: '#8C5835'
   },
+  /** 3D room material palettes for the 4 playable rooms (`house`, `kitchen`, `toilet`, `bedroom`). */
+  rooms3D: {
+    house: {
+      wall: '#FBF0E2', wainscot: '#EDD5BC', trim: '#DFBA95', baseboard: '#CFA47B',
+      floorA: '#C99669', floorB: '#BC875A', floorLine: '#92613A',
+      ambientBgTop: '#F9EBD9', ambientBgBottom: '#DFBE9D',
+      rugOuter: '#F4A261', rugMid: '#FFE9D6', rugInner: '#E76F51',
+      accent: '#E9B484', curtain: '#F4C2AE', skyTop: '#A8DCFF', skyBottom: '#EBF8FF'
+    },
+    kitchen: {
+      wall: '#FFF3DF', wainscot: '#F4DBC0', trim: '#E3B98E', baseboard: '#CCA072',
+      floorA: '#CEA071', floorB: '#C19060', floorLine: '#98693E',
+      ambientBgTop: '#FDECD2', ambientBgBottom: '#E4BF94',
+      rugOuter: '#E99D6B', rugMid: '#FFF3E1', rugInner: '#D97B4A',
+      accent: '#F5E7CE', curtain: '#F9D6A5', skyTop: '#B5E3FF', skyBottom: '#FFF5E1'
+    },
+    toilet: {
+      wall: '#EEF7F8', wainscot: '#CBE8EA', trim: '#A3CFD3', baseboard: '#89B8BD',
+      floorA: '#D5E5E6', floorB: '#C4D9DB', floorLine: '#95B5B9',
+      ambientBgTop: '#E5F3F5', ambientBgBottom: '#B8D6D9',
+      rugOuter: '#77C3D4', rugMid: '#E9F9FC', rugInner: '#4DA6BC',
+      accent: '#B9E3E8', curtain: '#BFE4EA', skyTop: '#AEE4FA', skyBottom: '#E8FAFF'
+    },
+    bedroom: {
+      wall: '#404569', wainscot: '#313654', trim: '#525882', baseboard: '#252940',
+      floorA: '#6E503F', floorB: '#624536', floorLine: '#432D22',
+      ambientBgTop: '#232844', ambientBgBottom: '#3D314F',
+      rugOuter: '#9A82C9', rugMid: '#DDD4F4', rugInner: '#735AA6',
+      accent: '#FFE29C', curtain: '#6B6794', skyTop: '#161C3B', skyBottom: '#2F3B6D'
+    }
+  },
   /** Glossy casual-game HUD tokens & liquid-fill nav thresholds. */
   gameHud: {
     pillBg: 'linear-gradient(180deg, #5C4334 0%, #3E2A1F 100%)',

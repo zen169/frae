@@ -31,7 +31,8 @@ export type FreyaNodeName =
 /** Sound cues synthesized by src/utils/sound.ts. */
 export type SoundKind =
   | 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp'
-  | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection';
+  | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection'
+  | 'pickup' | 'land';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
 export type ActiveRoom = 'house' | 'kitchen' | 'toilet' | 'bedroom';

@@ -117,7 +117,7 @@ export function App() {
     <div className="flex h-[100dvh] w-full items-center justify-center sm:p-4" style={{ background: `linear-gradient(180deg, ${df.outerBgTop}, ${df.outerBgBottom})` }}>
       <main ref={frameRef} className="relative h-full w-full overflow-hidden sm:h-[min(860px,calc(100dvh-2rem))] sm:max-w-[430px] sm:rounded-[38px] sm:border-[6px]" style={{ borderColor: df.frameBorder, boxShadow: `0 24px 60px ${df.frameShadow}` }}>
         <RoomBackdrop isSleeping={state.isSleeping} activeRoom={activeRoom} equippedRoom={state.equippedRoom} />
-        <PetCanvas isSleeping={state.isSleeping} equippedWardrobe={state.equippedWardrobe} happyPulseId={happyPulseId} onCustomModelStatus={setUsingCustomGlb} onExportReady={(fn) => { exportFnRef.current = fn; }} onTouchPart={actions.handleTouchPart} />
+        <PetCanvas activeRoom={activeRoom} isSleeping={state.isSleeping} equippedWardrobe={state.equippedWardrobe} equippedRoom={state.equippedRoom} happyPulseId={happyPulseId} soundMuted={state.soundMuted} onCustomModelStatus={setUsingCustomGlb} onExportReady={(fn) => { exportFnRef.current = fn; }} onTouchPart={actions.handleTouchPart} />
         {bathMode && <BathBubbles bubbles={fx.bubbles} onPop={actions.handlePopBubble} />}
         <ParticleLayer particles={fx.particles} />
         {affectionBanner && <div className="toast-pop pointer-events-none absolute left-1/2 top-[76px] z-30 whitespace-nowrap rounded-full border border-[#F2B8CB] bg-[#FFE4EC]/95 px-3.5 py-1 text-xs font-bold text-[#9A2D54] shadow-md backdrop-blur-md">{affectionBanner}</div>}

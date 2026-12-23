@@ -1,14 +1,9 @@
 import { forwardRef, useEffect, useMemo } from 'react';
-import type { ThreeEvent } from '@react-three/fiber';
 import type { Group } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { FreyaNodeName, TouchPart } from '../../types/game';
+import type { FreyaNodeName } from '../../types/game';
 import { createFreyaHeadTexture } from '../../utils/freyaHeadTexture';
-
-interface FreyaTemplateProps {
-  onNodeTap?: (part: TouchPart, pawName: FreyaNodeName | null, e: ThreeEvent<MouseEvent>) => void;
-}
 
 /**
  * Stylized 3D Freya matched to real puppy Freya (golden-biscuit/fawn + smooth creamy-white blaze,
@@ -16,10 +11,7 @@ interface FreyaTemplateProps {
  * Preserves all Blender node names: FreyaRoot, Body, Collar, Tail, Head, HeadMesh, Snout,
  * Nose, Tongue, Eye_L/R, Ear_L/R, Paw_FL/FR/BL/BR, Anchor_Hat, Anchor_Glasses.
  */
-export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function FreyaTemplate(
-  { onNodeTap },
-  ref
-) {
+export const FreyaTemplate = forwardRef<Group>(function FreyaTemplate(_props, ref) {
   const p = PET_LAYOUT_CONFIG.parts;
   const f = THEME_CONFIG.freya;
   const headTexture = useMemo(() => createFreyaHeadTexture(f.furMain, f.chestCream), [f.furMain, f.chestCream]);
@@ -72,10 +64,7 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
           <sphereGeometry args={[1, 16, 14]} />
           <meshStandardMaterial color={f.tonguePink} roughness={0.55} metalness={0} />
         </mesh>
-        <mesh
-          name="Nose" position={p.nose.position} scale={p.nose.scale}
-          onClick={(e) => { e.stopPropagation(); onNodeTap?.('nose', null, e); }}
-        >
+        <mesh name="Nose" position={p.nose.position} scale={p.nose.scale}>
           <sphereGeometry args={[1, 20, 16]} />
           <meshStandardMaterial color={f.noseDark} roughness={0.22} metalness={0.12} />
         </mesh>
@@ -142,7 +131,7 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
         const pawName = `Paw_${key}` as FreyaNodeName;
         const isFront = key === 'FL' || key === 'FR';
         return (
-          <group key={key} name={pawName} position={p.paws[key]} onClick={(e) => { e.stopPropagation(); onNodeTap?.('paw', pawName, e); }}>
+          <group key={key} name={pawName} position={p.paws[key]}>
             {isFront && (
               <mesh position={[0, 0.12, -0.02]} scale={[0.085, 0.14, 0.085]}>
                 <sphereGeometry args={[1, 14, 12]} />

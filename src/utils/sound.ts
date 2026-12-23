@@ -103,6 +103,14 @@ export function playSound(kind: SoundKind, muted: boolean): void {
       playTone(ctx, 'sine', 587, 880, now, 0.14, 0.11);
       playTone(ctx, 'sine', 784, 1174, now + 0.1, 0.22, 0.1);
       break;
+    case 'pickup':
+      playTone(ctx, 'sine', 440, 790, now, 0.095, 0.11);
+      playTone(ctx, 'triangle', 680, 980, now + 0.055, 0.08, 0.075);
+      break;
+    case 'land':
+      playTone(ctx, 'sine', 210, 92, now, 0.1, 0.14);
+      playTone(ctx, 'triangle', 175, 250, now + 0.045, 0.065, 0.065);
+      break;
   }
 }
 
