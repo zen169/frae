@@ -136,6 +136,23 @@ export function playSound(kind: SoundKind, muted: boolean): void {
       playTone(ctx, 'sine', 660, 990, now + 0.42, 0.14, 0.09);
       break;
     }
+    case 'scrub': {
+      const len = Math.floor(ctx.sampleRate * 0.14), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(1100 + Math.random() * 450, now); f.Q.value = 1.6; g.gain.setValueAtTime(0.065, now);
+      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(now); src.stop(now + 0.15);
+      playTone(ctx, 'sine', 420 + Math.random() * 160, 760 + Math.random() * 260, now + 0.04, 0.075, 0.085);
+      break;
+    }
+    case 'waterSpray': {
+      const len = Math.floor(ctx.sampleRate * 0.92), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.min(1, i / (ctx.sampleRate * 0.1)) * Math.PI * 0.5) * Math.min(1, (len - i) / (ctx.sampleRate * 0.18));
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(2200, now); f.Q.value = 0.85; g.gain.setValueAtTime(0.085, now);
+      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(now); src.stop(now + 0.94);
+      break;
+    }
   }
 }
 

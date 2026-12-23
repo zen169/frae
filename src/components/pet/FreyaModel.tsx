@@ -16,7 +16,9 @@ import { FreyaTemplate } from './FreyaTemplate';
 
 interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 interface FreyaModelProps {
-  activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; toiletPhase: ToiletPhase; visible?: boolean;
+  activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; isBath: boolean; toiletPhase: ToiletPhase; visible?: boolean;
+  scrubWiggleRef?: React.MutableRefObject<number>; dirtFadeRef?: React.MutableRefObject<number[]>;
+  dirtMeshRefs?: React.MutableRefObject<(Mesh | null)[]>; onNodesReady?: (nodes: FreyaNodeMap) => void;
   isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
   petPoseRef: React.MutableRefObject<PetPoseState>; isHiddenRef: React.MutableRefObject<boolean>;
   rootRefOut: React.MutableRefObject<Object3D | null>; isFoodHoveringRef?: React.MutableRefObject<boolean>;
@@ -30,17 +32,13 @@ const PAW_KEYS = ['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function FreyaModel({
-  activeRoom, isOnBed, isWardrobe, toiletPhase, visible = true, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
+  activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted,
   equippedWardrobe, happyPulseId, onSetOnBed, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
-  const wrapperRef = useRef<Group>(null);
-  const templateRef = useRef<Group>(null);
-  const smileRef = useRef<Mesh>(null);
-  const [customScene, setCustomScene] = useState<Object3D | null>(null);
-  const [activeNodes, setActiveNodes] = useState<FreyaNodeMap>({});
-  const nodesRef = useRef<FreyaNodeMap>({});
-  const restRef = useRef<Partial<Record<FreyaNodeName, PoseSnapshot>>>({});
+  const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
+  const [customScene, setCustomScene] = useState<Object3D | null>(null), [activeNodes, setActiveNodes] = useState<FreyaNodeMap>({});
+  const nodesRef = useRef<FreyaNodeMap>({}), restRef = useRef<Partial<Record<FreyaNodeName, PoseSnapshot>>>({});
   const needsRef = useRef(needs); needsRef.current = needs;
 
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
@@ -64,7 +62,8 @@ export function FreyaModel({
     rootRefOut.current = activeRoot;
     const nodes = collectNamedNodes(activeRoot);
     nodesRef.current = nodes; setActiveNodes(nodes); restRef.current = captureRestPoses(nodes);
-  }, [customScene, rootRefOut]);
+    onNodesReady?.(nodes);
+  }, [customScene, onNodesReady, rootRefOut]);
 
   useEffect(() => { if (happyPulseId > 0) reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 }; }, [happyPulseId]);
   useEffect(() => { if (eatingTrigger > 0) eatingStartRef.current = animTimeRef.current; }, [eatingTrigger]);
@@ -75,7 +74,7 @@ export function FreyaModel({
   }, [onTouchPart]);
 
   const { handlePointerDown, stepPhysics } = useFreyaDrag({
-    activeRoom, isOnBed, isSleeping, isWardrobe, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap: handleTap
+    activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap: handleTap
   });
 
   useFrame((state, rawDelta) => {
@@ -97,9 +96,15 @@ export function FreyaModel({
     }
 
     const phys = stepPhysics(dt), baseS = PET_LAYOUT_CONFIG.root.scale;
+    const bm = BATHROOM_CONFIG.bathMode;
+    let scrubWig = 0;
+    if (scrubWiggleRef && scrubWiggleRef.current > 0.01) {
+      scrubWiggleRef.current = Math.max(0, scrubWiggleRef.current - dt * bm.scrubWiggleDecay);
+      scrubWig = Math.sin(t * 24) * bm.scrubWiggleAmpRad * scrubWiggleRef.current;
+    }
     const bounceY = phys.held || phys.dropping ? 0 : Math.max(rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.19 * rxK : 0, feed.bounceY);
     wrapperRef.current.position.set(phys.x, phys.y + bounceY, phys.z);
-    wrapperRef.current.rotation.set(0, phys.yaw, phys.tiltZ);
+    wrapperRef.current.rotation.set(0, phys.yaw, phys.tiltZ + scrubWig * 0.45);
     wrapperRef.current.scale.set(baseS * (1 + phys.squash * 0.65), baseS * (1 - phys.squash), baseS * (1 + phys.squash * 0.65));
     petPoseRef.current.x = phys.x; petPoseRef.current.y = phys.y + bounceY; petPoseRef.current.z = phys.z; petPoseRef.current.baseY = phys.baseY;
 
@@ -112,11 +117,11 @@ export function FreyaModel({
       const sleepWide = isSleeping ? 1.05 : 1, sleepLow = isSleeping ? 0.92 : 1;
       nodes.Body.scale.set(rest.Body.scale.x * (1 + breath * 0.65) * sleepWide, rest.Body.scale.y * (1 - breath * 0.55) * sleepLow, rest.Body.scale.z * (1 + breath * 0.5) * sleepWide);
       nodes.Body.rotation.x = rest.Body.rot.x + feed.bodyPitchX + (isSleeping ? 0.12 : 0);
-      nodes.Body.rotation.z = rest.Body.rot.z + (rxKind === 'body' ? Math.sin(t * 28) * 0.14 * rxK : 0) + mo.hungerSway + mo.dirtyShake + mo.grumbleWiggle + squirmHip;
+      nodes.Body.rotation.z = rest.Body.rot.z + (rxKind === 'body' ? Math.sin(t * 28) * 0.14 * rxK : 0) + mo.hungerSway + mo.dirtyShake + mo.grumbleWiggle + squirmHip + scrubWig;
     }
 
     if (nodes.Tail && rest.Tail) {
-      const excited = !isSleeping && (phys.held || rxKind === 'body' || rxKind === 'head' || rxKind === 'joy' || feed.excitedTail);
+      const excited = !isSleeping && (phys.held || rxKind === 'body' || rxKind === 'head' || rxKind === 'joy' || feed.excitedTail || (scrubWiggleRef?.current ?? 0) > 0.1);
       const wagSpeed = isSleeping ? a.tailWagSpeed * 0.35 : feed.excitedTail ? feed.tailWagSpeed : excited ? a.tailFastWagSpeed : a.tailWagSpeed * m.tailSpeedMult;
       const wagAmp = isSleeping ? a.tailWagAmp * 0.25 : feed.excitedTail ? feed.tailWagAmp : excited ? a.tailFastWagAmp : a.tailWagAmp * m.tailAmpMult;
       tailPhaseRef.current += dt * wagSpeed;
@@ -143,7 +148,7 @@ export function FreyaModel({
       nodes.Head.position.y = rest.Head.pos.y + Math.sin(t * breathRate - 0.5) * a.headBobAmount + (rxKind === 'head' || rxKind === 'joy' ? 0.08 * rxK : 0) + feed.headBobY + (isSleeping ? -0.05 : 0);
       nodes.Head.rotation.y = rest.Head.rot.y + headLookRef.current.yaw;
       nodes.Head.rotation.x = rest.Head.rot.x + headLookRef.current.pitch + (isSleeping ? 0.24 : m.headNodPitch + mo.sleepyNod) + feed.headPitchX + (rxKind === 'nose' ? -0.32 * rxK : 0);
-      nodes.Head.rotation.z = rest.Head.rot.z + (isSleeping ? 0.15 : mo.hungerTilt + mo.dirtyShake * 1.15 + mo.grumbleWiggle * 0.8) + feed.headRollZ + (rxKind === 'head' || rxKind === 'joy' ? Math.sin(t * 18) * 0.18 * rxK : 0);
+      nodes.Head.rotation.z = rest.Head.rot.z + (isSleeping ? 0.15 : mo.hungerTilt + mo.dirtyShake * 1.15 + mo.grumbleWiggle * 0.8) + feed.headRollZ + (rxKind === 'head' || rxKind === 'joy' ? Math.sin(t * 18) * 0.18 * rxK : 0) - scrubWig * 0.9;
     }
     if (nodes.Nose && rest.Nose) { const sq = rxKind === 'nose' ? 1 + 0.35 * rxK : 1; nodes.Nose.scale.set(rest.Nose.scale.x * sq, rest.Nose.scale.y / sq, rest.Nose.scale.z * sq); }
 
@@ -166,7 +171,7 @@ export function FreyaModel({
     <group ref={wrapperRef} visible={visible} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onPointerDown={(e) => { if (visible) handlePointerDown(e); }}>
       {customScene ? <primitive object={customScene} /> : <FreyaTemplate ref={templateRef} smileRef={smileRef} />}
       <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} />
-      <FreyaDirtSpots nodes={activeNodes} cleanliness={needs.cleanliness} />
+      <FreyaDirtSpots nodes={activeNodes} cleanliness={needs.cleanliness} dirtFadeRef={dirtFadeRef} dirtMeshRefs={dirtMeshRefs} />
     </group>
   );
 }

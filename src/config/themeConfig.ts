@@ -96,11 +96,11 @@ export const THEME_CONFIG = {
       accent: '#F5E7CE', curtain: '#F9D6A5', skyTop: '#B5E3FF', skyBottom: '#FFF3D9'
     },
     toilet: {
-      wall: '#EEF7F8', wainscot: '#CBE8EA', trim: '#A3CFD3', baseboard: '#89B8BD',
-      floorA: '#D5E5E6', floorB: '#C4D9DB', floorLine: '#95B5B9',
-      ambientBgTop: '#E5F3F5', ambientBgBottom: '#B8D6D9', fogColor: '#DCEEF0',
-      rugOuter: '#77C3D4', rugMid: '#E9F9FC', rugInner: '#4DA6BC',
-      accent: '#B9E3E8', curtain: '#BFE4EA', skyTop: '#AEE4FA', skyBottom: '#E8FAFF'
+      wall: '#F7FCFD', wainscot: '#BCECF7', trim: '#FFFFFF', baseboard: '#CBE8EE',
+      floorA: '#64CEF2', floorB: '#53C0EA', floorLine: '#2B8EB8',
+      ambientBgTop: '#DFF4FD', ambientBgBottom: '#93D7EE', fogColor: '#CFEEFA',
+      rugOuter: '#DFBA88', rugMid: '#EBD3AF', rugInner: '#D6AC78',
+      accent: '#7CD39E', curtain: '#A8E5F7', skyTop: '#9BE0FA', skyBottom: '#E6F9FF'
     },
     bedroomLit: {
       wall: '#EDE5F5', wainscot: '#DFD2EC', trim: '#C6B3D8', baseboard: '#B099C6',

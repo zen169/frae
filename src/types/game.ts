@@ -35,7 +35,7 @@ export type FreyaNodeName =
 export type SoundKind =
   | 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp'
   | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection'
-  | 'pickup' | 'land' | 'flush';
+  | 'pickup' | 'land' | 'flush' | 'scrub' | 'waterSpray';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
 export type ActiveRoom = 'house' | 'kitchen' | 'toilet' | 'bedroom';
@@ -54,7 +54,7 @@ export type ToiletPhase = 'idle' | 'entering' | 'privacy' | 'exiting';
 
 export type WardrobeSlot = 'hat' | 'glasses' | 'collar' | 'outfit';
 export type RoomSlot = 'rug' | 'plant' | 'lights' | 'windowTheme';
-export type UiMode = 'room' | 'wardrobe' | 'decorate' | 'foodStore';
+export type UiMode = 'room' | 'wardrobe' | 'decorate' | 'foodStore' | 'bath';
 
 export interface EquippedWardrobe {
   hat: string | null;

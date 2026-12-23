@@ -1,11 +1,14 @@
-import { Fragment } from 'react';
-import { createPortal } from '@react-three/fiber';
+import { Fragment, useRef } from 'react';
+import { createPortal, useFrame } from '@react-three/fiber';
+import type { Mesh, MeshStandardMaterial } from 'three';
 import { BATHROOM_CONFIG, type DirtSpotDef } from '../../config/bathroomConfig';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 
 interface FreyaDirtSpotsProps {
   nodes: FreyaNodeMap;
   cleanliness: number;
+  dirtFadeRef?: React.MutableRefObject<number[]>;
+  dirtMeshRefs?: React.MutableRefObject<(Mesh | null)[]>;
 }
 
 const TARGET_NODES = ['Head', 'Body', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
@@ -18,9 +21,20 @@ function resolveTier(cleanliness: number): { maxTier: 0 | 1 | 2 | 3; opacity: nu
   return { maxTier: 3, opacity: dt.opacityHeavy };
 }
 
-function SmudgePatch({ spot, opacity }: { spot: DirtSpotDef; opacity: number }) {
+function SmudgePatch({ spot, spotIdx, opacity, meshRefs }: {
+  spot: DirtSpotDef;
+  spotIdx: number;
+  opacity: number;
+  meshRefs: React.MutableRefObject<(Mesh | null)[]>;
+}) {
   return (
-    <mesh position={spot.pos} rotation={spot.rot} scale={spot.scale}>
+    <mesh
+      ref={(el) => { meshRefs.current[spotIdx] = el; }}
+      position={spot.pos}
+      rotation={spot.rot}
+      scale={spot.scale}
+      userData={{ ignoreSoapRaycast: true }}
+    >
       <sphereGeometry args={[1, 12, 10]} />
       <meshStandardMaterial
         color={spot.color}
@@ -36,25 +50,42 @@ function SmudgePatch({ spot, opacity }: { spot: DirtSpotDef; opacity: number }) 
 
 /**
  * Portals organic muddy/dirt smudge patches directly onto `Head`, `Body`, and `Paw_*`
- * so both `FreyaTemplate` and custom Blender `/models/freya.glb` models display dirt cleanly.
+ * with per-spot rinse fading driven by `dirtFadeRef` when the water stream sweeps across them.
  */
-export function FreyaDirtSpots({ nodes, cleanliness }: FreyaDirtSpotsProps) {
+export function FreyaDirtSpots({ nodes, cleanliness, dirtFadeRef, dirtMeshRefs }: FreyaDirtSpotsProps) {
+  const localMeshRefs = useRef<(Mesh | null)[]>([]);
+  const refs = dirtMeshRefs ?? localMeshRefs;
   const { maxTier, opacity } = resolveTier(cleanliness);
+
+  useFrame(() => {
+    if (maxTier === 0) return;
+    BATHROOM_CONFIG.dirtSpots.forEach((spot, idx) => {
+      const m = refs.current[idx];
+      if (!m || spot.tier > maxTier) return;
+      const fade = dirtFadeRef?.current[idx] ?? 0;
+      const nextOp = opacity * Math.max(0, 1 - fade);
+      m.visible = nextOp > 0.015;
+      const mat = m.material as MeshStandardMaterial;
+      if (mat) mat.opacity = nextOp;
+    });
+  });
+
   if (maxTier === 0) return null;
 
-  const activeSpots = BATHROOM_CONFIG.dirtSpots.filter((s) => s.tier <= maxTier);
   return (
     <>
       {TARGET_NODES.map((nodeName) => {
         const target = nodes[nodeName];
-        const spots = activeSpots.filter((s) => s.node === nodeName);
-        if (!target || spots.length === 0) return null;
+        const indexedSpots = BATHROOM_CONFIG.dirtSpots
+          .map((spot, spotIdx) => ({ spot, spotIdx }))
+          .filter(({ spot }) => spot.node === nodeName && spot.tier <= maxTier);
+        if (!target || indexedSpots.length === 0) return null;
         return (
           <Fragment key={nodeName}>
             {createPortal(
               <>
-                {spots.map((spot, idx) => (
-                  <SmudgePatch key={`${nodeName}-${idx}`} spot={spot} opacity={opacity} />
+                {indexedSpots.map(({ spot, spotIdx }) => (
+                  <SmudgePatch key={`${nodeName}-${spotIdx}`} spot={spot} spotIdx={spotIdx} opacity={opacity} meshRefs={refs} />
                 ))}
               </>,
               target

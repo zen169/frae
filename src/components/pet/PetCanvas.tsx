@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { ACESFilmicToneMapping, type Object3D } from 'three';
+import { ACESFilmicToneMapping, type Mesh, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
+import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import { exportObjectToGlb } from '../../utils/exportGlb';
+import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
+import { BathEffects3D } from '../bath/BathEffects3D';
+import { BathFoam3D } from '../bath/BathFoam3D';
 import { DecorateHotspots3D } from '../decorate/DecorateHotspots3D';
 import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
@@ -13,12 +17,28 @@ import { MoodEffects3D } from './MoodEffects3D';
 import { Room3D } from './Room3D';
 import { RoomProps3D } from './RoomProps3D';
 
+export interface BathCanvasState {
+  sessionEpoch: number;
+  hasToRinse: boolean;
+  sparkleTrigger: number;
+  soapDragRef: React.MutableRefObject<ActiveSoapDragRef | null>;
+  showerXLocalRef: React.MutableRefObject<number>;
+  isSprayingRef: React.MutableRefObject<boolean>;
+  isDraggingBathControlRef: React.MutableRefObject<boolean>;
+  scrubWiggleRef: React.MutableRefObject<number>;
+  dirtFadeRef: React.MutableRefObject<number[]>;
+  onHasToRinseChange: (has: boolean) => void;
+  onCompleteRinse: (soapName: string) => void;
+}
+
 interface PetCanvasProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
   isWardrobe: boolean;
   isDecorate: boolean;
   isFoodStore: boolean;
+  isBath: boolean;
+  bathState: BathCanvasState;
   toiletPhase: ToiletPhase;
   activeDecorSlot: string | null;
   isOnBed: boolean;
@@ -56,14 +76,16 @@ function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNi
 }
 
 export function PetCanvas({
-  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
+  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, soundMuted,
   onSelectDecorSlot, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onCustomModelStatus, onExportReady, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
   const [contextLost, setContextLost] = useState(false);
+  const [freyaNodes, setFreyaNodes] = useState<FreyaNodeMap>({});
   const isHiddenRef = useRef(isHidden), isDraggingPetRef = useRef(false), isPickedUpRef = useRef(false), isOrbitingRef = useRef(false);
+  const dirtMeshRefs = useRef<(Mesh | null)[]>([]);
   const orbitStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const targetYawRef = useRef(0), targetPitchRef = useRef(BASE_PITCH_RAD);
   const petPoseRef = useRef<PetPoseState>({ x: PET_LAYOUT_CONFIG.root.position[0], y: PET_LAYOUT_CONFIG.root.position[1], z: 0, baseY: 0 });
@@ -82,12 +104,12 @@ export function PetCanvas({
   useEffect(() => { onExportReady(exportGlb); }, [exportGlb, onExportReady]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingPetRef.current || isWardrobe || isFoodStore || toiletPhase !== 'idle') return;
+    if (isDraggingPetRef.current || bathState.isDraggingBathControlRef.current || isWardrobe || isFoodStore || isBath || toiletPhase !== 'idle') return;
     isOrbitingRef.current = true;
     orbitStartRef.current = { x: e.clientX, y: e.clientY, yaw: targetYawRef.current, pitch: targetPitchRef.current };
   };
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingPetRef.current || isWardrobe || isFoodStore || toiletPhase !== 'idle') { isOrbitingRef.current = false; return; }
+    if (isDraggingPetRef.current || bathState.isDraggingBathControlRef.current || isWardrobe || isFoodStore || isBath || toiletPhase !== 'idle') { isOrbitingRef.current = false; return; }
     if (!isOrbitingRef.current || !orbitStartRef.current) return;
     const o = PET_LAYOUT_CONFIG.cameraOrbit;
     const nextYaw = orbitStartRef.current.yaw - (e.clientX - orbitStartRef.current.x) * o.yawSensitivity;
@@ -117,7 +139,7 @@ export function PetCanvas({
             }}
           >
             <SceneAtmosphere activeRoom={activeRoom} isNight={isSleeping} />
-            <CameraOrbitRig activeRoom={activeRoom} isWardrobe={isWardrobe} isDecorate={isDecorate} isOnBed={isOnBed} toiletPhase={toiletPhase} isPickedUpRef={isPickedUpRef} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
+            <CameraOrbitRig activeRoom={activeRoom} isWardrobe={isWardrobe} isDecorate={isDecorate} isBath={isBath} isOnBed={isOnBed} toiletPhase={toiletPhase} isPickedUpRef={isPickedUpRef} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
             <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
             <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity]} />
             <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
@@ -125,12 +147,16 @@ export function PetCanvas({
             <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
             {!isSleeping && <pointLight position={day.windowGlowPosition} color={day.windowGlowColor} intensity={day.windowGlowIntensity} distance={day.windowGlowDistance} decay={2} />}
             <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
-            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
+            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath} hasToRinse={bathState.hasToRinse} soundMuted={soundMuted} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isDraggingBathControlRef={bathState.isDraggingBathControlRef} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
-            <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && toiletPhase !== 'privacy'} />
-            <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && toiletPhase === 'idle'} />
+            <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy'} />
+            <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && !isBath && toiletPhase === 'idle'} />
+            <BathEffects3D visible={isBath && activeRoom === 'toilet'} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} sparkleTrigger={bathState.sparkleTrigger} />
+            <BathFoam3D visible={isBath && activeRoom === 'toilet'} sessionEpoch={bathState.sessionEpoch} cleanliness={needs.cleanliness} soundMuted={soundMuted} nodes={freyaNodes} soapDragRef={bathState.soapDragRef} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onHasToRinseChange={bathState.onHasToRinseChange} onCompleteRinse={bathState.onCompleteRinse} />
             <FreyaModel
-              activeRoom={activeRoom} isOnBed={isOnBed} isWardrobe={isWardrobe} toiletPhase={toiletPhase} visible={!isDecorate} isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
+              activeRoom={activeRoom} isOnBed={isOnBed} isWardrobe={isWardrobe} isBath={isBath} toiletPhase={toiletPhase} visible={!isDecorate}
+              scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onNodesReady={setFreyaNodes}
+              isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
               petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef}
               foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} needs={needs} isSleeping={isSleeping}
               soundMuted={soundMuted} equippedWardrobe={equippedWardrobe} happyPulseId={happyPulseId}

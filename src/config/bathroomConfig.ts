@@ -10,9 +10,18 @@ export interface DirtSpotDef {
   color: string;
 }
 
+export interface SoapDef {
+  id: 'pink' | 'blue' | 'mint' | 'gold';
+  name: string;
+  color: string;
+  foamColor: string;
+  highlight: string;
+  shadow: string;
+}
+
 /**
- * Bathroom 3D prop positions, composite hygiene weights (70% cleanliness + 30% bladder),
- * Toilet Booth sequence timings, potty-squirm tuning, and Freya dirt-spot placements.
+ * Bathroom 3D prop proportions (collision-free alcove layout), rail bounds,
+ * localized foam eye-exclusion radius, cut-drop heights, soap colors, and dirt spots.
  */
 export const BATHROOM_CONFIG = {
   hygieneWeights: {
@@ -25,36 +34,94 @@ export const BATHROOM_CONFIG = {
     bathFinish: { xp: 18, coins: 12, happiness: 6 }
   },
 
+  soaps: [
+    { id: 'pink', name: 'Rose Pink', color: '#F472B6', foamColor: '#FBCFE8', highlight: '#FDE8F3', shadow: '#BE185D' },
+    { id: 'blue', name: 'Sky Blue', color: '#38BDF8', foamColor: '#BAE6FD', highlight: '#E0F2FE', shadow: '#0369A1' },
+    { id: 'mint', name: 'Mint Green', color: '#34D399', foamColor: '#A7F3D0', highlight: '#D1FAE5', shadow: '#047857' },
+    { id: 'gold', name: 'Honey Gold', color: '#FBBF24', foamColor: '#FDE68A', highlight: '#FEF3C7', shadow: '#B45309' }
+  ] as readonly SoapDef[],
+
+  bathDrop: {
+    heightOffset: 1.45,
+    gravity: 17
+  },
+
+  showerRail: {
+    yLocal: 2.32,
+    zLocal: 0.04,
+    minXLocal: -0.78,
+    maxXLocal: 0.78,
+    railHalfWidth: 0.88,
+    rinseRadius: 0.34,
+    foamWashRate: 3.6,
+    dirtWashRate: 2.4
+  },
+
+  foam: {
+    eyeExclusionRadius: 0.138,
+    maxBubbles: 110,
+    spawnCooldownMs: 42,
+    minMovePx: 5,
+    minRadius: 0.046,
+    maxRadius: 0.074,
+    clusterCount: 2,
+    duplicateCheckDist: 0.04
+  },
+
+  bathMode: {
+    scrubSfxCooldownMs: 170,
+    scrubWiggleDecay: 5.5,
+    scrubWiggleAmpRad: 0.12,
+    rinseSfxIntervalMs: 850,
+    sparkleHoldMs: 1100,
+    waterDropCount: 34
+  },
+
   toiletSequence: {
     enterMs: 560,
     privacyMs: 2200,
     flushAtMs: 1450,
     exitMs: 560,
-    doorOpenAngleRad: (104 * Math.PI) / 180,
+    doorOpenAngleRad: (106 * Math.PI) / 180,
     doorLerpSpeed: 7.2,
     wobbleSpeed: 21,
-    wobbleAmpRad: 0.036
+    wobbleAmpRad: 0.02
   },
 
   props: {
     bathtub: {
-      position: [-0.92, 0, -1.26] as [number, number, number]
+      position: [-1.22, 0, -1.2] as [number, number, number],
+      width: 1.95,
+      depth: 1.25,
+      wallHeight: 0.78,
+      wallThickness: 0.13,
+      waterY: 0.71,
+      stripeY: 0.56
+    },
+    bathFreyaPos: [-1.22, 0.04, -1.18] as [number, number, number],
+    bathFreyaYaw: 0,
+    bathCamera: {
+      position: [-1.22, 1.62, 4.35] as [number, number, number],
+      lookAt: [-1.22, 1.08, -1.2] as [number, number, number],
+      damping: 5.5
     },
     toiletBooth: {
-      position: [0.86, 0, -1.42] as [number, number, number],
-      width: 0.94,
-      height: 1.88,
-      depth: 0.74
+      position: [1.32, 0, -1.28] as [number, number, number],
+      width: 1.6,
+      height: 2.95,
+      depth: 1.4
     },
-    boothFreyaPos: [0.86, 0.02, -1.36] as [number, number, number],
+    boothFreyaPos: [1.32, 0.46, -1.34] as [number, number, number],
     boothFreyaYaw: 0,
     boothCamera: {
-      position: [0.68, 1.28, 3.68] as [number, number, number],
-      lookAt: [0.84, 0.9, -1.36] as [number, number, number],
+      position: [1.08, 1.72, 3.65] as [number, number, number],
+      lookAt: [1.32, 1.38, -1.28] as [number, number, number],
       damping: 5.8
     },
-    spaFern: { position: [-1.56, 0, -1.12] as [number, number, number] },
-    candles: { position: [-0.04, 0, -1.58] as [number, number, number] }
+    mirrorCaddy: { position: [-1.22, 1.88, -2.06] as [number, number, number] },
+    bathMat: { position: [0, 0.015, 0.08] as [number, number, number], width: 1.56, depth: 0.96 },
+    spaFern: { position: [-2.12, 0, -0.4] as [number, number, number] },
+    candles: { position: [0.14, 0, -1.42] as [number, number, number] }
   },
 
   pottySquirm: {
@@ -99,4 +166,3 @@ export const BATHROOM_CONFIG = {
     { node: 'Body', pos: [0.01, 0.23, 0.35], rot: [-0.4, 0.04, -0.12], scale: [0.078, 0.052, 0.022], tier: 3, color: '#63432A' }
   ] as readonly DirtSpotDef[]
 } as const;
-

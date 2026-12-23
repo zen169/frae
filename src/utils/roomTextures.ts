@@ -124,3 +124,41 @@ export function createBacksplashTexture(base: string, alt: string, grout: string
   return tex;
 }
 
+/** Cozy purple/plum patterned stall wall texture with soft organic stone blobs & tiny leaf tufts. */
+export function createPlumStallTexture(): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#82619E'); grad.addColorStop(0.6, '#75568E'); grad.addColorStop(1, '#684B80');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 512);
+
+    const drawBlob = (x: number, y: number, w: number, h: number, col: string) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill();
+    };
+    drawBlob(18, 22, 108, 92, 'rgba(182, 152, 198, 0.52)');
+    drawBlob(142, 48, 96, 86, 'rgba(206, 178, 196, 0.44)');
+    drawBlob(28, 152, 118, 104, 'rgba(218, 194, 188, 0.46)');
+    drawBlob(154, 176, 84, 96, 'rgba(168, 134, 186, 0.52)');
+    drawBlob(12, 294, 100, 96, 'rgba(168, 134, 186, 0.45)');
+    drawBlob(128, 312, 112, 92, 'rgba(214, 188, 192, 0.44)');
+    drawBlob(42, 418, 128, 72, 'rgba(186, 156, 200, 0.46)');
+
+    // Tiny cute green leaf clusters peeking along the stone seams
+    const tufts: [number, number][] = [[64, 126], [190, 148], [116, 278], [52, 398]];
+    tufts.forEach(([tx, ty]) => {
+      [-0.55, 0, 0.55].forEach((ang, i) => {
+        ctx.save(); ctx.translate(tx + (i - 1) * 9, ty); ctx.rotate(ang);
+        ctx.fillStyle = i === 1 ? '#57A95A' : '#408A47';
+        ctx.beginPath(); ctx.ellipse(0, 0, 7, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+    });
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+

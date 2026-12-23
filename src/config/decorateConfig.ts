@@ -47,9 +47,9 @@ export const DECORATE_CONFIG = {
       title: 'Bathroom Decor',
       hotspots: [
         { slot: 'lights', label: 'Lights', emoji: '\u2728', position: [0, 2.52, -2.02] },
-        { slot: 'accent', label: 'Spa Fern', emoji: '\uD83E\uDEB4', position: [-1.56, 0.88, -1.12] },
-        { slot: 'shelf', label: 'Candles', emoji: '\uD83D\uDD6F\uFE0F', position: [-0.04, 0.62, -1.58] },
-        { slot: 'rug', label: 'Bath Mat', emoji: '\u2601\uFE0F', position: [0, 0.28, 0.22] }
+        { slot: 'accent', label: 'Spa Fern', emoji: '\uD83E\uDEB4', position: [-2.12, 0.88, -0.4] },
+        { slot: 'shelf', label: 'Candles', emoji: '\uD83D\uDD6F\uFE0F', position: [0.14, 0.62, -1.42] },
+        { slot: 'rug', label: 'Bath Mat', emoji: '\u2601\uFE0F', position: [0, 0.28, 0.16] }
       ]
     },
     bedroom: {

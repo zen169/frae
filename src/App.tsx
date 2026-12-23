@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BathOverlay } from './components/bath/BathOverlay';
 import { DecorateOverlay } from './components/decorate/DecorateOverlay';
 import { ActionBar } from './components/hud/ActionBar';
 import { BathBubbles } from './components/hud/BathBubbles';
@@ -19,6 +20,7 @@ import { RoomTransitionOverlay } from './components/room/RoomTransitionOverlay';
 import { WardrobeOverlay } from './components/wardrobe/WardrobeOverlay';
 import { GAME_CONFIG } from './config/gameConfig';
 import { THEME_CONFIG } from './config/themeConfig';
+import { useBathSession } from './hooks/useBathSession';
 import { useGameState } from './hooks/useGameState';
 import { useRoomActions } from './hooks/useRoomActions';
 import { useRoomEffects } from './hooks/useRoomEffects';
@@ -57,7 +59,9 @@ export function App() {
   }, [fx.clearBubbles]);
 
   const actions = useRoomActions({ gs, fx, soundMuted: state.soundMuted, setBathMode, setShowPlay, setHappyPulseId, setEatingTrigger, closeOverlays });
+  const bath = useBathSession({ soundMuted: state.soundMuted, setUiMode, onFinishBath: actions.handleCompleteBath });
   const toilet = useToiletSequence({ activeRoom, soundMuted: state.soundMuted, onComplete: actions.handleCompleteToiletBooth });
+  useEffect(() => { if (uiMode !== 'bath') bath.resetBathState(); }, [uiMode, bath.resetBathState]);
   useEffect(() => { const u = () => unlockAudio(); window.addEventListener('pointerdown', u, { once: true, passive: true }); return () => window.removeEventListener('pointerdown', u); }, []);
   useEffect(() => {
     if (!state.isSleeping || !activePlayer) return;
@@ -87,25 +91,10 @@ export function App() {
     actions.handleBuyOrEquip(item);
   }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
   const handleOpenFoodStore = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setUiMode('foodStore'); }, [closeOverlays, state.soundMuted]);
-  const handleClickBathroomTub = useCallback(() => { playSound('bubble', state.soundMuted); fx.spawnEmojis(['\uD83E\uDEE7', '\u2728'], THEME_CONFIG.hud.accentSky, 4); }, [fx.spawnEmojis, state.soundMuted]);
-  const handleSelectRoom = useCallback((room: ActiveRoom) => {
-    playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); setActiveRoom(room);
-    if (room !== 'bedroom') {
-      setIsOnBed(false);
-      if (state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); }
-    }
-  }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
-
-  const handleSetOnBed = useCallback((onBed: boolean) => {
-    setIsOnBed(onBed);
-    if (!onBed && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); }
-  }, [fx.showToast, gs.toggleSleep, state.isSleeping]);
-  const handleToggleLamp = useCallback(() => {
-    playSound('tap', state.soundMuted);
-    const sleeping = gs.toggleSleep();
-    if (sleeping) setIsOnBed(true);
-    fx.showToast(sleeping ? 'Sweet dreams, Freya!' : 'Good morning, Freya!');
-  }, [fx.showToast, gs.toggleSleep, state.soundMuted]);
+  const handleClickBathroomTub = useCallback(() => { closeOverlays(); toilet.cancelToiletSequence(); if (state.isSleeping) gs.toggleSleep(); bath.enterBath(); }, [bath.enterBath, closeOverlays, gs, state.isSleeping, toilet.cancelToiletSequence]);
+  const handleSelectRoom = useCallback((room: ActiveRoom) => { playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); setActiveRoom(room); if (room !== 'bedroom') { setIsOnBed(false); if (state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } } }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
+  const handleSetOnBed = useCallback((onBed: boolean) => { setIsOnBed(onBed); if (!onBed && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [fx.showToast, gs.toggleSleep, state.isSleeping]);
+  const handleToggleLamp = useCallback(() => { playSound('tap', state.soundMuted); const sleeping = gs.toggleSleep(); if (sleeping) setIsOnBed(true); fx.showToast(sleeping ? 'Sweet dreams, Freya!' : 'Good morning, Freya!'); }, [fx.showToast, gs.toggleSleep, state.soundMuted]);
   const handleClickBedroomBed = useCallback(() => { playSound('tap', state.soundMuted); setIsOnBed(true); setHappyPulseId((n) => n + 1); fx.showToast('Cozy on the bed!'); }, [fx.showToast, state.soundMuted]);
   const handleOpenWardrobe = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); if (state.isSleeping) gs.toggleSleep(); setIsOnBed(false); setWardrobeCategory('hat'); setPreviewItemId(state.equippedWardrobe.hat ?? null); setUiMode('wardrobe'); }, [closeOverlays, gs, state.equippedWardrobe.hat, state.isSleeping, state.soundMuted]);
   const handleSelectWardrobeCategory = useCallback((slot: WardrobeSlot) => { playSound('tap', state.soundMuted); setWardrobeCategory(slot); setPreviewItemId(state.equippedWardrobe[slot] ?? null); }, [state.equippedWardrobe, state.soundMuted]);
@@ -119,15 +108,12 @@ export function App() {
   const handleOpenNote = useCallback(() => { const now = Date.now(); playSound('tap', state.soundMuted); closeOverlays(); setLastReadNoteAt(now); writeTs(READ_NOTE_KEY, now); setShowNote(true); }, [closeOverlays, state.soundMuted]);
   const handleUnlockPlayer = useCallback((id: string) => { const saved = saveDevicePlayer(id); if (!saved) return; setActivePlayer(saved); setShowSwitcher(false); playSound('tap', state.soundMuted); fx.showToast(`Welcome, ${saved.emoji} ${saved.name}!`); }, [fx.showToast, state.soundMuted]);
   const handleLockRoom = useCallback(() => { clearDeviceProfile(); setShowSettings(false); setShowSwitcher(false); setActivePlayer(null); }, []);
-  const handleExportGlb = useCallback(async () => {
-    if (!exportFnRef.current || isExporting) return;
-    playSound('tap', state.soundMuted); setIsExporting(true);
-    try { await exportFnRef.current(); fx.showToast('Downloaded freya-template.glb'); } catch { fx.showToast('Export failed \u2014 please try again'); } finally { setIsExporting(false); }
-  }, [fx.showToast, isExporting, state.soundMuted]);
+  const handleExportGlb = useCallback(async () => { if (!exportFnRef.current || isExporting) return; playSound('tap', state.soundMuted); setIsExporting(true); try { await exportFnRef.current(); fx.showToast('Downloaded freya-template.glb'); } catch { fx.showToast('Export failed \u2014 please try again'); } finally { setIsExporting(false); } }, [fx.showToast, isExporting, state.soundMuted]);
 
   const df = THEME_CONFIG.desktopFrame, hud = THEME_CONFIG.hud;
-  const newestLog = state.activityLog[0], isWardrobe = uiMode === 'wardrobe', isDecorate = uiMode === 'decorate', isFoodStore = uiMode === 'foodStore';
-  const isModeOverlay = isWardrobe || isDecorate || isFoodStore;
+  const newestLog = state.activityLog[0], isWardrobe = uiMode === 'wardrobe', isDecorate = uiMode === 'decorate', isFoodStore = uiMode === 'foodStore', isBath = uiMode === 'bath';
+  const isFullScreenOverlay = isWardrobe || isDecorate || isFoodStore;
+  const isModeOverlay = isFullScreenOverlay || isBath;
   const hasUnreadLog = Boolean(newestLog && newestLog.createdAt > lastReadLogAt && (!activePlayer || newestLog.actor !== activePlayer.name));
   const hasUnreadNote = Boolean(state.stickyNote.text.trim() && state.stickyNote.updatedAt > lastReadNoteAt && (!activePlayer || state.stickyNote.author !== activePlayer.name));
   const showRevive = Boolean(activePlayer && displayStreak.pendingBrokenCount && displayStreak.revivesLeft > 0);
@@ -142,7 +128,9 @@ export function App() {
       <main ref={frameRef} className="relative h-full w-full overflow-hidden sm:h-[min(860px,calc(100dvh-2rem))] sm:max-w-[430px] sm:rounded-[38px] sm:border-[6px]" style={{ borderColor: df.frameBorder, boxShadow: `0 24px 60px ${df.frameShadow}` }}>
         <RoomBackdrop isSleeping={state.isSleeping} activeRoom={visualRoom} equippedRoom={state.equippedRoom} />
         <PetCanvas
-          activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} toiletPhase={toilet.toiletPhase} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
+          activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath}
+          bathState={{ sessionEpoch: bath.sessionEpoch, hasToRinse: bath.hasToRinse, sparkleTrigger: bath.sparkleTrigger, soapDragRef: bath.soapDragRef, showerXLocalRef: bath.showerXLocalRef, isSprayingRef: bath.isSprayingRef, isDraggingBathControlRef: bath.isDraggingBathControlRef, scrubWiggleRef: bath.scrubWiggleRef, dirtFadeRef: bath.dirtFadeRef, onHasToRinseChange: bath.setHasToRinse, onCompleteRinse: bath.completeBathRinse }}
+          toiletPhase={toilet.toiletPhase} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
           equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={effectiveDecorByRoom} isFoodHoveringRef={isFoodHoveringRef}
           foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} soundMuted={state.soundMuted}
           onSelectDecorSlot={handleSelectDecorSlot} onClickKitchenFridge={handleOpenFoodStore} onClickBathroomTub={handleClickBathroomTub} onClickBathroomBooth={toilet.startToiletSequence}
@@ -156,12 +144,13 @@ export function App() {
         {affectionBanner && <div className="toast-pop pointer-events-none absolute left-1/2 top-[90px] z-30 whitespace-nowrap rounded-full border border-[#EBB0A3] bg-[#FBE6E0]/95 px-3.5 py-1 text-xs font-bold text-[#943B2E] shadow-md backdrop-blur-md">{affectionBanner}</div>}
         {fx.toast && <div key={fx.toast.id} className="toast-pop pointer-events-none absolute left-1/2 top-[118px] z-30 whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-bold shadow-md backdrop-blur-md" style={{ backgroundColor: hud.surface, borderColor: hud.border, color: hud.textPrimary }}>{fx.toast.text}</div>}
 
-        {!isModeOverlay && (
+        {!isFullScreenOverlay && (
           <TopHud level={state.level} xpProgress={xpProgress} coins={state.coins} streak={displayStreak} hasUnreadLog={hasUnreadLog} onOpenLog={handleOpenLog} onOpenSettings={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowSettings(true); }} onPressStreak={() => playSound('tap', state.soundMuted)} />
         )}
         {activeRoom === 'house' && !isModeOverlay && !anyModal && <SideFloatingButtons hasUnreadNote={hasUnreadNote} onOpenNote={handleOpenNote} onSendAffection={actions.handleSendAffection} />}
         {activeRoom === 'kitchen' && !isModeOverlay && !anyModal && <KitchenFoodTray foodInventory={state.foodInventory} frameRef={frameRef} isFoodHoveringRef={isFoodHoveringRef} foodPointerRef={foodPointerRef} onFeed={actions.handleFeedFromInventory} onOpenFoodStore={handleOpenFoodStore} />}
         {isFoodStore && !anyModal && <FoodStoreOverlay coins={state.coins} foodInventory={state.foodInventory} onBuyFood={actions.handleBuyFood} onClose={() => { playSound('tap', state.soundMuted); setUiMode('room'); }} />}
+        {isBath && !anyModal && <BathOverlay activeSoap={bath.activeSoap} soapDragRef={bath.soapDragRef} onSelectSoap={bath.selectSoap} onClose={bath.exitBath} />}
         {isWardrobe && !anyModal && <WardrobeOverlay coins={state.coins} ownedItems={state.ownedItems} equippedWardrobe={state.equippedWardrobe} activeCategory={wardrobeCategory} previewItemId={previewItemId} onSelectCategory={handleSelectWardrobeCategory} onChangePreview={setPreviewItemId} onEquipOrBuy={handleWardrobeEquipOrBuy} onClose={() => { playSound('tap', state.soundMuted); setUiMode('room'); }} />}
         {isDecorate && !anyModal && <DecorateOverlay activeRoom={activeRoom} coins={state.coins} ownedItems={state.ownedItems} equippedDecorByRoom={state.equippedDecorByRoom} selectedSlot={decorSlot} previewItemId={decorPreviewItemId} onChangePreview={setDecorPreviewItemId} onEquipOrBuy={handleDecorEquipOrBuy} onClose={() => { playSound('tap', state.soundMuted); setDecorSlot(null); setDecorPreviewItemId(null); setUiMode('room'); }} />}
         {showNote && <StickyNoteModal note={state.stickyNote} onSave={(text, color) => { const now = Date.now(); setLastReadNoteAt(now); writeTs(READ_NOTE_KEY, now); actions.handleSaveNote(text, color); }} onClose={() => setShowNote(false)} />}
@@ -171,7 +160,7 @@ export function App() {
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}
         {!activePlayer && <PlayerGateModal mode="gate" currentPlayer={null} onUnlock={handleUnlockPlayer} />}
-        {!isModeOverlay && <ActionBar activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} onOpenDecorate={handleOpenDecorate} onOpenMiniGame={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
+        {!isFullScreenOverlay && <ActionBar activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} onOpenDecorate={handleOpenDecorate} onOpenMiniGame={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
       </main>
     </div>
   );

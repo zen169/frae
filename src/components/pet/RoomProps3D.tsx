@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createBacksplashTexture } from '../../utils/roomTextures';
+import { BathroomAlcoves3D } from './BathroomAlcoves3D';
 import { BedroomProps3D } from './BedroomProps3D';
 import { BathroomProps3D } from './BathroomProps3D';
 import { Fridge3D } from './Fridge3D';
@@ -14,6 +15,12 @@ interface RoomProps3DProps {
   isWardrobe: boolean;
   isDecorate: boolean;
   isFoodStore: boolean;
+  isBath: boolean;
+  hasToRinse: boolean;
+  soundMuted: boolean;
+  showerXLocalRef: React.MutableRefObject<number>;
+  isSprayingRef: React.MutableRefObject<boolean>;
+  isDraggingBathControlRef: React.MutableRefObject<boolean>;
   toiletPhase: ToiletPhase;
   equippedDecorByRoom: EquippedDecorByRoom;
   onClickKitchenFridge: () => void;
@@ -62,7 +69,8 @@ function CozyPetBed({ position, upgraded, velvet }: { position: [number, number,
  * plus owned Shop Room Decor (`plant_bed`, room props).
  */
 export function RoomProps3D({
-  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, toiletPhase, equippedDecorByRoom,
+  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, hasToRinse, soundMuted,
+  showerXLocalRef, isSprayingRef, isDraggingBathControlRef, toiletPhase, equippedDecorByRoom,
   onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
 }: RoomProps3DProps) {
   const canInteractProps = !isDecorate && !isWardrobe && !isFoodStore;
@@ -70,23 +78,18 @@ export function RoomProps3D({
   const hasBed = equippedDecorByRoom.house?.plant === 'plant_bed';
   const hasRoyalBed = equippedDecorByRoom.bedroom?.bed === 'bedroom_bed_royal';
   const backTex = useMemo(
-    () =>
-      activeRoom === 'kitchen'
-        ? createBacksplashTexture('#FFF4E2', '#F3DEC0', '#D7B994')
-        : activeRoom === 'toilet'
-          ? createBacksplashTexture('#DFF3F5', '#C2E5E9', '#99C8CD')
-          : null,
+    () => (activeRoom === 'kitchen' ? createBacksplashTexture('#FFF4E2', '#F3DEC0', '#D7B994') : null),
     [activeRoom]
   );
   useEffect(() => () => backTex?.dispose(), [backTex]);
 
   return (
     <group name="RoomProps3D">
-      {/* Shared Backsplash / Pastel Tile Strip for Kitchen & Toilet */}
+      {/* Backsplash Tile Strip for Kitchen */}
       {backTex && (
-        <mesh position={[0, activeRoom === 'toilet' ? 0.56 : 1.06, -2.11]}>
-          <planeGeometry args={[5.4, activeRoom === 'toilet' ? 1.0 : 0.62]} />
-          <meshStandardMaterial map={backTex} roughness={activeRoom === 'toilet' ? 0.45 : 0.6} />
+        <mesh position={[0, 1.06, -2.11]}>
+          <planeGeometry args={[5.4, 0.62]} />
+          <meshStandardMaterial map={backTex} roughness={0.6} />
         </mesh>
       )}
 
@@ -132,12 +135,21 @@ export function RoomProps3D({
       )}
 
       {activeRoom === 'toilet' && (
-        <BathroomProps3D
-          interactive={canInteractProps}
-          toiletPhase={toiletPhase}
-          onClickBathtub={onClickBathroomTub}
-          onClickToiletBooth={onClickBathroomBooth}
-        />
+        <>
+          <BathroomAlcoves3D showSpaLights={Boolean(roomDecor.lights)} />
+          <BathroomProps3D
+            interactive={canInteractProps}
+            isBath={isBath}
+            hasToRinse={hasToRinse}
+            soundMuted={soundMuted}
+            showerXLocalRef={showerXLocalRef}
+            isSprayingRef={isSprayingRef}
+            isDraggingBathControlRef={isDraggingBathControlRef}
+            toiletPhase={toiletPhase}
+            onClickBathtub={onClickBathroomTub}
+            onClickToiletBooth={onClickBathroomBooth}
+          />
+        </>
       )}
 
       {activeRoom === 'bedroom' && (
