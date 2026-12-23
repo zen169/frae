@@ -6,7 +6,7 @@ import type { CouplePlayer } from '../types/couple';
  */
 export const COUPLE_CONFIG = {
   /** Shared 4-digit PIN used for the Couple Gate and Firestore room path. */
-  secretPin: '0914'  
+  secretPin: '0914',
 
   /** Players selectable on the "Who's playing?" unlock screen. */
   players: [
