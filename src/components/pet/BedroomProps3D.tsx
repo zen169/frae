@@ -7,6 +7,7 @@ import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 interface BedroomProps3DProps {
   isSleeping: boolean;
   isWardrobe: boolean;
+  isDecorate: boolean;
   upgradedBed: boolean;
   velvetBed: boolean;
   onClickBed: () => void;
@@ -30,10 +31,10 @@ function useHoverCursor(enabled = true) {
   return { hovered: enabled && hovered, bind };
 }
 
-function Cabinet3D({ isSleeping, isWardrobe, onClick }: { isSleeping: boolean; isWardrobe: boolean; onClick: () => void }) {
+function Cabinet3D({ isSleeping, isWardrobe, interactive, onClick }: { isSleeping: boolean; isWardrobe: boolean; interactive: boolean; onClick: () => void }) {
   const leftDoorRef = useRef<Group>(null);
   const rightDoorRef = useRef<Group>(null);
-  const { hovered, bind } = useHoverCursor(!isWardrobe);
+  const { hovered, bind } = useHoverCursor(interactive);
   const c = PET_LAYOUT_CONFIG.bedroomProps.cabinet;
   const wood = isSleeping ? '#7A5E52' : '#C99A6C';
   const trim = isSleeping ? '#604942' : '#AE7E52';
@@ -101,8 +102,8 @@ function Cabinet3D({ isSleeping, isWardrobe, onClick }: { isSleeping: boolean; i
   );
 }
 
-function Lamp3D({ isSleeping, onClick }: { isSleeping: boolean; onClick: () => void }) {
-  const { hovered, bind } = useHoverCursor(true);
+function Lamp3D({ isSleeping, interactive, onClick }: { isSleeping: boolean; interactive: boolean; onClick: () => void }) {
+  const { hovered, bind } = useHoverCursor(interactive);
   const standCol = isSleeping ? '#6D5042' : '#BE926B';
   const em = hovered ? '#FFE599' : '#000000';
   const ei = hovered ? 0.34 : 0;
@@ -128,8 +129,8 @@ function Lamp3D({ isSleeping, onClick }: { isSleeping: boolean; onClick: () => v
   );
 }
 
-function Bed3D({ upgraded, velvet, onClick }: { upgraded: boolean; velvet: boolean; onClick: () => void }) {
-  const { hovered, bind } = useHoverCursor(true);
+function Bed3D({ upgraded, velvet, interactive, onClick }: { upgraded: boolean; velvet: boolean; interactive: boolean; onClick: () => void }) {
+  const { hovered, bind } = useHoverCursor(interactive);
   const rimCol = velvet ? '#C97B9A' : upgraded ? '#E79A84' : '#9B89C7';
   const cushionCol = velvet ? '#FCE8F0' : upgraded ? '#FFF5EB' : '#EFE9FC';
   const em = hovered ? '#FFE3A3' : '#000000';
@@ -155,13 +156,14 @@ function Bed3D({ upgraded, velvet, onClick }: { upgraded: boolean; velvet: boole
 
 /** Interactive Bedroom 3D furniture: Cabinet3D (left), Bed3D (right), Lamp3D (right beside bed). */
 export function BedroomProps3D({
-  isSleeping, isWardrobe, upgradedBed, velvetBed, onClickBed, onClickLamp, onClickCabinet
+  isSleeping, isWardrobe, isDecorate, upgradedBed, velvetBed, onClickBed, onClickLamp, onClickCabinet
 }: BedroomProps3DProps) {
+  const interactive = !isWardrobe && !isDecorate;
   return (
     <>
-      <Cabinet3D isSleeping={isSleeping} isWardrobe={isWardrobe} onClick={onClickCabinet} />
-      <Bed3D upgraded={upgradedBed} velvet={velvetBed} onClick={onClickBed} />
-      <Lamp3D isSleeping={isSleeping} onClick={onClickLamp} />
+      <Cabinet3D isSleeping={isSleeping} isWardrobe={isWardrobe} interactive={interactive} onClick={onClickCabinet} />
+      <Bed3D upgraded={upgradedBed} velvet={velvetBed} interactive={interactive} onClick={onClickBed} />
+      <Lamp3D isSleeping={isSleeping} interactive={interactive} onClick={onClickLamp} />
     </>
   );
 }

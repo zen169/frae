@@ -1,9 +1,10 @@
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { SHOP_ITEMS } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 import type { EquippedWardrobe, ShopItem, WardrobeSlot } from '../../types/game';
 import { PesoCoin } from '../hud/PesoCoin';
+import { ItemCarouselBar } from '../shared/ItemCarouselBar';
 
 interface WardrobeOverlayProps {
   coins: number;
@@ -21,7 +22,7 @@ interface WardrobeOverlayProps {
  * Talking-Tom-inspired 3D Wardrobe dressing UI:
  * - Clean top Back/Done button + ₱ pill (normal HUD stays hidden)
  * - 4 glossy circular category buttons around Freya (2 left, 2 right)
- * - Bottom `<` Item Name + Equipped / Wear / 🔒 ₱ Price `>` live-preview selector bar
+ * - Shared bottom `ItemCarouselBar` with live 3D preview
  */
 export function WardrobeOverlay({
   coins, ownedItems, equippedWardrobe, activeCategory, previewItemId,
@@ -104,38 +105,19 @@ export function WardrobeOverlay({
         <div className="pointer-events-auto flex flex-col gap-5">{rightCats.map(renderCategory)}</div>
       </div>
 
-      {/* Bottom Item Selector Bar: <  Item Name + Action Pill  > */}
+      {/* Shared Bottom Item Selector Bar */}
       <div className="safe-bottom pointer-events-auto px-3 pb-3">
-        <div
-          className="mx-auto flex max-w-[390px] items-center justify-between gap-2 rounded-[26px] border px-2.5 py-2.5 shadow-2xl backdrop-blur-md"
-          style={{ backgroundColor: 'rgba(255, 249, 238, 0.94)', borderColor: hud.border, color: cozy.cocoa }}
-        >
-          <button type="button" aria-label="Previous item" onClick={() => cycle(-1)} className="glossy-circle flex h-[44px] w-[44px] shrink-0 items-center justify-center" style={{ background: g.settingsBg }}>
-            <span className="glossy-sheen" />
-            <ChevronLeft className="game-icon-shadow relative z-10 h-6 w-6" style={{ color: cozy.cream }} strokeWidth={2.8} />
-          </button>
-
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-            <div className="flex max-w-full items-center gap-1.5 truncate text-sm font-extrabold">
-              <span aria-hidden="true">{curItem ? curItem.emoji : '\u2728'}</span>
-              <span className="truncate">{curItem ? curItem.name : 'None'}</span>
-            </div>
-            <button
-              type="button" disabled={isEquipped || (!isOwned && !canAfford)} onClick={() => onEquipOrBuy(curItem, activeCategory)}
-              className="inline-flex min-w-[112px] items-center justify-center gap-1 rounded-full px-3.5 py-1 text-xs font-extrabold shadow-sm transition active:scale-95 disabled:opacity-75"
-              style={{ background: isEquipped ? '#DCF5E7' : isOwned ? g.settingsBg : canAfford ? g.shopBg : '#EAE0D4', color: isEquipped ? '#22694A' : isOwned || canAfford ? cozy.cream : hud.textSecondary }}
-            >
-              {isEquipped ? <><span>Equipped</span><Check className="h-3.5 w-3.5" strokeWidth={3} /></>
-                : isOwned ? <span>Wear</span>
-                : <><Lock className="h-3 w-3" strokeWidth={2.8} /><span>₱{curItem!.price.toLocaleString()}</span></>}
-            </button>
-          </div>
-
-          <button type="button" aria-label="Next item" onClick={() => cycle(1)} className="glossy-circle flex h-[44px] w-[44px] shrink-0 items-center justify-center" style={{ background: g.settingsBg }}>
-            <span className="glossy-sheen" />
-            <ChevronRight className="game-icon-shadow relative z-10 h-6 w-6" style={{ color: cozy.cream }} strokeWidth={2.8} />
-          </button>
-        </div>
+        <ItemCarouselBar
+          currentItem={curItem}
+          emptyLabel="None"
+          isOwned={isOwned}
+          isEquipped={isEquipped}
+          canAfford={canAfford}
+          ownedActionLabel="Wear"
+          onPrev={() => cycle(-1)}
+          onNext={() => cycle(1)}
+          onAction={() => onEquipOrBuy(curItem, activeCategory)}
+        />
       </div>
     </div>
   );

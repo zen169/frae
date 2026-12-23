@@ -11,7 +11,9 @@ export type {
 export type {
   ActionBarItem,
   BubbleItem,
+  FoodCategory,
   FoodItem,
+  FoodStoreCategoryDef,
   MiniGameItemConfig,
   ParticleItem,
   ShopItem,
@@ -48,7 +50,7 @@ export interface PetNeeds {
 
 export type WardrobeSlot = 'hat' | 'glasses' | 'collar' | 'outfit';
 export type RoomSlot = 'rug' | 'plant' | 'lights' | 'windowTheme';
-export type UiMode = 'room' | 'wardrobe';
+export type UiMode = 'room' | 'wardrobe' | 'decorate' | 'foodStore';
 
 export interface EquippedWardrobe {
   hat: string | null;

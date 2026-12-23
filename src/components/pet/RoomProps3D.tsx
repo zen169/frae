@@ -1,14 +1,19 @@
 import { useEffect, useMemo } from 'react';
+import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createBacksplashTexture } from '../../utils/roomTextures';
 import { BedroomProps3D } from './BedroomProps3D';
+import { Fridge3D } from './Fridge3D';
 import { RoomDecorExtras3D } from './RoomDecorExtras3D';
 
 interface RoomProps3DProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
   isWardrobe: boolean;
+  isDecorate: boolean;
+  isFoodStore: boolean;
   equippedDecorByRoom: EquippedDecorByRoom;
+  onClickKitchenFridge: () => void;
   onClickBedroomBed: () => void;
   onClickBedroomLamp: () => void;
   onClickBedroomCabinet: () => void;
@@ -52,9 +57,10 @@ function CozyPetBed({ position, upgraded, velvet }: { position: [number, number,
  * plus owned Shop Room Decor (`plant_bed`, room props).
  */
 export function RoomProps3D({
-  activeRoom, isSleeping, isWardrobe, equippedDecorByRoom,
-  onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
+  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, equippedDecorByRoom,
+  onClickKitchenFridge, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
 }: RoomProps3DProps) {
+  const canInteractProps = !isDecorate && !isWardrobe && !isFoodStore;
   const roomDecor = equippedDecorByRoom[activeRoom] ?? {};
   const hasBed = equippedDecorByRoom.house?.plant === 'plant_bed';
   const hasRoyalBed = equippedDecorByRoom.bedroom?.bed === 'bedroom_bed_royal';
@@ -101,6 +107,7 @@ export function RoomProps3D({
 
       {activeRoom === 'kitchen' && (
         <>
+          <Fridge3D interactive={canInteractProps} onClick={onClickKitchenFridge} />
           {/* Cute food & water bowls on the floor */}
           <group position={[-0.78, 0, -0.82]}>
             <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.18, 0.21, 0.12, 18]} /><meshStandardMaterial color="#F07D62" roughness={0.38} /></mesh>
@@ -109,7 +116,7 @@ export function RoomProps3D({
             <mesh position={[0.42, 0.105, -0.04]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.155, 16]} /><meshStandardMaterial color="#AEE4FF" roughness={0.12} metalness={0.1} /></mesh>
           </group>
           {/* Kitchen counter corner + cute ceramic mug & jar */}
-          <group position={[1.1, 0, -1.36]}>
+          <group name="KitchenCounter3D" position={PET_LAYOUT_CONFIG.kitchenProps.counter.position}>
             <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.88, 0.84, 0.56]} /><meshStandardMaterial color="#EBD2B4" roughness={0.72} /></mesh>
             <mesh position={[0, 0.86, 0.02]}><boxGeometry args={[0.96, 0.065, 0.62]} /><meshStandardMaterial color="#FFFDF7" roughness={0.4} /></mesh>
             <mesh position={[-0.18, 0.96, 0.04]}><cylinderGeometry args={[0.065, 0.06, 0.14, 12]} /><meshStandardMaterial color="#F4A261" roughness={0.35} /></mesh>
@@ -150,6 +157,7 @@ export function RoomProps3D({
         <BedroomProps3D
           isSleeping={isSleeping}
           isWardrobe={isWardrobe}
+          isDecorate={isDecorate}
           upgradedBed={hasBed || hasRoyalBed}
           velvetBed={hasRoyalBed}
           onClickBed={onClickBedroomBed}

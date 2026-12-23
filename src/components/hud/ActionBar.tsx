@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Gamepad2, Moon, ShoppingCart } from 'lucide-react';
+import { Gamepad2, Moon } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, PetNeeds } from '../../types/game';
 import { LiquidNavButton } from './LiquidNavButton';
-import { ForkSpoonIcon, HappyFaceIcon, ToiletIcon } from './NavIcons';
+import { ArmchairIcon, ForkSpoonIcon, HappyFaceIcon, ToiletIcon } from './NavIcons';
 
 interface ActionBarProps {
   activeRoom: ActiveRoom;
-  isShopOpen: boolean;
+  isDecorateOpen: boolean;
   needs: PetNeeds;
-  onOpenShop: () => void;
+  onOpenDecorate: () => void;
   onOpenMiniGame: () => void;
   onSelectRoom: (room: ActiveRoom) => void;
 }
@@ -17,11 +17,11 @@ interface ActionBarProps {
 const LONG_PRESS_MS = 380;
 
 /**
- * Floating 5-button bottom navigation (Shop + 4 semantic liquid-fill rooms).
+ * Floating 5-button bottom navigation (Furniture Decorate + 4 semantic liquid-fill rooms).
  * Main House reveals the Mini-Game button above it on PC hover (seamless bridge) or touch long-press (~380ms).
  */
 export function ActionBar({
-  activeRoom, isShopOpen, needs, onOpenShop, onOpenMiniGame, onSelectRoom
+  activeRoom, isDecorateOpen, needs, onOpenDecorate, onOpenMiniGame, onSelectRoom
 }: ActionBarProps) {
   const [showMiniGame, setShowMiniGame] = useState(false);
   const [pinnedByTouch, setPinnedByTouch] = useState(false);
@@ -81,11 +81,11 @@ export function ActionBar({
       >
         <div className="pointer-events-auto flex w-full items-center justify-between">
           <LiquidNavButton
-            label="Shop"
+            label="Furniture"
             solidBackground={g.shopBg}
-            isActive={isShopOpen}
-            onClick={() => { closeMenu(); onOpenShop(); }}
-            icon={<ShoppingCart className="h-[27px] w-[27px]" style={{ color: g.shopIcon, fill: g.shopIcon }} strokeWidth={1.8} />}
+            isActive={isDecorateOpen}
+            onClick={() => { closeMenu(); onOpenDecorate(); }}
+            icon={<ArmchairIcon color={g.shopIcon} />}
           />
 
           {/* Seamless hover wrapper + touch long-press reveal for Mini-Game */}
@@ -122,9 +122,9 @@ export function ActionBar({
               onContextMenu={(e) => e.preventDefault()}
             >
               <LiquidNavButton
-                label="Main House (hold or hover for Mini-Game)"
+                label="Main House"
                 value={needs.happiness}
-                isActive={activeRoom === 'house' && !isShopOpen}
+                isActive={activeRoom === 'house' && !isDecorateOpen}
                 onClick={handleHouseClick}
                 icon={<HappyFaceIcon faceColor={cozy.cream} strokeColor={g.happyIconStroke} />}
               />
@@ -134,7 +134,7 @@ export function ActionBar({
           <LiquidNavButton
             label="Kitchen"
             value={needs.hunger}
-            isActive={activeRoom === 'kitchen' && !isShopOpen}
+            isActive={activeRoom === 'kitchen' && !isDecorateOpen}
             onClick={() => { closeMenu(); onSelectRoom('kitchen'); }}
             icon={<ForkSpoonIcon color={cozy.cream} />}
           />
@@ -142,7 +142,7 @@ export function ActionBar({
           <LiquidNavButton
             label="Toilet"
             value={needs.hygiene}
-            isActive={activeRoom === 'toilet' && !isShopOpen}
+            isActive={activeRoom === 'toilet' && !isDecorateOpen}
             onClick={() => { closeMenu(); onSelectRoom('toilet'); }}
             icon={<ToiletIcon color={cozy.cream} />}
           />
@@ -150,7 +150,7 @@ export function ActionBar({
           <LiquidNavButton
             label="Bedroom"
             value={needs.energy}
-            isActive={activeRoom === 'bedroom' && !isShopOpen}
+            isActive={activeRoom === 'bedroom' && !isDecorateOpen}
             onClick={() => { closeMenu(); onSelectRoom('bedroom'); }}
             icon={<Moon className="h-[26px] w-[26px]" style={{ fill: cozy.cream, color: cozy.cream }} />}
           />

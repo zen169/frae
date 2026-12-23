@@ -11,7 +11,8 @@ import type {
 import {
   applyAffectionAction, applyBathAction, applyBuyAndEquipRoomDecorAction,
   applyBuyFoodAction, applyClothingShopAction, applyFeedFromInventoryAction,
-  applyMiniGameAction, applyReviveAction, applySetWardrobeSlotAction, applySleepAction, applyStartFreshAction,
+  applyMiniGameAction, applyReviveAction, applySetRoomDecorSlotAction,
+  applySetWardrobeSlotAction, applySleepAction, applyStartFreshAction,
   applyStickyNoteAction, applyTouchAction, type RewardResult
 } from '../utils/gameActions';
 import {
@@ -120,6 +121,11 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     if (next) commit(next);
   }, [commit]);
 
+  const setRoomDecorSlot = useCallback((room: ActiveRoom, slot: string, itemId: string | null) => {
+    const next = applySetRoomDecorSlotAction(stateRef.current, room, slot, itemId, Date.now());
+    if (next) commit(next);
+  }, [commit]);
+
   const finishMiniGame = useCallback((score: number, coins: number, xp: number) => {
     const { next, result } = applyMiniGameAction(stateRef.current, score, coins, xp, actor, Date.now());
     commit(next);
@@ -157,7 +163,7 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   return {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
     rewardTouch, buyFood, feedFromInventory, popBathBubble, toggleSleep,
-    buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, finishMiniGame,
+    buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, setRoomDecorSlot, finishMiniGame,
     updateStickyNote, sendAffection, reviveStreak, startFreshStreak, toggleMute
   };
 }

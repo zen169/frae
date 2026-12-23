@@ -34,3 +34,16 @@ export function ToiletIcon({ color }: { color: string }) {
   );
 }
 
+export function ArmchairIcon({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 28 28" className="h-[27px] w-[27px]" fill={color} aria-hidden="true">
+      <path d="M7 9.2 A4 4 0 0 1 11 5.2 H17 A4 4 0 0 1 21 9.2 V13.4 H19.2 A3.2 3.2 0 0 0 16.5 16 H11.5 A3.2 3.2 0 0 0 8.8 13.4 H7 Z" />
+      <rect x="4" y="12.2" width="4.4" height="7.6" rx="2.1" />
+      <rect x="19.6" y="12.2" width="4.4" height="7.6" rx="2.1" />
+      <rect x="7.6" y="15.2" width="12.8" height="4.8" rx="1.8" />
+      <rect x="7" y="19.4" width="2.4" height="3.8" rx="1" />
+      <rect x="18.6" y="19.4" width="2.4" height="3.8" rx="1" />
+    </svg>
+  );
+}
+

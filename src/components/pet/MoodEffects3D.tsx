@@ -9,6 +9,7 @@ interface MoodEffects3DProps {
   petPoseRef: React.MutableRefObject<PetPoseState>;
   needs: PetNeeds;
   isSleeping: boolean;
+  visible?: boolean;
 }
 
 const PUFF_SEEDS = [
@@ -55,7 +56,7 @@ function createCravingBubbleTexture(emoji: string): CanvasTexture {
  * - Rising stink/dust puffs when hygiene < 50% (stronger < 30%)
  * - Occasional floating 🍖 thought cue when hunger < 30%
  */
-export function MoodEffects3D({ petPoseRef, needs, isSleeping }: MoodEffects3DProps) {
+export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }: MoodEffects3DProps) {
   const groupRef = useRef<Group>(null);
   const puffRefs = useRef<(Mesh | null)[]>([]);
   const puffMatRefs = useRef<(MeshBasicMaterial | null)[]>([]);
@@ -73,6 +74,7 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping }: MoodEffects3DPr
   const puffColor = dirtySev >= 3 ? MOOD_CONFIG.hygiene.puffColorStrong : MOOD_CONFIG.hygiene.puffColorNoticeable;
 
   useFrame((_, rawDelta) => {
+    if (!visible) return;
     const dt = Math.min(rawDelta, 0.05);
     clockRef.current += dt;
     const t = clockRef.current;
@@ -120,7 +122,7 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping }: MoodEffects3DPr
   });
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={visible}>
       {PUFF_SEEDS.map((_, idx) => (
         <mesh
           key={idx}

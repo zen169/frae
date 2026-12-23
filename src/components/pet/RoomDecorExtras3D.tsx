@@ -1,3 +1,4 @@
+import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, RoomDecorMap } from '../../types/game';
 
 interface RoomDecorExtras3DProps {
@@ -13,7 +14,7 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DPr
     return (
       <>
         {roomDecor.accent === 'kitchen_plant_herbs' && (
-          <group position={[-1.18, 0, -1.34]}>
+          <group position={PET_LAYOUT_CONFIG.kitchenProps.herbPlanter.position}>
             <mesh position={[0, 0.16, 0]}>
               <cylinderGeometry args={[0.2, 0.16, 0.32, 16]} />
               <meshStandardMaterial color="#D98B66" roughness={0.76} />

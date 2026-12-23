@@ -86,6 +86,22 @@ export const PET_LAYOUT_CONFIG = {
     pickupZoomDamping: 5.2
   },
 
+  /** Interactive Kitchen 3D prop positions & dimensions (portrait-mobile safe). */
+  kitchenProps: {
+    fridge: {
+      position: [-1.02, 0, -1.58] as [number, number, number],
+      width: 0.74,
+      height: 1.72,
+      depth: 0.54
+    },
+    herbPlanter: {
+      position: [-0.36, 0, -1.62] as [number, number, number]
+    },
+    counter: {
+      position: [1.1, 0, -1.36] as [number, number, number]
+    }
+  },
+
   /** Interactive Bedroom 3D prop positions & bounds (portrait-mobile safe). */
   bedroomProps: {
     windowX: 0.56,

@@ -1,11 +1,15 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { MINIGAME_CONFIG } from '../config/minigameConfig';
 import type {
-  ActiveRoom, AffectionEvent, AffectionType, EquippedRoom, FoodItem,
-  GameState, ShopItem, StickyNoteColor, TouchPart, WardrobeSlot
+  AffectionEvent, AffectionType, FoodItem, GameState, StickyNoteColor, TouchPart
 } from '../types/game';
 import { appendActivity, applyElapsedDecay, applyXpAndLevel, clampNeed } from './gameStateHelpers';
 import { dismissBrokenStreak, recordStreakAction, reviveBrokenStreak } from './streakHelpers';
+
+export {
+  applyBuyAndEquipRoomDecorAction, applyClothingShopAction,
+  applySetRoomDecorSlotAction, applySetWardrobeSlotAction
+} from './decorActions';
 
 export interface RewardResult {
   coinsEarned: number; xpEarned: number; leveledUp: boolean; newLevel: number;
@@ -18,7 +22,6 @@ const TOUCH_LABELS: Record<TouchPart, { emoji: string; verb: string }> = {
   body: { emoji: '\u2728', verb: 'tickled Freya\u2019s tummy' },
   paw: { emoji: '\uD83D\uDC3E', verb: 'gave Freya a high paw' }
 };
-const LEGACY_HOUSE_SLOTS = new Set<string>(['rug', 'plant', 'lights', 'windowTheme']);
 
 export function applyTouchAction(prev: GameState, part: TouchPart, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
@@ -83,54 +86,6 @@ export function applySleepAction(prev: GameState, actor: string, now: number) {
   return { next: { ...base, isSleeping, activityLog: log, lastUpdatedAt: now }, isSleeping };
 }
 
-export function applyBuyAndEquipRoomDecorAction(
-  prev: GameState, room: ActiveRoom, slot: string, item: ShopItem, actor: string, now: number
-): { next: GameState | null; status: 'bought' | 'equipped' | 'unequipped' | 'insufficient' } {
-  const base = applyElapsedDecay(prev, now);
-  const owned = base.ownedItems.includes(item.id);
-  if (!owned && base.coins < item.price) return { next: null, status: 'insufficient' };
-  const roomMap = base.equippedDecorByRoom[room] ?? {};
-  const nextVal = owned && roomMap[slot] === item.id ? null : item.id;
-  const equippedDecorByRoom = { ...base.equippedDecorByRoom, [room]: { ...roomMap, [slot]: nextVal } };
-  const equippedRoom: EquippedRoom = room === 'house' && LEGACY_HOUSE_SLOTS.has(slot)
-    ? { ...base.equippedRoom, [slot]: nextVal } : base.equippedRoom;
-  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.emoji, `bought ${item.name} for ${room}`, now) : base.activityLog;
-  return {
-    status: !owned ? 'bought' : nextVal ? 'equipped' : 'unequipped',
-    next: {
-      ...base, lastUpdatedAt: now, activityLog: log,
-      coins: owned ? base.coins : base.coins - item.price,
-      ownedItems: owned ? base.ownedItems : [...base.ownedItems, item.id],
-      equippedDecorByRoom, equippedRoom
-    }
-  };
-}
-
-export function applyClothingShopAction(
-  prev: GameState, item: ShopItem, actor: string, now: number
-): { next: GameState | null; status: 'bought' | 'equipped' | 'unequipped' | 'insufficient' } {
-  const base = applyElapsedDecay(prev, now);
-  const owned = base.ownedItems.includes(item.id);
-  if (!owned && base.coins < item.price) return { next: null, status: 'insufficient' };
-  const slot = item.slot as WardrobeSlot;
-  const nextVal = owned && base.equippedWardrobe[slot] === item.id ? null : item.id;
-  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.emoji, `bought ${item.name}`, now) : base.activityLog;
-  return {
-    status: !owned ? 'bought' : nextVal ? 'equipped' : 'unequipped',
-    next: {
-      ...base, lastUpdatedAt: now, activityLog: log,
-      coins: owned ? base.coins : base.coins - item.price,
-      ownedItems: owned ? base.ownedItems : [...base.ownedItems, item.id],
-      equippedWardrobe: { ...base.equippedWardrobe, [slot]: nextVal }
-    }
-  };
-}
-
-export function applySetWardrobeSlotAction(prev: GameState, slot: WardrobeSlot, itemId: string | null, now: number): GameState | null {
-  if (itemId !== null && !prev.ownedItems.includes(itemId)) return null;
-  if (prev.equippedWardrobe[slot] === itemId) return prev;
-  return { ...prev, lastUpdatedAt: now, equippedWardrobe: { ...prev.equippedWardrobe, [slot]: itemId } };
-}
 export function applyMiniGameAction(prev: GameState, score: number, coinsEarned: number, xpEarned: number, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const isNewBest = score > base.highScore;

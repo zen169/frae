@@ -142,7 +142,7 @@ export function SideFloatingButtons({
 
         <button
           type="button"
-          aria-label="Send affection (hover or hold for Kiss & Hug)"
+          aria-label="Send affection"
           aria-expanded={showAffectionMenu}
           onPointerDown={handleHeartPointerDown}
           onPointerMove={handleHeartPointerMove}

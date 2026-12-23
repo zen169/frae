@@ -14,9 +14,7 @@ import { FreyaTemplate } from './FreyaTemplate';
 
 interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 interface FreyaModelProps {
-  activeRoom: ActiveRoom;
-  isOnBed: boolean;
-  isWardrobe: boolean;
+  activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; visible?: boolean;
   isDraggingPetRef: React.MutableRefObject<boolean>;
   isPickedUpRef: React.MutableRefObject<boolean>;
   petPoseRef: React.MutableRefObject<PetPoseState>;
@@ -39,7 +37,7 @@ const PAW_KEYS = ['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function FreyaModel({
-  activeRoom, isOnBed, isWardrobe, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
+  activeRoom, isOnBed, isWardrobe, visible = true, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted,
   equippedWardrobe, happyPulseId, onSetOnBed, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
@@ -88,7 +86,7 @@ export function FreyaModel({
   });
 
   useFrame((state, rawDelta) => {
-    if (isHiddenRef.current || !wrapperRef.current) return;
+    if (isHiddenRef.current || !visible || !wrapperRef.current) return;
     const dt = Math.min(rawDelta, 0.05), t = (animTimeRef.current += dt);
     const a = PET_LAYOUT_CONFIG.animations, ht = PET_LAYOUT_CONFIG.headTracking;
     const nodes = nodesRef.current, rest = restRef.current, m = moodRef.current;
@@ -168,7 +166,7 @@ export function FreyaModel({
   });
 
   return (
-    <group ref={wrapperRef} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onPointerDown={handlePointerDown}>
+    <group ref={wrapperRef} visible={visible} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onPointerDown={(e) => { if (visible) handlePointerDown(e); }}>
       {customScene ? <primitive object={customScene} /> : <FreyaTemplate ref={templateRef} smileRef={smileRef} />}
       <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} />
     </group>

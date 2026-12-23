@@ -1,6 +1,12 @@
 import type { ActiveRoom, NeedKey, RoomSlot, SoundKind, WardrobeSlot } from './game';
 
 export type ShopTab = 'food' | 'decor' | 'clothing';
+export type FoodCategory = 'meals' | 'sweets';
+
+export interface FoodStoreCategoryDef {
+  id: FoodCategory;
+  label: string;
+}
 
 export interface FoodItem {
   id: string;
@@ -11,6 +17,8 @@ export interface FoodItem {
   happinessRestore: number;
   xpReward: number;
   coinBonus: number;
+  category: FoodCategory;
+  shelf: 0 | 1 | 2;
   accentColor?: string;
 }
 

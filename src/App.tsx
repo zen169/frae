@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DecorateOverlay } from './components/decorate/DecorateOverlay';
 import { ActionBar } from './components/hud/ActionBar';
 import { BathBubbles } from './components/hud/BathBubbles';
 import { ParticleLayer } from './components/hud/ParticleLayer';
 import { SideFloatingButtons } from './components/hud/SideFloatingButtons';
 import { TopHud } from './components/hud/TopHud';
+import { FoodStoreOverlay } from './components/kitchen/FoodStoreOverlay';
 import { KitchenFoodTray } from './components/kitchen/KitchenFoodTray';
 import { ActivityLogModal } from './components/modals/ActivityLogModal';
 import { MiniGameModal } from './components/modals/MiniGameModal';
 import { PlayerGateModal } from './components/modals/PlayerGateModal';
 import { ReviveStreakModal } from './components/modals/ReviveStreakModal';
 import { SettingsModal } from './components/modals/SettingsModal';
-import { ShopModal } from './components/modals/ShopModal';
 import { StickyNoteModal } from './components/modals/StickyNoteModal';
 import { PetCanvas } from './components/pet/PetCanvas';
 import { RoomBackdrop } from './components/room/RoomBackdrop';
@@ -21,7 +22,7 @@ import { THEME_CONFIG } from './config/themeConfig';
 import { useGameState } from './hooks/useGameState';
 import { useRoomActions } from './hooks/useRoomActions';
 import { useRoomEffects } from './hooks/useRoomEffects';
-import type { ActiveRoom, CouplePlayer, ShopItem, ShopTab, UiMode, WardrobeSlot } from './types/game';
+import type { ActiveRoom, CouplePlayer, ShopItem, UiMode, WardrobeSlot } from './types/game';
 import { clearDeviceProfile, loadDevicePlayer, saveDevicePlayer } from './utils/deviceProfile';
 import { playSound, unlockAudio } from './utils/sound';
 
@@ -42,19 +43,19 @@ export function App() {
   const [visualRoom, setVisualRoom] = useState<ActiveRoom>(() => (state.isSleeping ? 'bedroom' : 'house'));
   const [uiMode, setUiMode] = useState<UiMode>('room'), [isOnBed, setIsOnBed] = useState<boolean>(() => state.isSleeping);
   const [wardrobeCategory, setWardrobeCategory] = useState<WardrobeSlot>('hat'), [previewItemId, setPreviewItemId] = useState<string | null>(null);
-  const [bathMode, setBathMode] = useState(false), [showShop, setShowShop] = useState(false), [shopTab, setShopTab] = useState<ShopTab>('food');
-  const [showPlay, setShowPlay] = useState(false), [showNote, setShowNote] = useState(false), [showLog, setShowLog] = useState(false);
-  const [showSettings, setShowSettings] = useState(false), [showSwitcher, setShowSwitcher] = useState(false);
+  const [decorSlot, setDecorSlot] = useState<string | null>(null), [decorPreviewItemId, setDecorPreviewItemId] = useState<string | null>(null);
+  const [bathMode, setBathMode] = useState(false), [showPlay, setShowPlay] = useState(false), [showNote, setShowNote] = useState(false);
+  const [showLog, setShowLog] = useState(false), [showSettings, setShowSettings] = useState(false), [showSwitcher, setShowSwitcher] = useState(false);
   const [lastReadLogAt, setLastReadLogAt] = useState(() => readTs(READ_LOG_KEY)), [lastReadNoteAt, setLastReadNoteAt] = useState(() => readTs(READ_NOTE_KEY));
   const [affectionBanner, setAffectionBanner] = useState<string | null>(null), [happyPulseId, setHappyPulseId] = useState(0);
   const [eatingTrigger, setEatingTrigger] = useState(0), [usingCustomGlb, setUsingCustomGlb] = useState(false), [isExporting, setIsExporting] = useState(false);
 
   const closeOverlays = useCallback(() => {
-    setShowShop(false); setShowNote(false); setShowLog(false); setShowSettings(false);
-    setUiMode('room'); setBathMode(false); fx.clearBubbles();
+    setShowNote(false); setShowLog(false); setShowSettings(false);
+    setUiMode('room'); setDecorSlot(null); setDecorPreviewItemId(null); setBathMode(false); fx.clearBubbles();
   }, [fx.clearBubbles]);
 
-  const actions = useRoomActions({ gs, fx, soundMuted: state.soundMuted, setBathMode, setShowShop, setShowPlay, setHappyPulseId, setEatingTrigger, closeOverlays });
+  const actions = useRoomActions({ gs, fx, soundMuted: state.soundMuted, setBathMode, setShowPlay, setHappyPulseId, setEatingTrigger, closeOverlays });
   useEffect(() => { const u = () => unlockAudio(); window.addEventListener('pointerdown', u, { once: true, passive: true }); return () => window.removeEventListener('pointerdown', u); }, []);
   useEffect(() => {
     if (!state.isSleeping || !activePlayer) return;
@@ -73,14 +74,24 @@ export function App() {
     return () => window.clearTimeout(tid);
   }, [activePlayer, fx.spawnEmojis, state.lastAffection, state.soundMuted]);
 
-  const handleOpenShop = useCallback((tab: ShopTab = 'food') => { playSound('tap', state.soundMuted); closeOverlays(); setShopTab(tab); setShowShop(true); }, [closeOverlays, state.soundMuted]);
+  const handleOpenDecorate = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setUiMode('decorate'); }, [closeOverlays, state.soundMuted]);
+  const handleSelectDecorSlot = useCallback((slot: string) => {
+    playSound('tap', state.soundMuted);
+    setDecorSlot((prev) => { const next = prev === slot ? null : slot; setDecorPreviewItemId(next ? (state.equippedDecorByRoom[activeRoom]?.[next] ?? null) : null); return next; });
+  }, [activeRoom, state.equippedDecorByRoom, state.soundMuted]);
+  const handleDecorEquipOrBuy = useCallback((item: ShopItem | null, slot: string) => {
+    if (item === null) { gs.setRoomDecorSlot(activeRoom, slot, null); playSound('tap', state.soundMuted); fx.showToast('Reset to default'); return; }
+    if (state.ownedItems.includes(item.id)) { gs.setRoomDecorSlot(activeRoom, slot, item.id); playSound('tap', state.soundMuted); fx.showToast(`Equipped ${item.name}!`); return; }
+    actions.handleBuyOrEquip(item);
+  }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
+  const handleOpenFoodStore = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setUiMode('foodStore'); }, [closeOverlays, state.soundMuted]);
   const handleSelectRoom = useCallback((room: ActiveRoom) => {
     playSound('tap', state.soundMuted); closeOverlays(); setActiveRoom(room);
     if (room !== 'bedroom') {
       setIsOnBed(false);
       if (state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); }
     }
-    if (room === 'toilet') { setBathMode(true); fx.spawnBathBubbles(); fx.showToast('Tap the bubbles to wash Freya!'); }
+    if (room === 'toilet') { setBathMode(true); fx.spawnBathBubbles(); }
   }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted]);
 
   const handleSetOnBed = useCallback((onBed: boolean) => {
@@ -113,21 +124,26 @@ export function App() {
   }, [fx.showToast, isExporting, state.soundMuted]);
 
   const df = THEME_CONFIG.desktopFrame, hud = THEME_CONFIG.hud;
-  const newestLog = state.activityLog[0], isWardrobe = uiMode === 'wardrobe';
+  const newestLog = state.activityLog[0], isWardrobe = uiMode === 'wardrobe', isDecorate = uiMode === 'decorate', isFoodStore = uiMode === 'foodStore';
+  const isModeOverlay = isWardrobe || isDecorate || isFoodStore;
   const hasUnreadLog = Boolean(newestLog && newestLog.createdAt > lastReadLogAt && (!activePlayer || newestLog.actor !== activePlayer.name));
   const hasUnreadNote = Boolean(state.stickyNote.text.trim() && state.stickyNote.updatedAt > lastReadNoteAt && (!activePlayer || state.stickyNote.author !== activePlayer.name));
   const showRevive = Boolean(activePlayer && displayStreak.pendingBrokenCount && displayStreak.revivesLeft > 0);
-  const anyModal = showShop || showPlay || showNote || showLog || showSettings || showSwitcher || showRevive || !activePlayer;
+  const anyModal = showPlay || showNote || showLog || showSettings || showSwitcher || showRevive || !activePlayer;
   const effectiveWardrobe = isWardrobe ? { ...state.equippedWardrobe, [wardrobeCategory]: previewItemId } : state.equippedWardrobe;
+  const effectiveDecorByRoom = isDecorate && decorSlot
+    ? { ...state.equippedDecorByRoom, [visualRoom]: { ...(state.equippedDecorByRoom[visualRoom] ?? {}), [decorSlot]: decorPreviewItemId } }
+    : state.equippedDecorByRoom;
 
   return (
     <div className="flex h-[100dvh] w-full items-center justify-center sm:p-4" style={{ background: `linear-gradient(180deg, ${df.outerBgTop}, ${df.outerBgBottom})` }}>
       <main ref={frameRef} className="relative h-full w-full overflow-hidden sm:h-[min(860px,calc(100dvh-2rem))] sm:max-w-[430px] sm:rounded-[38px] sm:border-[6px]" style={{ borderColor: df.frameBorder, boxShadow: `0 24px 60px ${df.frameShadow}` }}>
         <RoomBackdrop isSleeping={state.isSleeping} activeRoom={visualRoom} equippedRoom={state.equippedRoom} />
         <PetCanvas
-          activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isOnBed={isOnBed} needs={displayNeeds}
-          equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={state.equippedDecorByRoom} isFoodHoveringRef={isFoodHoveringRef}
+          activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
+          equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={effectiveDecorByRoom} isFoodHoveringRef={isFoodHoveringRef}
           foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} soundMuted={state.soundMuted}
+          onSelectDecorSlot={handleSelectDecorSlot} onClickKitchenFridge={handleOpenFoodStore}
           onSetOnBed={handleSetOnBed} onClickBedroomBed={handleClickBedroomBed} onClickBedroomLamp={handleToggleLamp}
           onClickBedroomCabinet={handleOpenWardrobe} onCustomModelStatus={setUsingCustomGlb}
           onExportReady={(fn) => { exportFnRef.current = fn; }} onTouchPart={actions.handleTouchPart}
@@ -138,13 +154,14 @@ export function App() {
         {affectionBanner && <div className="toast-pop pointer-events-none absolute left-1/2 top-[90px] z-30 whitespace-nowrap rounded-full border border-[#EBB0A3] bg-[#FBE6E0]/95 px-3.5 py-1 text-xs font-bold text-[#943B2E] shadow-md backdrop-blur-md">{affectionBanner}</div>}
         {fx.toast && <div key={fx.toast.id} className="toast-pop pointer-events-none absolute left-1/2 top-[118px] z-30 whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-bold shadow-md backdrop-blur-md" style={{ backgroundColor: hud.surface, borderColor: hud.border, color: hud.textPrimary }}>{fx.toast.text}</div>}
 
-        {!isWardrobe && (
+        {!isModeOverlay && (
           <TopHud level={state.level} xpProgress={xpProgress} coins={state.coins} streak={displayStreak} hasUnreadLog={hasUnreadLog} onOpenLog={handleOpenLog} onOpenSettings={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowSettings(true); }} onPressStreak={() => playSound('tap', state.soundMuted)} />
         )}
-        {!isWardrobe && !anyModal && <SideFloatingButtons hasUnreadNote={hasUnreadNote} onOpenNote={handleOpenNote} onSendAffection={actions.handleSendAffection} />}
-        {activeRoom === 'kitchen' && !isWardrobe && !anyModal && <KitchenFoodTray foodInventory={state.foodInventory} frameRef={frameRef} isFoodHoveringRef={isFoodHoveringRef} foodPointerRef={foodPointerRef} onFeed={actions.handleFeedFromInventory} onOpenFoodShop={() => handleOpenShop('food')} />}
+        {activeRoom === 'house' && !isModeOverlay && !anyModal && <SideFloatingButtons hasUnreadNote={hasUnreadNote} onOpenNote={handleOpenNote} onSendAffection={actions.handleSendAffection} />}
+        {activeRoom === 'kitchen' && !isModeOverlay && !anyModal && <KitchenFoodTray foodInventory={state.foodInventory} frameRef={frameRef} isFoodHoveringRef={isFoodHoveringRef} foodPointerRef={foodPointerRef} onFeed={actions.handleFeedFromInventory} onOpenFoodStore={handleOpenFoodStore} />}
+        {isFoodStore && !anyModal && <FoodStoreOverlay coins={state.coins} foodInventory={state.foodInventory} onBuyFood={actions.handleBuyFood} onClose={() => { playSound('tap', state.soundMuted); setUiMode('room'); }} />}
         {isWardrobe && !anyModal && <WardrobeOverlay coins={state.coins} ownedItems={state.ownedItems} equippedWardrobe={state.equippedWardrobe} activeCategory={wardrobeCategory} previewItemId={previewItemId} onSelectCategory={handleSelectWardrobeCategory} onChangePreview={setPreviewItemId} onEquipOrBuy={handleWardrobeEquipOrBuy} onClose={() => { playSound('tap', state.soundMuted); setUiMode('room'); }} />}
-        {showShop && <ShopModal coins={state.coins} ownedItems={state.ownedItems} foodInventory={state.foodInventory} equippedWardrobe={state.equippedWardrobe} equippedDecorByRoom={state.equippedDecorByRoom} initialTab={shopTab} initialRoom={activeRoom} onBuyFood={actions.handleBuyFood} onBuyOrEquip={actions.handleBuyOrEquip} onClose={() => setShowShop(false)} />}
+        {isDecorate && !anyModal && <DecorateOverlay activeRoom={activeRoom} coins={state.coins} ownedItems={state.ownedItems} equippedDecorByRoom={state.equippedDecorByRoom} selectedSlot={decorSlot} previewItemId={decorPreviewItemId} onChangePreview={setDecorPreviewItemId} onEquipOrBuy={handleDecorEquipOrBuy} onClose={() => { playSound('tap', state.soundMuted); setDecorSlot(null); setDecorPreviewItemId(null); setUiMode('room'); }} />}
         {showNote && <StickyNoteModal note={state.stickyNote} onSave={(text, color) => { const now = Date.now(); setLastReadNoteAt(now); writeTs(READ_NOTE_KEY, now); actions.handleSaveNote(text, color); }} onClose={() => setShowNote(false)} />}
         {showLog && <ActivityLogModal items={state.activityLog} onClose={() => setShowLog(false)} />}
         {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} isExporting={isExporting} usingCustomGlb={usingCustomGlb} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onExportGlb={handleExportGlb} onClose={() => setShowSettings(false)} />}
@@ -152,7 +169,7 @@ export function App() {
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}
         {!activePlayer && <PlayerGateModal mode="gate" currentPlayer={null} onUnlock={handleUnlockPlayer} />}
-        {!isWardrobe && <ActionBar activeRoom={activeRoom} isShopOpen={showShop} needs={displayNeeds} onOpenShop={() => handleOpenShop('food')} onOpenMiniGame={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
+        {!isModeOverlay && <ActionBar activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} onOpenDecorate={handleOpenDecorate} onOpenMiniGame={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
       </main>
     </div>
   );

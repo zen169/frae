@@ -6,35 +6,39 @@ Cozy Talking-Tom-style virtual pet PWA starring stylized 3D dog **Freya** inside
 - **Vite 6 + React 18.3 + TypeScript 5.6 + Tailwind CSS 3.4** (`Fredoka` 500/600/700 UI font + glossy 3D circle styling)
 - **3D**: `three@0.169` + `@react-three/fiber@8.17` + `@react-three/drei@9.120` (`ACESFilmicToneMapping`, soft fog, zero heavy shadow maps)
 - **Sync**: `firebase` modular SDK (Firestore `onSnapshot` live room sync + `localStorage` fallback when `.env` keys are missing)
-- **Currency**: Philippine Peso (`₱`) across HUD, Shop, Mini-Game, Wardrobe, and toasts (`coins` field preserved)
-- **Icons / Audio**: `lucide-react` + inline SVG icons + zero-dependency Web Audio synthesizer (`pickup`, `land`, multi-chomp `chomp`, tap/care cues)
+- **Currency**: Philippine Peso (`₱`) across HUD, Decorate, Food Store, Mini-Game, Wardrobe, and toasts (`coins` field preserved)
+- **Icons / Audio**: `lucide-react` + inline SVG icons + zero-dependency Web Audio synthesizer (`pickup`, `land`, multi-chomp `chomp`, `catch` pop, tap/care cues)
 - **PWA**: `vite-plugin-pwa` (`registerType: 'autoUpdate'`, portrait standalone manifest, `NetworkFirst` runtime caching for `/models/.*`)
 
 ## File Map (all edited/new files <180 lines)
-- `src/types/game.ts` / `couple.ts` / `items.ts`: Shared state (`v5`), `ActiveRoom`, `UiMode` (`'room' | 'wardrobe'`), `WardrobeSlot` (`hat | glasses | collar | outfit`), `EquippedDecorByRoom`, `ShopTab`, `SoundKind`, `ActivityKind`
-- `src/config/coupleConfig.ts`: Editable couple settings (`secretPin`, `players`, `timezone`, `revivesPerMonth`, `maxActivityLog`, Firestore room helper)
+- `src/types/game.ts` / `couple.ts` / `items.ts`: Shared state (`v5`), `ActiveRoom`, `UiMode` (`'room' | 'wardrobe' | 'decorate' | 'foodStore'`), `FoodCategory` (`'meals' | 'sweets'`), `WardrobeSlot`, `EquippedDecorByRoom`, `SoundKind`, `ActivityKind`
+- `src/config/coupleConfig.ts`: Couple settings (`secretPin`, `players`, `timezone`, `revivesPerMonth`, `maxActivityLog`, Firestore room helper)
 - `src/config/themeConfig.ts`: Single-source `cozyPalette`, `rooms3D` (`bedroomLit` awake + `bedroom` starry night), `roomTransition`, `gameHud`, semantic `liquidNav`, Freya colors
-- `src/config/petLayoutConfig.ts`: Camera, day/night lighting + fog, `roomTransition`, `cameraOrbit` (±45°), `pickup` physics (`pickupZoomOffsetZ: 1.25`), `bedroomProps` bounds/positions, `headTracking`, transforms
-- `src/config/wardrobeConfig.ts`: Wardrobe Mode camera target, Freya placement, door open angle, & 4 circular category buttons (`Hat`, `Shades`, `Collar`, `Clothes`)
+- `src/config/petLayoutConfig.ts`: Camera, day/night lighting + fog, `roomTransition`, `cameraOrbit` (±45°), `pickup`, `kitchenProps` (`fridge`, `herbPlanter`, `counter`), `bedroomProps`, `headTracking`, transforms
+- `src/config/wardrobeConfig.ts`: Wardrobe Mode camera target, Freya placement, door open angle, & 4 circular category buttons
+- `src/config/decorateConfig.ts`: Decorate Mode `camera` framing + per-room 3D furniture hotspot `[x, y, z]` coordinates, labels, & persisted slot keys
 - `src/config/feedingConfig.ts` / `moodConfig.ts`: Eating/hover timings, drop bounds, mood thresholds
-- `src/config/gameConfig.ts` / `shopConfig.ts` / `minigameConfig.ts`: Starting state (`v5`, `outfit: null`), `DEFAULT_FOOD_INVENTORY`, 5 foods (`₱15–₱120`), 11 clothing items (8 accessories + 3 outfits: `outfit_sweater`, `outfit_vest`, `outfit_hoodie`), per-room 3D decor
+- `src/config/gameConfig.ts` / `shopConfig.ts` / `minigameConfig.ts`: Starting state (`v5`), `DEFAULT_FOOD_INVENTORY`, `FOOD_STORE_CATEGORIES`, 9 shelf foods (5 original IDs preserved: `kibble`, `bone`, `pupcup`, `salmon`, `pupcake` + `milk`, `apple`, `banana`, `strawberry`), 11 clothing items, 18 per-room 3D decor items
 - `src/lib/firebase.ts` / `src/lib/syncRoom.ts`: Safe Firebase initializer + Firestore `rooms/frae_room_${secretPin}` live sync
-- `src/utils/streakHelpers.ts` / `deviceProfile.ts` / `gameStateHelpers.ts` / `gameActions.ts`: Safe migration (`outfit ?? null`, `foodInventory`, `equippedDecorByRoom` preserving saves), `applySetWardrobeSlotAction`, `buyFood`, `feedFromInventory`, `buyAndEquipRoomDecor`, `applyClothingShopAction`
+- `src/utils/streakHelpers.ts` / `deviceProfile.ts` / `gameStateHelpers.ts` / `gameActions.ts` / `decorActions.ts`: State migration (`outfit ?? null`, `foodInventory`, `equippedDecorByRoom` preserving saves), `setWardrobeSlot`, `setRoomDecorSlot`, `buyFood`, `feedFromInventory`, `buyAndEquipRoomDecor`, `applyClothingShopAction`
 - `src/utils/freyaHeadTexture.ts` / `freyaMood.ts` / `freyaFeedingAnim.ts` / `roomTextures.ts` / `sound.ts` / `exportGlb.ts` / `loadCustomGlb.ts`: Procedural textures, mood/eating math, SFX, GLB export/loader
-- `src/hooks/useGameState.ts` / `useRoomActions.ts` / `useRoomEffects.ts` / `useMiniGameLoop.ts` / `useFreyaDrag.ts` / `useFoodDrag.ts`: State (`setWardrobeSlot`), actions, particles, drag w/ bed/floor drop detection + Wardrobe lock
-- `src/components/room/RoomBackdrop.tsx` / `RoomTransitionOverlay.tsx`: Ambient backdrop (`bedroomLit` when awake) + ~290ms warm crossfade veil
-- `src/components/pet/Room3D.tsx` / `RoomWindowAndArt.tsx` / `RoomProps3D.tsx` / `BedroomProps3D.tsx` / `RoomDecorExtras3D.tsx`: 3-wall room, shifted bedroom window/art, interactive `Lamp3D`, `Cabinet3D` (animated doors), and `Bed3D`
-- `src/components/pet/CameraRig.tsx` / `PetCanvas.tsx` / `MoodEffects3D.tsx`: Orbit rig w/ room glide, pickup zoom-out, & Wardrobe camera framing; shadow following X/Y/Z
-- `src/components/pet/FreyaTemplate.tsx` / `FreyaAccessories.tsx` / `FreyaOutfits.tsx` / `FreyaModel.tsx` / `CanvasErrorBoundary.tsx`: Procedural Freya & `/models/freya.glb` w/ 3D outfits on `Body`, bed cozy sleep curl, mood, hover, & eating anim
-- `src/components/wardrobe/WardrobeOverlay.tsx`: Talking-Tom-style dressing UI (Done + `₱` top bar, 4 circular categories around Freya, `<` Name + `Equipped ✓`/`Wear`/`🔒 ₱` `>` selector)
-- `src/components/kitchen/KitchenFoodTray.tsx`: Paginated floating pantry bar (`3/page`, owned foods, drag-to-feed)
-- `src/components/hud/*`: `TopHud`, `StreakPopover`, `PesoCoin`, `ActionBar`, `NavIcons`, `LiquidNavButton`, `SideFloatingButtons` (Heart hover / 380ms long-press Kiss & Hug), `BathBubbles`, `ParticleLayer`
-- `src/components/modals/*`: `ShopModal` + `ShopGrid` (kept working until Step 7B), `SettingsModal`, `PlayerGateModal`, `ReviveStreakModal`, `ActivityLogModal`, `StickyNoteModal`, `MiniGameModal`, `MiniGameParts`
+- `src/hooks/useGameState.ts` / `useRoomActions.ts` / `useRoomEffects.ts` / `useMiniGameLoop.ts` / `useFreyaDrag.ts` / `useFoodDrag.ts`: State, actions, particles, drag w/ bed/floor drop detection
+- `src/components/room/RoomBackdrop.tsx` / `RoomTransitionOverlay.tsx`: Ambient backdrop + ~290ms warm crossfade veil
+- `src/components/pet/Room3D.tsx` / `RoomWindowAndArt.tsx` / `RoomProps3D.tsx` / `Fridge3D.tsx` / `BedroomProps3D.tsx` / `RoomDecorExtras3D.tsx`: 3-wall room, clickable retro `Fridge3D` (opens `foodStore`), interactive `Lamp3D`, `Cabinet3D`, & `Bed3D`
+- `src/components/pet/CameraRig.tsx` / `PetCanvas.tsx` / `MoodEffects3D.tsx`: Orbit rig w/ room glide, pickup zoom-out, Bed, Wardrobe, & Decorate showcase camera; hides Freya/shadow/mood cues in Decorate Mode
+- `src/components/pet/FreyaTemplate.tsx` / `FreyaAccessories.tsx` / `FreyaOutfits.tsx` / `FreyaModel.tsx` / `CanvasErrorBoundary.tsx`: Procedural Freya & `/models/freya.glb` w/ `visible` toggle, 3D outfits, bed sleep curl, mood, hover, & eating anim
+- `src/components/shared/ItemCarouselBar.tsx`: Unified bottom `<` Item Name | `Equipped ✓` / `Wear` or `Equip` / `🔒 ₱ Price` `>` live-preview bar
+- `src/components/wardrobe/WardrobeOverlay.tsx`: Talking-Tom-style dressing UI (Done + `₱`, 4 circular categories, shared `ItemCarouselBar`)
+- `src/components/decorate/DecorateHotspots3D.tsx` / `DecorateOverlay.tsx`: `<Html center>` glossy 3D furniture pointer pins + Done / Room Title / `₱` top bar + shared `ItemCarouselBar` (no tutorial pills)
+- `src/components/kitchen/FoodStoreOverlay.tsx` / `FoodStoreShelf.tsx` / `FoodStoreCart.tsx`: Full-screen Talking-Tom shelf store (warm honey-amber backdrop, 3 wooden shelves w/ ceramic saucers, `₱ Price` pills, `xN` badges, wire cart SVG w/ flying-food drop anim, `<`/`>` category arrows)
+- `src/components/kitchen/KitchenFoodTray.tsx` / `KitchenPantryGrid.tsx`: Clean background-free floating food icons (`xN` corner badge only, `<`/`>` only when >3 owned; empty state shows glossy Cart button)
+- `src/components/hud/*`: `TopHud`, `StreakPopover`, `PesoCoin`, `ActionBar` (**Furniture** `ArmchairIcon`), `NavIcons`, `LiquidNavButton`, `SideFloatingButtons`, `BathBubbles`, `ParticleLayer`
+- `src/components/modals/*`: `SettingsModal`, `PlayerGateModal`, `ReviveStreakModal`, `ActivityLogModal`, `StickyNoteModal`, `MiniGameModal`, `MiniGameParts`
 
 ## 3D Blender Node Names (`FreyaRoot`)
 - `Body`, `Collar`, `Tail`, `Paw_FL/FR/BL/BR`
 - `Head` -> `HeadMesh`, `Snout`, `Nose`, `Tongue`, `Eye_L`, `Eye_R`, `Ear_L`, `Ear_R`, `Anchor_Hat`, `Anchor_Glasses`
 
 ## Status
-- **Completed (Steps 1–6B)**: Cozy 3D pet PWA, Firebase live sync, Streak + revive, Sticky Note, Affection, Mini-Game, Fredoka `₱` HUD, 4 rooms, 90° orbit, `grabOffset` pickup, mood anims, state `v5`, 3-tab Shop, Kitchen drag-to-feed, eating anim & SFX.
-- **Completed (Step 7A)**: Heart hover (PC) & 380ms long-press (phone) revealing circular **Kiss 💋** / **Hug 🤗** buttons (quick tap sends default Kiss); pickup-only camera zoom-out (`isPickedUpRef` past 8px threshold, `pickupZoomOffsetZ: 1.25`); lit awake Bedroom (no auto-sleep on entry; leaving/stepping off bed wakes cleanly) w/ `Cabinet3D` (left, ~110° full open doors), `Bed3D` (right), & `Lamp3D` (right beside bed w/ pull-chain, sole sleep/light toggle); camera glides to Bed+Lamp when on bed & straight in front of open Cabinet with Freya moved there in **Wardrobe Mode** (`WardrobeOverlay`, live preview `<`/`>`, owned/equip/buy pill, `outfit` slot).
+- **Completed (Steps 1–7B)**: Cozy 3D pet PWA, Firebase live sync, Streak + revive, Sticky Note, Affection Kiss/Hug hover & long-press, Mini-Game, Fredoka `₱` HUD, 4 rooms, 90° orbit, pickup zoom-out, lit awake Bedroom (`Cabinet3D`, `Bed3D`, `Lamp3D`), Wardrobe Mode, Furniture Decorate Mode (`<Html center>` pins + shared `ItemCarouselBar`).
+- **Completed (Step 8)**: Added clickable retro 3D Kitchen Refrigerator (`Fridge3D` in `petLayoutConfig.ts`), full-screen Talking-Tom shelf Food Store (`uiMode === 'foodStore'`, `FoodStoreOverlay` + `FoodStoreCart`, 2 categories / 9 shelf foods preserving all 5 original IDs, flying-to-cart drop anim + pop sound), removed KitchenBuyGrid/tabs, stripped all food card backgrounds in `KitchenPantryGrid`, and removed tutorial hint texts app-wide.

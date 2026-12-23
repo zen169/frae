@@ -109,3 +109,43 @@
 .toast-pop {
   animation: frae-toast-pop 1650ms ease-out forwards;
 }
+
+@keyframes frae-fly-to-cart {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.45), calc(-50% + var(--dy) * 0.25 - 48px)) scale(1.2) rotate(-10deg);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.45) rotate(16deg);
+  }
+}
+
+.food-fly-to-cart {
+  animation: frae-fly-to-cart 490ms cubic-bezier(0.32, 0.02, 0.56, 0.98) forwards;
+}
+
+@keyframes frae-cart-bounce {
+  0%, 100% { transform: scale(1, 1); }
+  45% { transform: scale(1.08, 0.9); }
+  75% { transform: scale(0.97, 1.04); }
+}
+
+.cart-bounce {
+  animation: frae-cart-bounce 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes frae-shake-x {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+
+.balance-shake {
+  animation: frae-shake-x 320ms ease-in-out;
+}

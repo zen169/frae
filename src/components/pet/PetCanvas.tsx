@@ -5,6 +5,7 @@ import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, PetNeeds, TouchPart } from '../../types/game';
 import { exportObjectToGlb } from '../../utils/exportGlb';
+import { DecorateHotspots3D } from '../decorate/DecorateHotspots3D';
 import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
 import { FreyaModel } from './FreyaModel';
@@ -16,6 +17,9 @@ interface PetCanvasProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
   isWardrobe: boolean;
+  isDecorate: boolean;
+  isFoodStore: boolean;
+  activeDecorSlot: string | null;
   isOnBed: boolean;
   needs: PetNeeds;
   equippedWardrobe: EquippedWardrobe;
@@ -25,6 +29,8 @@ interface PetCanvasProps {
   eatingTrigger?: number;
   happyPulseId: number;
   soundMuted: boolean;
+  onSelectDecorSlot: (slot: string) => void;
+  onClickKitchenFridge: () => void;
   onSetOnBed: (onBed: boolean) => void;
   onClickBedroomBed: () => void;
   onClickBedroomLamp: () => void;
@@ -47,9 +53,9 @@ function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNi
 }
 
 export function PetCanvas({
-  activeRoom, isSleeping, isWardrobe, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
+  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, soundMuted,
-  onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
+  onSelectDecorSlot, onClickKitchenFridge, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onCustomModelStatus, onExportReady, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
@@ -73,12 +79,12 @@ export function PetCanvas({
   useEffect(() => { onExportReady(exportGlb); }, [exportGlb, onExportReady]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingPetRef.current || isWardrobe) return;
+    if (isDraggingPetRef.current || isWardrobe || isFoodStore) return;
     isOrbitingRef.current = true;
     orbitStartRef.current = { x: e.clientX, y: e.clientY, yaw: targetYawRef.current, pitch: targetPitchRef.current };
   };
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingPetRef.current || isWardrobe) { isOrbitingRef.current = false; return; }
+    if (isDraggingPetRef.current || isWardrobe || isFoodStore) { isOrbitingRef.current = false; return; }
     if (!isOrbitingRef.current || !orbitStartRef.current) return;
     const o = PET_LAYOUT_CONFIG.cameraOrbit;
     const nextYaw = orbitStartRef.current.yaw - (e.clientX - orbitStartRef.current.x) * o.yawSensitivity;
@@ -108,19 +114,20 @@ export function PetCanvas({
             }}
           >
             <SceneAtmosphere activeRoom={activeRoom} isNight={isSleeping} />
-            <CameraOrbitRig activeRoom={activeRoom} isWardrobe={isWardrobe} isOnBed={isOnBed} isPickedUpRef={isPickedUpRef} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
+            <CameraOrbitRig activeRoom={activeRoom} isWardrobe={isWardrobe} isDecorate={isDecorate} isOnBed={isOnBed} isPickedUpRef={isPickedUpRef} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
             <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
             <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity]} />
             <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
             <directionalLight position={rig.fillPosition} intensity={rig.fillIntensity} color={rig.fillColor} />
             <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
             {!isSleeping && <pointLight position={day.windowGlowPosition} color={day.windowGlowColor} intensity={day.windowGlowIntensity} distance={day.windowGlowDistance} decay={2} />}
-            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe ? () => onSetOnBed(false) : undefined} />
-            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} equippedDecorByRoom={equippedDecorByRoom} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
-            <DynamicGroundShadow petPoseRef={petPoseRef} />
-            <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} />
+            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
+            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} equippedDecorByRoom={equippedDecorByRoom} onClickKitchenFridge={onClickKitchenFridge} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
+            {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
+            <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate} />
+            <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate} />
             <FreyaModel
-              activeRoom={activeRoom} isOnBed={isOnBed} isWardrobe={isWardrobe} isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
+              activeRoom={activeRoom} isOnBed={isOnBed} isWardrobe={isWardrobe} visible={!isDecorate} isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
               petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef}
               foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} needs={needs} isSleeping={isSleeping}
               soundMuted={soundMuted} equippedWardrobe={equippedWardrobe} happyPulseId={happyPulseId}

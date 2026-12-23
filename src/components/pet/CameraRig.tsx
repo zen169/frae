@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type Mesh, type MeshBasicMaterial } from 'three';
+import { DECORATE_CONFIG } from '../../config/decorateConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 import type { ActiveRoom } from '../../types/game';
@@ -13,11 +14,16 @@ const [LOOK_X, LOOK_Y, LOOK_Z] = PET_LAYOUT_CONFIG.camera.lookAt;
 const DX = CAM_X - LOOK_X, DY = CAM_Y - LOOK_Y, DZ = CAM_Z - LOOK_Z;
 export const ORBIT_RADIUS = Math.hypot(DX, DY, DZ);
 export const BASE_PITCH_RAD = Math.atan2(DY, Math.hypot(DX, DZ));
+const [DEC_X, DEC_Y, DEC_Z] = DECORATE_CONFIG.camera.position;
+const [DEC_LX, DEC_LY, DEC_LZ] = DECORATE_CONFIG.camera.lookAt;
+const DEC_RADIUS = Math.hypot(DEC_X - DEC_LX, DEC_Y - DEC_LY, DEC_Z - DEC_LZ);
+const DEC_BASE_PITCH = Math.atan2(DEC_Y - DEC_LY, Math.hypot(DEC_X - DEC_LX, DEC_Z - DEC_LZ));
 const TARGET_POS = new Vector3(), TARGET_LOOK = new Vector3(), CUR_LOOK = new Vector3(LOOK_X, LOOK_Y, LOOK_Z);
 
 interface CameraOrbitRigProps {
   activeRoom: ActiveRoom;
   isWardrobe: boolean;
+  isDecorate: boolean;
   isOnBed: boolean;
   isPickedUpRef: React.MutableRefObject<boolean>;
   targetYawRef: React.MutableRefObject<number>;
@@ -25,14 +31,14 @@ interface CameraOrbitRigProps {
   isHiddenRef: React.MutableRefObject<boolean>;
 }
 
-/** Smooth ±45° orbit camera w/ room glide, pickup-only zoom-out, Bed focus, & Wardrobe focus. */
+/** Smooth ±45° orbit camera w/ room glide, pickup zoom-out, Bed, Wardrobe, & Decorate focus. */
 export function CameraOrbitRig({
-  activeRoom, isWardrobe, isOnBed, isPickedUpRef, targetYawRef, targetPitchRef, isHiddenRef
+  activeRoom, isWardrobe, isDecorate, isOnBed, isPickedUpRef, targetYawRef, targetPitchRef, isHiddenRef
 }: CameraOrbitRigProps) {
   const { camera } = useThree();
   const yawRef = useRef(0), pitchRef = useRef(BASE_PITCH_RAD), glideOffsetRef = useRef(0), pickupZoomRef = useRef(0);
   const prevRoomRef = useRef<ActiveRoom>(activeRoom), lookVecRef = useRef(CUR_LOOK.clone());
-  const isBedFocus = activeRoom === 'bedroom' && isOnBed && !isWardrobe;
+  const isBedFocus = activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate;
 
   useEffect(() => {
     if (prevRoomRef.current === activeRoom) return;
@@ -41,14 +47,14 @@ export function CameraOrbitRig({
   }, [activeRoom, targetPitchRef, targetYawRef]);
 
   useEffect(() => {
-    if (isWardrobe || isBedFocus) { targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD; }
-  }, [isWardrobe, isBedFocus, targetPitchRef, targetYawRef]);
+    if (isWardrobe || isDecorate || isBedFocus) { targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD; }
+  }, [isWardrobe, isDecorate, isBedFocus, targetPitchRef, targetYawRef]);
 
   useFrame((_, rawDelta) => {
     if (isHiddenRef.current) return;
     const dt = Math.min(rawDelta, 0.05), pk = PET_LAYOUT_CONFIG.pickup;
     const zoomK = 1 - Math.exp(-pk.pickupZoomDamping * dt);
-    const targetZoom = !isWardrobe && isPickedUpRef.current ? pk.pickupZoomOffsetZ : 0;
+    const targetZoom = !isWardrobe && !isDecorate && isPickedUpRef.current ? pk.pickupZoomOffsetZ : 0;
     pickupZoomRef.current += (targetZoom - pickupZoomRef.current) * zoomK;
 
     if (isWardrobe) {
@@ -74,13 +80,16 @@ export function CameraOrbitRig({
     glideOffsetRef.current *= 1 - glideK;
     if (glideOffsetRef.current < 0.002) glideOffsetRef.current = 0;
 
-    const r = ORBIT_RADIUS + pickupZoomRef.current + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideZ;
-    const cosP = Math.cos(pitchRef.current);
-    const rawY = LOOK_Y + r * Math.sin(pitchRef.current) + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideY;
-    TARGET_POS.set(LOOK_X + r * cosP * Math.sin(yawRef.current), Math.max(PET_LAYOUT_CONFIG.cameraOrbit.minCamY, rawY), LOOK_Z + r * cosP * Math.cos(yawRef.current));
-    TARGET_LOOK.set(LOOK_X, LOOK_Y, LOOK_Z);
+    const lx = isDecorate ? DEC_LX : LOOK_X, ly = isDecorate ? DEC_LY : LOOK_Y, lz = isDecorate ? DEC_LZ : LOOK_Z;
+    const baseR = isDecorate ? DEC_RADIUS : ORBIT_RADIUS;
+    const effPitch = isDecorate ? DEC_BASE_PITCH + (pitchRef.current - BASE_PITCH_RAD) : pitchRef.current;
+    const r = baseR + pickupZoomRef.current + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideZ;
+    const cosP = Math.cos(effPitch);
+    const rawY = ly + r * Math.sin(effPitch) + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideY;
+    TARGET_POS.set(lx + r * cosP * Math.sin(yawRef.current), Math.max(PET_LAYOUT_CONFIG.cameraOrbit.minCamY, rawY), lz + r * cosP * Math.cos(yawRef.current));
+    TARGET_LOOK.set(lx, ly, lz);
 
-    const posBlend = 1 - Math.exp(-8.5 * dt);
+    const posBlend = 1 - Math.exp(-(isDecorate ? DECORATE_CONFIG.camera.damping : 8.5) * dt);
     camera.position.lerp(TARGET_POS, posBlend); lookVecRef.current.lerp(TARGET_LOOK, posBlend); camera.lookAt(lookVecRef.current);
   });
 
@@ -88,14 +97,14 @@ export function CameraOrbitRig({
 }
 
 /** Dynamic radial-gradient shadow following Freya's X/Y/Z and shrinking/fading with lift height. */
-export function DynamicGroundShadow({ petPoseRef }: { petPoseRef: React.MutableRefObject<PetPoseState> }) {
+export function DynamicGroundShadow({ petPoseRef, visible = true }: { petPoseRef: React.MutableRefObject<PetPoseState>; visible?: boolean }) {
   const meshRef = useRef<Mesh>(null), matRef = useRef<MeshBasicMaterial>(null);
   const texture = useMemo(() => createSoftShadowTexture(), []);
   useEffect(() => () => texture.dispose(), [texture]);
   const s = PET_LAYOUT_CONFIG.shadow;
 
   useFrame(() => {
-    if (!meshRef.current || !matRef.current) return;
+    if (!visible || !meshRef.current || !matRef.current) return;
     const { x, y, z, baseY } = petPoseRef.current;
     const heightNorm = Math.min(1, Math.max(0, y - baseY) / Math.max(0.5, PET_LAYOUT_CONFIG.pickup.maxY));
     const scaleFactor = 1 - heightNorm * 0.42;
@@ -105,7 +114,7 @@ export function DynamicGroundShadow({ petPoseRef }: { petPoseRef: React.MutableR
   });
 
   return (
-    <mesh ref={meshRef} position={[0, 0.021, s.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh ref={meshRef} visible={visible} position={[0, 0.021, s.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[2, 2]} />
       <meshBasicMaterial ref={matRef} map={texture} transparent opacity={s.opacity} depthWrite={false} />
     </mesh>
