@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Mesh, MeshBasicMaterial } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
+import type { ActiveRoom } from '../../types/game';
 import { createSoftShadowTexture } from '../../utils/roomTextures';
 
 export interface PetPoseState {
@@ -18,30 +19,46 @@ export const ORBIT_RADIUS = Math.hypot(DX, DY, DZ);
 export const BASE_PITCH_RAD = Math.atan2(DY, Math.hypot(DX, DZ));
 
 interface CameraOrbitRigProps {
+  activeRoom: ActiveRoom;
   targetYawRef: React.MutableRefObject<number>;
   targetPitchRef: React.MutableRefObject<number>;
   isHiddenRef: React.MutableRefObject<boolean>;
 }
 
-/** Smoothly damped 90° horizontal (±45°) + subtle vertical orbit camera around Freya. */
-export function CameraOrbitRig({ targetYawRef, targetPitchRef, isHiddenRef }: CameraOrbitRigProps) {
+/** Smoothly damped 90° horizontal (±45°) + subtle pitch orbit camera with gentle room-switch glide. */
+export function CameraOrbitRig({ activeRoom, targetYawRef, targetPitchRef, isHiddenRef }: CameraOrbitRigProps) {
   const { camera } = useThree();
   const yawRef = useRef(0);
   const pitchRef = useRef(BASE_PITCH_RAD);
+  const glideOffsetRef = useRef(0);
+  const prevRoomRef = useRef<ActiveRoom>(activeRoom);
+
+  useEffect(() => {
+    if (prevRoomRef.current === activeRoom) return;
+    prevRoomRef.current = activeRoom;
+    targetYawRef.current = 0;
+    targetPitchRef.current = BASE_PITCH_RAD;
+    glideOffsetRef.current = 1;
+  }, [activeRoom, targetPitchRef, targetYawRef]);
 
   useFrame((_, rawDelta) => {
     if (isHiddenRef.current) return;
     const dt = Math.min(rawDelta, 0.05);
-    const k = 1 - Math.exp(-PET_LAYOUT_CONFIG.cameraOrbit.damping * dt);
-    yawRef.current += (targetYawRef.current - yawRef.current) * k;
-    pitchRef.current += (targetPitchRef.current - pitchRef.current) * k;
+    const orbitK = 1 - Math.exp(-PET_LAYOUT_CONFIG.cameraOrbit.damping * dt);
+    const glideK = 1 - Math.exp(-PET_LAYOUT_CONFIG.roomTransition.damping * dt);
 
+    yawRef.current += (targetYawRef.current - yawRef.current) * orbitK;
+    pitchRef.current += (targetPitchRef.current - pitchRef.current) * orbitK;
+    glideOffsetRef.current *= 1 - glideK;
+    if (glideOffsetRef.current < 0.002) glideOffsetRef.current = 0;
+
+    const r = ORBIT_RADIUS + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideZ;
     const cosP = Math.cos(pitchRef.current);
-    const rawY = LOOK_Y + ORBIT_RADIUS * Math.sin(pitchRef.current);
+    const rawY = LOOK_Y + r * Math.sin(pitchRef.current) + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideY;
     camera.position.set(
-      LOOK_X + ORBIT_RADIUS * cosP * Math.sin(yawRef.current),
+      LOOK_X + r * cosP * Math.sin(yawRef.current),
       Math.max(PET_LAYOUT_CONFIG.cameraOrbit.minCamY, rawY),
-      LOOK_Z + ORBIT_RADIUS * cosP * Math.cos(yawRef.current)
+      LOOK_Z + r * cosP * Math.cos(yawRef.current)
     );
     camera.lookAt(LOOK_X, LOOK_Y, LOOK_Z);
   });
@@ -60,7 +77,7 @@ export function DynamicGroundShadow({ petPoseRef }: { petPoseRef: React.MutableR
   useFrame(() => {
     if (!meshRef.current || !matRef.current) return;
     const { x, y } = petPoseRef.current;
-    const heightNorm = Math.min(1, Math.max(0, y / PET_LAYOUT_CONFIG.pickup.maxY));
+    const heightNorm = Math.min(1, Math.max(0, y / Math.max(0.5, PET_LAYOUT_CONFIG.pickup.maxY)));
     const scaleFactor = 1 - heightNorm * 0.42;
     meshRef.current.position.set(x, 0.021, s.position[2]);
     meshRef.current.scale.set(s.radiusX * scaleFactor, s.radiusZ * scaleFactor, 1);
@@ -74,4 +91,3 @@ export function DynamicGroundShadow({ petPoseRef }: { petPoseRef: React.MutableR
     </mesh>
   );
 }
-

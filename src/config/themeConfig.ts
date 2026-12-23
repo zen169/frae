@@ -1,8 +1,27 @@
 /**
- * Central color palette for the cozy 2D room, HUD chrome, and 3D Freya template.
+ * Single-source warm cozy palette — tweak these tokens to re-theme the entire HUD in one place.
+ */
+const COZY = {
+  honeyLight: '#F6C278',
+  honey: '#E69B45',
+  honeyDeep: '#BC7126',
+  creamLight: '#FFFDF5',
+  cream: '#FFF6E5',
+  creamDeep: '#E8D2AE',
+  roseLight: '#F29F8F',
+  rose: '#DF7A68',
+  roseDeep: '#B85444',
+  cocoaLight: '#6A4D3D',
+  cocoa: '#4A3428',
+  cocoaDeep: '#332219'
+} as const;
+
+/**
+ * Central color palette for the cozy 3D room, HUD chrome, and 3D Freya template.
  * Edit values here to restyle the app without touching component logic.
  */
 export const THEME_CONFIG = {
+  cozyPalette: COZY,
   desktopFrame: {
     outerBgTop: '#F3E3D2',
     outerBgBottom: '#E6CEB6',
@@ -46,76 +65,84 @@ export const THEME_CONFIG = {
     lampGlow: 'rgba(255, 214, 138, 0.28)'
   },
   hud: {
-    surface: 'rgba(255, 251, 246, 0.9)',
-    border: 'rgba(218, 179, 141, 0.58)',
-    textPrimary: '#4A3121',
-    textSecondary: '#8A6347',
-    accentCoral: '#F07D62',
-    accentHoney: '#F4B63F',
+    surface: 'rgba(255, 249, 238, 0.92)',
+    border: 'rgba(196, 154, 112, 0.56)',
+    textPrimary: COZY.cocoa,
+    textSecondary: '#86624B',
+    accentCoral: COZY.rose,
+    accentHoney: COZY.honey,
     accentMint: '#5CB08B',
     accentSky: '#68B2E8',
     accentLavender: '#8B79D9',
-    xpTrack: '#F0DFCE',
-    xpFill: '#F4A261',
+    xpTrack: '#EAD9C4',
+    xpFill: COZY.honey,
     devBtnBg: '#FFF0DF',
     devBtnText: '#8C5835'
   },
-  /** 3D room material palettes for the 4 playable rooms (`house`, `kitchen`, `toilet`, `bedroom`). */
+  /** 3D room material & atmospheric fog palettes (`house`, `kitchen`, `toilet`, `bedroom`). */
   rooms3D: {
     house: {
       wall: '#FBF0E2', wainscot: '#EDD5BC', trim: '#DFBA95', baseboard: '#CFA47B',
       floorA: '#C99669', floorB: '#BC875A', floorLine: '#92613A',
-      ambientBgTop: '#F9EBD9', ambientBgBottom: '#DFBE9D',
-      rugOuter: '#F4A261', rugMid: '#FFE9D6', rugInner: '#E76F51',
-      accent: '#E9B484', curtain: '#F4C2AE', skyTop: '#A8DCFF', skyBottom: '#EBF8FF'
+      ambientBgTop: '#F9EBD9', ambientBgBottom: '#DFBE9D', fogColor: '#F3DEC4',
+      rugOuter: '#E69B45', rugMid: '#FFF1DB', rugInner: '#DF7A68',
+      accent: '#E9B484', curtain: '#F4C2AE', skyTop: '#A8DCFF', skyBottom: '#FFF1D6'
     },
     kitchen: {
       wall: '#FFF3DF', wainscot: '#F4DBC0', trim: '#E3B98E', baseboard: '#CCA072',
       floorA: '#CEA071', floorB: '#C19060', floorLine: '#98693E',
-      ambientBgTop: '#FDECD2', ambientBgBottom: '#E4BF94',
-      rugOuter: '#E99D6B', rugMid: '#FFF3E1', rugInner: '#D97B4A',
-      accent: '#F5E7CE', curtain: '#F9D6A5', skyTop: '#B5E3FF', skyBottom: '#FFF5E1'
+      ambientBgTop: '#FDECD2', ambientBgBottom: '#E4BF94', fogColor: '#F6E0C3',
+      rugOuter: '#E69B45', rugMid: '#FFF4E2', rugInner: '#D47B4C',
+      accent: '#F5E7CE', curtain: '#F9D6A5', skyTop: '#B5E3FF', skyBottom: '#FFF3D9'
     },
     toilet: {
       wall: '#EEF7F8', wainscot: '#CBE8EA', trim: '#A3CFD3', baseboard: '#89B8BD',
       floorA: '#D5E5E6', floorB: '#C4D9DB', floorLine: '#95B5B9',
-      ambientBgTop: '#E5F3F5', ambientBgBottom: '#B8D6D9',
+      ambientBgTop: '#E5F3F5', ambientBgBottom: '#B8D6D9', fogColor: '#DCEEF0',
       rugOuter: '#77C3D4', rugMid: '#E9F9FC', rugInner: '#4DA6BC',
       accent: '#B9E3E8', curtain: '#BFE4EA', skyTop: '#AEE4FA', skyBottom: '#E8FAFF'
     },
     bedroom: {
       wall: '#404569', wainscot: '#313654', trim: '#525882', baseboard: '#252940',
       floorA: '#6E503F', floorB: '#624536', floorLine: '#432D22',
-      ambientBgTop: '#232844', ambientBgBottom: '#3D314F',
+      ambientBgTop: '#232844', ambientBgBottom: '#3D314F', fogColor: '#2E3250',
       rugOuter: '#9A82C9', rugMid: '#DDD4F4', rugInner: '#735AA6',
       accent: '#FFE29C', curtain: '#6B6794', skyTop: '#161C3B', skyBottom: '#2F3B6D'
     }
   },
-  /** Glossy casual-game HUD tokens & liquid-fill nav thresholds. */
+  /** Unified cozy HUD tokens derived from COZY (only bottom 4 liquid meters stay semantic). */
   gameHud: {
-    pillBg: 'linear-gradient(180deg, #5C4334 0%, #3E2A1F 100%)',
-    pillBorder: 'rgba(28, 16, 10, 0.55)',
-    levelBg: 'linear-gradient(180deg, #A37BFF 0%, #7C4FE0 58%, #6338C2 100%)',
-    xpTrack: 'rgba(34, 24, 48, 0.42)',
-    xpFill: '#22C55E',
-    pesoBg: 'linear-gradient(145deg, #FDE68A 0%, #F5B841 48%, #C9821E 100%)',
+    pillBg: `linear-gradient(180deg, ${COZY.cocoaLight} 0%, ${COZY.cocoa} 100%)`,
+    pillBorder: 'rgba(51, 34, 25, 0.56)',
+    levelBg: `linear-gradient(180deg, ${COZY.honeyLight} 0%, ${COZY.honey} 58%, ${COZY.honeyDeep} 100%)`,
+    xpTrack: 'rgba(74, 52, 40, 0.56)',
+    xpFill: COZY.cream,
+    pesoBg: `linear-gradient(145deg, ${COZY.cream} 0%, ${COZY.honeyLight} 46%, ${COZY.honeyDeep} 100%)`,
     pesoBorder: 'rgba(116, 66, 16, 0.58)',
-    pesoText: '#3B2312',
-    streakBg: 'linear-gradient(180deg, #FFAC63 0%, #F28238 62%, #D9651E 100%)',
-    bellBg: 'linear-gradient(180deg, #B794FF 0%, #8A61EE 60%, #6D45CC 100%)',
-    settingsBg: 'linear-gradient(180deg, #8FD2FF 0%, #57A4EE 60%, #3A82CC 100%)',
-    miniGameBg: 'linear-gradient(180deg, #A67FFF 0%, #7B4CE0 62%, #5E34BA 100%)',
-    noteBg: 'linear-gradient(180deg, #FFEC8B 0%, #F6CB4E 62%, #DAA226 100%)',
-    noteIcon: '#2E1E12',
-    affectionBg: 'linear-gradient(180deg, #FF99B8 0%, #F06292 60%, #CE4472 100%)',
-    shopBg: 'linear-gradient(180deg, #A77FFF 0%, #7D4EE2 58%, #6235C4 100%)',
-    shopIcon: '#FDE047',
-    unreadDot: '#EF4444',
-    navInterior: 'rgba(42, 30, 24, 0.72)',
-    navRim: 'rgba(30, 18, 12, 0.58)',
-    activeGlow: '0 0 0 2.5px rgba(255, 255, 255, 0.78), 0 8px 18px rgba(48, 28, 16, 0.36)',
+    pesoText: COZY.cocoaDeep,
+    streakBg: `linear-gradient(180deg, ${COZY.honeyLight} 0%, ${COZY.honey} 58%, ${COZY.honeyDeep} 100%)`,
+    bellBg: `linear-gradient(180deg, ${COZY.honeyLight} 0%, ${COZY.honey} 58%, ${COZY.honeyDeep} 100%)`,
+    settingsBg: `linear-gradient(180deg, ${COZY.honeyLight} 0%, ${COZY.honey} 58%, ${COZY.honeyDeep} 100%)`,
+    miniGameBg: `linear-gradient(180deg, ${COZY.roseLight} 0%, ${COZY.rose} 58%, ${COZY.roseDeep} 100%)`,
+    noteBg: `linear-gradient(180deg, ${COZY.creamLight} 0%, ${COZY.cream} 62%, ${COZY.creamDeep} 100%)`,
+    noteIcon: COZY.cocoa,
+    affectionBg: `linear-gradient(180deg, ${COZY.roseLight} 0%, ${COZY.rose} 60%, ${COZY.roseDeep} 100%)`,
+    shopBg: `linear-gradient(180deg, ${COZY.honeyLight} 0%, ${COZY.honey} 58%, ${COZY.honeyDeep} 100%)`,
+    shopIcon: COZY.cream,
+    happyIconStroke: COZY.cocoa,
+    unreadDot: COZY.roseDeep,
+    navInterior: 'rgba(74, 52, 40, 0.72)',
+    navRim: 'rgba(51, 34, 25, 0.58)',
+    activeGlow: `0 0 0 2.5px ${COZY.cream}D9, 0 8px 18px rgba(51, 34, 25, 0.36)`,
     kitchenTint: 'rgba(255, 206, 146, 0.14)',
     toiletTint: 'rgba(138, 214, 248, 0.16)'
+  },
+  /** Soft room-switch crossfade timings (ms) and veil opacities. */
+  roomTransition: {
+    swapDelayMs: 115,
+    totalDurationMs: 290,
+    dayVeil: 'rgba(255, 244, 224, 0.62)',
+    nightVeil: 'rgba(35, 38, 66, 0.64)'
   },
   /** Bottom-to-top liquid fill colors & percentage thresholds. */
   liquidNav: {

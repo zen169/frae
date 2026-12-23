@@ -58,7 +58,7 @@ export function RoomWindowAndArt({
           <>
             <mesh position={[0.14, 0.28, 0.026]} scale={[1, 1, 0.12]}>
               <sphereGeometry args={[0.095, 16, 12]} />
-              <meshBasicMaterial color="#FFF3BF" />
+              <meshBasicMaterial color="#FFF3BF" toneMapped={false} />
             </mesh>
             <mesh position={[0.19, 0.31, 0.032]} scale={[1, 1, 0.12]}>
               <sphereGeometry args={[0.082, 14, 12]} />
@@ -126,8 +126,8 @@ export function RoomWindowAndArt({
           )}
           {BULB_XS.map((lx, i) => (
             <group key={i} position={[lx, bulbSagY(lx), 0]}>
-              <mesh><sphereGeometry args={[0.042, 10, 8]} /><meshBasicMaterial color="#FFF4B8" /></mesh>
-              <mesh><sphereGeometry args={[0.088, 10, 8]} /><meshBasicMaterial color="#FFD86B" transparent opacity={0.28} depthWrite={false} /></mesh>
+              <mesh><sphereGeometry args={[0.042, 10, 8]} /><meshBasicMaterial color="#FFF4B8" toneMapped={false} /></mesh>
+              <mesh><sphereGeometry args={[0.088, 10, 8]} /><meshBasicMaterial color="#FFD86B" transparent opacity={0.28} depthWrite={false} toneMapped={false} /></mesh>
             </group>
           ))}
         </group>

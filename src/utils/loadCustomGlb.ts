@@ -11,6 +11,7 @@ const TRACKED_NODES: readonly FreyaNodeName[] = [
   'HeadMesh',
   'Snout',
   'Nose',
+  'Tongue',
   'Eye_L',
   'Eye_R',
   'Ear_L',

@@ -16,7 +16,7 @@ export function StreakPopover({ streak, onClose }: StreakPopoverProps) {
       aria-label="Daily streak details"
       className="absolute right-[50px] top-0 z-30 w-[180px] rounded-2xl border p-2.5 text-left shadow-xl backdrop-blur-md"
       style={{
-        backgroundColor: 'rgba(255, 251, 246, 0.96)',
+        backgroundColor: 'rgba(255, 249, 238, 0.96)',
         borderColor: THEME_CONFIG.hud.border,
         color: THEME_CONFIG.hud.textPrimary
       }}

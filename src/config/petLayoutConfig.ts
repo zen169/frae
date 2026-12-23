@@ -7,25 +7,58 @@ export const PET_LAYOUT_CONFIG = {
   exportFilename: 'freya-template.glb',
 
   camera: {
-    position: [0, 1.12, 4.34] as [number, number, number],
-    lookAt: [0, 0.78, 0] as [number, number, number],
-    fov: 38
+    position: [0, 1.38, 6.15] as [number, number, number],
+    lookAt: [0, 0.86, -0.3] as [number, number, number],
+    fov: 40
   },
 
   lighting: {
-    ambientIntensity: 0.78,
-    keyPosition: [2.6, 4.2, 3.4] as [number, number, number],
-    keyIntensity: 1.35,
-    keyColor: '#FFF7EC',
-    fillPosition: [-2.8, 2.0, 2.2] as [number, number, number],
-    fillIntensity: 0.52,
-    fillColor: '#DFF0FF',
-    rimPosition: [0, 2.4, -2.8] as [number, number, number],
-    rimIntensity: 0.48,
-    rimColor: '#FFE4C2',
-    hemisphereSky: '#FFF9F0',
-    hemisphereGround: '#D6A478',
-    hemisphereIntensity: 0.55
+    toneMappingExposureDay: 1.05,
+    toneMappingExposureNight: 0.96,
+    fogNear: 7.6,
+    fogFar: 19.5,
+    day: {
+      ambientIntensity: 0.36,
+      ambientColor: '#FFF3E0',
+      hemisphereSky: '#FFF5E2',
+      hemisphereGround: '#C88D5E',
+      hemisphereIntensity: 0.56,
+      keyPosition: [-2.5, 3.6, 2.7] as [number, number, number], // Golden-hour from window side
+      keyIntensity: 1.85,
+      keyColor: '#FFE1AD',
+      fillPosition: [3.1, 1.9, 2.1] as [number, number, number], // Soft cool-lavender shadow fill
+      fillIntensity: 0.62,
+      fillColor: '#CFC8FA',
+      rimPosition: [0.35, 2.7, -2.6] as [number, number, number], // Warm backlit fur & ear glow
+      rimIntensity: 1.05,
+      rimColor: '#FFD699',
+      windowGlowPosition: [-0.7, 1.95, -1.45] as [number, number, number],
+      windowGlowColor: '#FFE2A8',
+      windowGlowIntensity: 1.35,
+      windowGlowDistance: 5.8
+    },
+    night: {
+      ambientIntensity: 0.28,
+      ambientColor: '#C2CDFF',
+      hemisphereSky: '#525E96',
+      hemisphereGround: '#33242B',
+      hemisphereIntensity: 0.48,
+      keyPosition: [-2.4, 3.5, 2.5] as [number, number, number],
+      keyIntensity: 0.86,
+      keyColor: '#A8BFFF',
+      fillPosition: [3.0, 1.8, 2.0] as [number, number, number],
+      fillIntensity: 0.34,
+      fillColor: '#B5A8E8',
+      rimPosition: [0.3, 2.5, -2.6] as [number, number, number],
+      rimIntensity: 0.78,
+      rimColor: '#B4BEFF'
+    }
+  },
+
+  roomTransition: {
+    glideZ: 0.42,
+    glideY: 0.08,
+    damping: 7.5
   },
 
   cameraOrbit: {
@@ -38,15 +71,17 @@ export const PET_LAYOUT_CONFIG = {
   },
 
   pickup: {
-    minX: -1.15,
-    maxX: 1.15,
-    minY: 0.18,
-    maxY: 1.15,
+    minX: -1.18,
+    maxX: 1.18,
+    minY: 0,
+    maxY: 1.38,
     dragThresholdPx: 8,
-    grabOffsetY: 0.52,
-    dropGravity: 18,
-    followLerp: 14,
-    maxTiltRad: 0.24
+    liftHeight: 0.14,
+    liftEaseSec: 0.18,
+    dropGravity: 17,
+    followLerp: 13,
+    maxTiltRad: 0.22,
+    tiltVelScale: 0.085
   },
 
   headTracking: {
@@ -69,96 +104,29 @@ export const PET_LAYOUT_CONFIG = {
 
   // Blender-friendly named node transforms (local to parent group).
   parts: {
-    body: {
-      position: [0, 0.44, 0] as [number, number, number],
-      scale: [0.42, 0.46, 0.36] as [number, number, number],
-      chestOffset: [0, -0.02, 0.24] as [number, number, number],
-      chestScale: [0.27, 0.31, 0.18] as [number, number, number]
-    },
-    collar: {
-      position: [0, 0.8, 0.115] as [number, number, number],
-      rotation: [0.24, 0, 0] as [number, number, number],
-      torusRadius: 0.258,
-      torusTube: 0.042,
-      tagLoopOffset: [0, -0.025, 0.296] as [number, number, number],
-      tagOffset: [0, -0.078, 0.305] as [number, number, number],
-      tagRadius: 0.072
-    },
-    // Neck pivot so head nods/tilts naturally.
+    body: { position: [0, 0.44, 0] as [number, number, number], scale: [0.42, 0.46, 0.36] as [number, number, number], chestOffset: [0, -0.02, 0.24] as [number, number, number], chestScale: [0.27, 0.31, 0.18] as [number, number, number] },
+    collar: { position: [0, 0.8, 0.115] as [number, number, number], rotation: [0.24, 0, 0] as [number, number, number], torusRadius: 0.258, torusTube: 0.042, tagLoopOffset: [0, -0.025, 0.296] as [number, number, number], tagOffset: [0, -0.078, 0.305] as [number, number, number], tagRadius: 0.072 },
     headPivot: [0, 0.86, 0.1] as [number, number, number],
-    headMesh: {
-      position: [0, 0.27, 0.04] as [number, number, number],
-      scale: [0.41, 0.36, 0.37] as [number, number, number]
-    },
-    snout: {
-      position: [0, 0.17, 0.32] as [number, number, number],
-      scale: [0.2, 0.135, 0.16] as [number, number, number]
-    },
-    nose: {
-      position: [0, 0.215, 0.465] as [number, number, number],
-      scale: [0.088, 0.064, 0.062] as [number, number, number]
-    },
-    eyeL: {
-      position: [-0.145, 0.315, 0.352] as [number, number, number],
-      scale: [0.058, 0.066, 0.048] as [number, number, number]
-    },
-    eyeR: {
-      position: [0.145, 0.315, 0.352] as [number, number, number],
-      scale: [0.058, 0.066, 0.048] as [number, number, number]
-    },
+    headMesh: { position: [0, 0.27, 0.04] as [number, number, number], scale: [0.41, 0.36, 0.37] as [number, number, number] },
+    snout: { position: [0, 0.17, 0.32] as [number, number, number], scale: [0.2, 0.135, 0.16] as [number, number, number] },
+    nose: { position: [0, 0.215, 0.465] as [number, number, number], scale: [0.088, 0.064, 0.062] as [number, number, number] },
+    eyeL: { position: [-0.145, 0.315, 0.352] as [number, number, number], scale: [0.058, 0.066, 0.048] as [number, number, number] },
+    eyeR: { position: [0.145, 0.315, 0.352] as [number, number, number], scale: [0.058, 0.066, 0.048] as [number, number, number] },
     cheekL: [-0.235, 0.205, 0.285] as [number, number, number],
     cheekR: [0.235, 0.205, 0.285] as [number, number, number],
-    // Ear bases sit atop head so wiggle/twitch rotates cleanly from attachment.
-    earL: {
-      pivot: [-0.28, 0.48, 0.0] as [number, number, number],
-      baseRotation: [0.1, 0.08, 0.48] as [number, number, number],
-      meshOffset: [-0.05, -0.18, 0.02] as [number, number, number],
-      meshScale: [0.135, 0.24, 0.085] as [number, number, number]
-    },
-    earR: {
-      pivot: [0.28, 0.48, 0.0] as [number, number, number],
-      baseRotation: [0.1, -0.08, -0.48] as [number, number, number],
-      meshOffset: [0.05, -0.18, 0.02] as [number, number, number],
-      meshScale: [0.135, 0.24, 0.085] as [number, number, number]
-    },
-    // Empty attachment points preserved in .glb export for future shop accessories.
+    earL: { pivot: [-0.28, 0.48, 0.0] as [number, number, number], baseRotation: [0.1, 0.08, 0.48] as [number, number, number], meshOffset: [-0.05, -0.18, 0.02] as [number, number, number], meshScale: [0.135, 0.24, 0.085] as [number, number, number] },
+    earR: { pivot: [0.28, 0.48, 0.0] as [number, number, number], baseRotation: [0.1, -0.08, -0.48] as [number, number, number], meshOffset: [0.05, -0.18, 0.02] as [number, number, number], meshScale: [0.135, 0.24, 0.085] as [number, number, number] },
     anchorHat: [0, 0.62, 0.02] as [number, number, number],
     anchorGlasses: [0, 0.315, 0.36] as [number, number, number],
-    // Tail pivot sits on the rump so wagging swings around its base.
-    tail: {
-      pivot: [0, 0.42, -0.31] as [number, number, number],
-      baseRotation: [-0.55, 0, 0] as [number, number, number],
-      meshOffset: [0, 0.17, -0.02] as [number, number, number],
-      meshScale: [0.095, 0.23, 0.095] as [number, number, number]
-    },
-    paws: {
-      FL: [-0.19, 0.1, 0.24] as [number, number, number],
-      FR: [0.19, 0.1, 0.24] as [number, number, number],
-      BL: [-0.26, 0.1, -0.14] as [number, number, number],
-      BR: [0.26, 0.1, -0.14] as [number, number, number],
-      scale: [0.115, 0.095, 0.15] as [number, number, number]
-    }
+    tail: { pivot: [0, 0.42, -0.31] as [number, number, number], baseRotation: [-0.55, 0, 0] as [number, number, number], meshOffset: [0, 0.17, -0.02] as [number, number, number], meshScale: [0.095, 0.23, 0.095] as [number, number, number] },
+    paws: { FL: [-0.19, 0.1, 0.24] as [number, number, number], FR: [0.19, 0.1, 0.24] as [number, number, number], BL: [-0.26, 0.1, -0.14] as [number, number, number], BR: [0.26, 0.1, -0.14] as [number, number, number], scale: [0.115, 0.095, 0.15] as [number, number, number] }
   },
 
   animations: {
-    breathSpeed: 2.1,
-    breathAmount: 0.032,
-    headBobAmount: 0.014,
-    tailWagSpeed: 4.8,
-    tailWagAmp: 0.36,
-    tailFastWagSpeed: 18,
-    tailFastWagAmp: 0.68,
-    blinkIntervalSec: 3.4,
-    blinkJitterSec: 1.8,
-    blinkDurationSec: 0.14,
-    earTwitchIntervalSec: 4.6,
-    earTwitchDurationSec: 0.35,
-    earTwitchAmp: 0.22,
-    reactionDurations: {
-      nose: 0.48,
-      head: 0.68,
-      body: 0.72,
-      paw: 0.52
-    }
+    breathSpeed: 2.1, breathAmount: 0.032, headBobAmount: 0.014,
+    tailWagSpeed: 4.8, tailWagAmp: 0.36, tailFastWagSpeed: 18, tailFastWagAmp: 0.68,
+    blinkIntervalSec: 3.4, blinkJitterSec: 1.8, blinkDurationSec: 0.14,
+    earTwitchIntervalSec: 4.6, earTwitchDurationSec: 0.35, earTwitchAmp: 0.22,
+    reactionDurations: { nose: 0.48, head: 0.68, body: 0.72, paw: 0.52 }
   }
 } as const;

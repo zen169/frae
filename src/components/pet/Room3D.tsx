@@ -10,10 +10,10 @@ interface Room3DProps {
   equippedRoom: EquippedRoom;
 }
 
-const BACK_W = 5.6;
+const BACK_W = 5.8;
 const BACK_Z = -2.15;
-const WALL_H = 5.4;
-const WING_W = 6.4;
+const WALL_H = 6.2;
+const WING_W = 7.2;
 const WING_ANGLE = (55 * Math.PI) / 180;
 const WING_CX = BACK_W / 2 + (WING_W / 2) * Math.cos(WING_ANGLE);
 const WING_CZ = BACK_Z + (WING_W / 2) * Math.sin(WING_ANGLE);
@@ -71,8 +71,8 @@ export function Room3D({ activeRoom, isSleeping, equippedRoom }: Room3DProps) {
   return (
     <group name="Room3D">
       {/* Wide wooden plank / pastel tile floor */}
-      <mesh position={[0, 0, 1.8]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[18, 14]} />
+      <mesh position={[0, 0, 2.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[20, 16]} />
         <meshStandardMaterial map={floorTex} roughness={activeRoom === 'toilet' ? 0.55 : 0.78} metalness={0.02} />
       </mesh>
 

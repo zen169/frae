@@ -1,122 +1,161 @@
-import { Moon, ShoppingCart } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Gamepad2, Moon, ShoppingCart } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, PetNeeds } from '../../types/game';
 import { LiquidNavButton } from './LiquidNavButton';
+import { ForkSpoonIcon, HappyFaceIcon, ToiletIcon } from './NavIcons';
 
 interface ActionBarProps {
   activeRoom: ActiveRoom;
   isShopOpen: boolean;
   needs: PetNeeds;
   onOpenShop: () => void;
+  onOpenMiniGame: () => void;
   onSelectRoom: (room: ActiveRoom) => void;
 }
 
-/** Solid smiling face icon matching the casual game reference button. */
-function HappyFaceIcon() {
-  return (
-    <svg viewBox="0 0 28 28" className="h-[29px] w-[29px]" aria-hidden="true">
-      <circle cx="14" cy="14" r="11.5" fill="#FFFFFF" />
-      <circle cx="10.1" cy="11.4" r="1.75" fill="#1F5F35" />
-      <circle cx="17.9" cy="11.4" r="1.75" fill="#1F5F35" />
-      <path d="M9.4 16.2 Q14 20.6 18.6 16.2" fill="none" stroke="#1F5F35" strokeWidth="2.3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Clean solid fork & spoon silhouette for Kitchen button. */
-function ForkSpoonIcon() {
-  return (
-    <svg viewBox="0 0 28 28" className="h-[28px] w-[28px]" fill="#FFFFFF" aria-hidden="true">
-      {/* Fork */}
-      <rect x="6.5" y="4" width="1.8" height="7" rx="0.9" />
-      <rect x="9.6" y="4" width="1.8" height="7" rx="0.9" />
-      <rect x="12.7" y="4" width="1.8" height="7" rx="0.9" />
-      <path d="M6.5 9.5 H14.5 V11.4 A3.5 3.5 0 0 1 11.7 14.8 V23 A1.2 1.2 0 0 1 9.3 23 V14.8 A3.5 3.5 0 0 1 6.5 11.4 Z" />
-      {/* Spoon */}
-      <ellipse cx="19.5" cy="9.2" rx="3.4" ry="5.1" />
-      <rect x="18.3" y="13.5" width="2.4" height="10.6" rx="1.2" />
-    </svg>
-  );
-}
-
-/** Crisp solid toilet silhouette for Toilet/Bath hygiene button. */
-function ToiletIcon() {
-  return (
-    <svg viewBox="0 0 28 28" className="h-[28px] w-[28px]" fill="#FFFFFF" aria-hidden="true">
-      <rect x="6.5" y="4.5" width="6.2" height="10.2" rx="1.8" />
-      <rect x="12.4" y="12.6" width="10.1" height="2.4" rx="1.2" />
-      <path d="M12.2 15.6 H21.6 C21.2 19.6 18.6 21.3 15.4 21.3 H12.2 Z" />
-      <path d="M10.4 20.6 H16.8 L17.8 24 H8.8 Z" />
-    </svg>
-  );
-}
+const LONG_PRESS_MS = 380;
 
 /**
- * Floating 5-button bottom navigation (NO outer dock box):
- * Shop (solid purple) + House (Happiness), Kitchen (Hunger), Toilet (Hygiene), Bedroom (Energy).
+ * Floating 5-button bottom navigation (Shop + 4 semantic liquid-fill rooms).
+ * Main House reveals the Mini-Game button above it on PC hover (seamless bridge) or touch long-press (~380ms).
  */
 export function ActionBar({
-  activeRoom,
-  isShopOpen,
-  needs,
-  onOpenShop,
-  onSelectRoom
+  activeRoom, isShopOpen, needs, onOpenShop, onOpenMiniGame, onSelectRoom
 }: ActionBarProps) {
+  const [showMiniGame, setShowMiniGame] = useState(false);
+  const [pinnedByTouch, setPinnedByTouch] = useState(false);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressedRef = useRef(false);
   const g = THEME_CONFIG.gameHud;
+  const cozy = THEME_CONFIG.cozyPalette;
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    holdStartRef.current = null;
+  };
+  useEffect(() => clearHoldTimer, []);
+
+  const closeMenu = () => { setShowMiniGame(false); setPinnedByTouch(false); };
+
+  const handleHousePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse') return;
+    longPressedRef.current = false;
+    clearHoldTimer();
+    holdStartRef.current = { x: e.clientX, y: e.clientY };
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      longPressedRef.current = true;
+      setShowMiniGame(true);
+      setPinnedByTouch(true);
+      navigator.vibrate?.(18);
+    }, LONG_PRESS_MS);
+  };
+
+  const handleHousePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!holdStartRef.current) return;
+    if (Math.hypot(e.clientX - holdStartRef.current.x, e.clientY - holdStartRef.current.y) > 12) clearHoldTimer();
+  };
+
+  const handleHouseClick = () => {
+    if (longPressedRef.current) {
+      longPressedRef.current = false;
+      return;
+    }
+    closeMenu();
+    onSelectRoom('house');
+  };
 
   return (
-    <nav
-      aria-label="Room and care navigation"
-      className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between px-3 sm:px-4"
-    >
-      <div className="pointer-events-auto flex w-full items-center justify-between">
-        <LiquidNavButton
-          label="Shop"
-          solidBackground={g.shopBg}
-          isActive={isShopOpen}
-          onClick={onOpenShop}
-          icon={
-            <ShoppingCart
-              className="h-[27px] w-[27px]"
-              color={g.shopIcon}
-              fill={g.shopIcon}
-              strokeWidth={1.8}
-            />
-          }
-        />
+    <>
+      {showMiniGame && pinnedByTouch && (
+        <div className="absolute inset-0 z-10" aria-hidden="true" onClick={closeMenu} />
+      )}
+      <nav
+        aria-label="Room and care navigation"
+        className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between px-3 sm:px-4"
+      >
+        <div className="pointer-events-auto flex w-full items-center justify-between">
+          <LiquidNavButton
+            label="Shop"
+            solidBackground={g.shopBg}
+            isActive={isShopOpen}
+            onClick={() => { closeMenu(); onOpenShop(); }}
+            icon={<ShoppingCart className="h-[27px] w-[27px]" style={{ color: g.shopIcon, fill: g.shopIcon }} strokeWidth={1.8} />}
+          />
 
-        <LiquidNavButton
-          label="Main House"
-          value={needs.happiness}
-          isActive={activeRoom === 'house' && !isShopOpen}
-          onClick={() => onSelectRoom('house')}
-          icon={<HappyFaceIcon />}
-        />
+          {/* Seamless hover wrapper + touch long-press reveal for Mini-Game */}
+          <div
+            className="relative flex flex-col items-center"
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setShowMiniGame(true); setPinnedByTouch(false); } }}
+            onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeMenu(); }}
+          >
+            {/* Invisible pb-2.5 bridge keeps hover alive moving cursor upward */}
+            <div
+              className={`absolute bottom-full left-1/2 -translate-x-1/2 pb-2.5 transition-all duration-200 ease-out ${
+                showMiniGame ? 'pointer-events-auto translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-3 scale-75 opacity-0'
+              }`}
+              aria-hidden={!showMiniGame}
+            >
+              <button
+                type="button"
+                tabIndex={showMiniGame ? 0 : -1}
+                aria-label="Play mini-game"
+                onClick={() => { closeMenu(); onOpenMiniGame(); }}
+                className="glossy-circle flex h-[50px] w-[50px] items-center justify-center hover:brightness-105"
+                style={{ background: g.miniGameBg }}
+              >
+                <span className="glossy-sheen" />
+                <Gamepad2 className="game-icon-shadow relative z-10 h-[25px] w-[25px]" style={{ color: cozy.cream }} strokeWidth={2.3} />
+              </button>
+            </div>
 
-        <LiquidNavButton
-          label="Kitchen"
-          value={needs.hunger}
-          isActive={activeRoom === 'kitchen' && !isShopOpen}
-          onClick={() => onSelectRoom('kitchen')}
-          icon={<ForkSpoonIcon />}
-        />
+            <div
+              onPointerDown={handleHousePointerDown}
+              onPointerMove={handleHousePointerMove}
+              onPointerUp={clearHoldTimer}
+              onPointerCancel={clearHoldTimer}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <LiquidNavButton
+                label="Main House (hold or hover for Mini-Game)"
+                value={needs.happiness}
+                isActive={activeRoom === 'house' && !isShopOpen}
+                onClick={handleHouseClick}
+                icon={<HappyFaceIcon faceColor={cozy.cream} strokeColor={g.happyIconStroke} />}
+              />
+            </div>
+          </div>
 
-        <LiquidNavButton
-          label="Toilet"
-          value={needs.hygiene}
-          isActive={activeRoom === 'toilet' && !isShopOpen}
-          onClick={() => onSelectRoom('toilet')}
-          icon={<ToiletIcon />}
-        />
+          <LiquidNavButton
+            label="Kitchen"
+            value={needs.hunger}
+            isActive={activeRoom === 'kitchen' && !isShopOpen}
+            onClick={() => { closeMenu(); onSelectRoom('kitchen'); }}
+            icon={<ForkSpoonIcon color={cozy.cream} />}
+          />
 
-        <LiquidNavButton
-          label="Bedroom"
-          value={needs.energy}
-          isActive={activeRoom === 'bedroom' && !isShopOpen}
-          onClick={() => onSelectRoom('bedroom')}
-          icon={<Moon className="h-[26px] w-[26px] fill-white text-white" />}
-        />
-      </div>
-    </nav>
+          <LiquidNavButton
+            label="Toilet"
+            value={needs.hygiene}
+            isActive={activeRoom === 'toilet' && !isShopOpen}
+            onClick={() => { closeMenu(); onSelectRoom('toilet'); }}
+            icon={<ToiletIcon color={cozy.cream} />}
+          />
+
+          <LiquidNavButton
+            label="Bedroom"
+            value={needs.energy}
+            isActive={activeRoom === 'bedroom' && !isShopOpen}
+            onClick={() => { closeMenu(); onSelectRoom('bedroom'); }}
+            icon={<Moon className="h-[26px] w-[26px]" style={{ fill: cozy.cream, color: cozy.cream }} />}
+          />
+        </div>
+      </nav>
+    </>
   );
 }

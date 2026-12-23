@@ -44,8 +44,9 @@ interface UseFreyaDragParams {
 }
 
 /**
- * Handles tap-vs-pickup detection (8px threshold), z=0 plane dragging clamped to pickup bounds,
- * gravity drop with squishy bounce state, and locks background camera orbit while interacting.
+ * Tap-vs-pickup drag physics: preserves exact `grabOffset` (`petPos - pointerWorldPos`)
+ * on grab threshold so Freya never teleports, smoothly lerps with gentle lift ease + tilt,
+ * and drops smoothly with impact-scaled squishy landing bounce.
  */
 export function useFreyaDrag({ isDraggingPetRef, soundMuted, onTap }: UseFreyaDragParams) {
   const { camera, gl } = useThree();
@@ -56,9 +57,11 @@ export function useFreyaDrag({ isDraggingPetRef, soundMuted, onTap }: UseFreyaDr
   const posXRef = useRef(PET_LAYOUT_CONFIG.root.position[0]);
   const posYRef = useRef(PET_LAYOUT_CONFIG.root.position[1]);
   const grabOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
+  const liftElapsedRef = useRef(0);
+  const smoothTiltRef = useRef(0);
   const dropVelRef = useRef(0);
   const isDroppingRef = useRef(false);
-  const bounceRef = useRef({ active: false, t: 0 });
+  const bounceRef = useRef({ active: false, t: 0, amp: 0.16 });
 
   const mapPointerToPlane = useCallback((clientX: number, clientY: number) => {
     const rect = gl.domElement.getBoundingClientRect();
@@ -77,10 +80,10 @@ export function useFreyaDrag({ isDraggingPetRef, soundMuted, onTap }: UseFreyaDr
         p.pickedUp = true;
         isDroppingRef.current = false;
         dropVelRef.current = 0;
+        liftElapsedRef.current = 0;
         const hit = mapPointerToPlane(p.curX, p.curY);
-        grabOffsetRef.current = hit
-          ? { dx: hit.x - posXRef.current, dy: clamp(hit.y - posYRef.current, 0.25, 0.95) }
-          : { dx: 0, dy: PET_LAYOUT_CONFIG.pickup.grabOffsetY };
+        // Exact offset (petPos - pointerWorldPos) prevents any snap/teleport on lift start.
+        grabOffsetRef.current = hit ? { dx: posXRef.current - hit.x, dy: posYRef.current - hit.y } : { dx: 0, dy: 0 };
         playSound('pickup', soundMutedRef.current);
       }
     };
@@ -91,8 +94,10 @@ export function useFreyaDrag({ isDraggingPetRef, soundMuted, onTap }: UseFreyaDr
       isDraggingPetRef.current = false;
       grabOffsetRef.current = null;
       if (p.pickedUp) {
-        isDroppingRef.current = true;
-        dropVelRef.current = 0;
+        if (posYRef.current > 0.005) {
+          isDroppingRef.current = true;
+          dropVelRef.current = 0;
+        }
       } else {
         onTap(p.part, p.pawName, p.curX, p.curY);
       }
@@ -117,47 +122,54 @@ export function useFreyaDrag({ isDraggingPetRef, soundMuted, onTap }: UseFreyaDr
     };
   }, [isDraggingPetRef]);
 
-  /** Step pickup drag follow, gravity drop, and squishy landing bounce; returns { held, dropping, x, y, tiltZ, squash }. */
+  /** Step pickup drag follow, gentle lift ease, gravity drop, and squishy landing bounce. */
   const stepPhysics = (dt: number) => {
     const pk = PET_LAYOUT_CONFIG.pickup;
     const p = pressRef.current;
     const held = Boolean(p?.pickedUp);
-    let tiltZ = 0;
+    let targetTilt = 0;
 
     if (held && p) {
+      liftElapsedRef.current = Math.min(pk.liftEaseSec, liftElapsedRef.current + dt);
+      const u = pk.liftEaseSec > 0 ? liftElapsedRef.current / pk.liftEaseSec : 1;
+      const liftEase = 1 - Math.pow(1 - u, 3);
       const hit = mapPointerToPlane(p.curX, p.curY);
       if (hit) {
-        const off = grabOffsetRef.current ?? { dx: 0, dy: pk.grabOffsetY };
-        const tx = clamp(hit.x - off.dx, pk.minX, pk.maxX);
-        const ty = clamp(hit.y - off.dy, pk.minY, pk.maxY);
+        const off = grabOffsetRef.current ?? { dx: 0, dy: 0 };
+        const tx = clamp(hit.x + off.dx, pk.minX, pk.maxX);
+        const ty = clamp(hit.y + off.dy + liftEase * pk.liftHeight, pk.minY, pk.maxY);
         const k = 1 - Math.exp(-pk.followLerp * dt);
-        tiltZ = clamp(-(tx - posXRef.current) * 0.48, -pk.maxTiltRad, pk.maxTiltRad);
+        const prevX = posXRef.current;
         posXRef.current += (tx - posXRef.current) * k;
         posYRef.current += (ty - posYRef.current) * k;
+        const vx = dt > 0.0001 ? (posXRef.current - prevX) / dt : 0;
+        targetTilt = clamp(-vx * pk.tiltVelScale, -pk.maxTiltRad, pk.maxTiltRad);
       }
     } else if (isDroppingRef.current) {
       dropVelRef.current -= pk.dropGravity * dt;
       posYRef.current += dropVelRef.current * dt;
       if (posYRef.current <= 0) {
+        const impact = Math.min(1, Math.abs(dropVelRef.current) / 6.2);
         posYRef.current = 0;
         isDroppingRef.current = false;
         dropVelRef.current = 0;
-        bounceRef.current = { active: true, t: 0 };
+        bounceRef.current = { active: true, t: 0, amp: 0.06 + impact * 0.13 };
         playSound('land', soundMutedRef.current);
       }
     }
+
+    smoothTiltRef.current += (targetTilt - smoothTiltRef.current) * (1 - Math.exp(-12 * dt));
 
     let squash = 0;
     if (bounceRef.current.active) {
       bounceRef.current.t += dt;
       const u = bounceRef.current.t / 0.36;
       if (u >= 1) bounceRef.current.active = false;
-      else squash = Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 6.5) * 0.16;
+      else squash = Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 6.5) * bounceRef.current.amp;
     }
 
-    return { held, dropping: isDroppingRef.current, x: posXRef.current, y: posYRef.current, tiltZ, squash };
+    return { held, dropping: isDroppingRef.current, x: posXRef.current, y: posYRef.current, tiltZ: smoothTiltRef.current, squash };
   };
 
   return { handlePointerDown, stepPhysics };
 }
-

@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import type { Object3D } from 'three';
+import { Canvas, useThree } from '@react-three/fiber';
+import { ACESFilmicToneMapping, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
-import type { ActiveRoom, EquippedRoom, EquippedWardrobe, TouchPart } from '../../types/game';
+import { THEME_CONFIG } from '../../config/themeConfig';
+import type { ActiveRoom, EquippedRoom, EquippedWardrobe, PetNeeds, TouchPart } from '../../types/game';
 import { exportObjectToGlb } from '../../utils/exportGlb';
 import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
 import { FreyaModel } from './FreyaModel';
+import { MoodEffects3D } from './MoodEffects3D';
 import { Room3D } from './Room3D';
 import { RoomProps3D } from './RoomProps3D';
 
 interface PetCanvasProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
+  needs: PetNeeds;
   equippedWardrobe: EquippedWardrobe;
   equippedRoom: EquippedRoom;
   happyPulseId: number;
@@ -22,8 +25,22 @@ interface PetCanvasProps {
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
+/** Syncs filmic exposure and soft matching room fog without shadow-map overhead. */
+function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNight: boolean }) {
+  const { gl } = useThree();
+  const l = PET_LAYOUT_CONFIG.lighting;
+  const fogColor = THEME_CONFIG.rooms3D[isNight ? 'bedroom' : activeRoom].fogColor;
+
+  useEffect(() => {
+    gl.toneMapping = ACESFilmicToneMapping;
+    gl.toneMappingExposure = isNight ? l.toneMappingExposureNight : l.toneMappingExposureDay;
+  }, [gl, isNight, l.toneMappingExposureDay, l.toneMappingExposureNight]);
+
+  return <fog attach="fog" args={[fogColor, l.fogNear, l.fogFar]} />;
+}
+
 export function PetCanvas({
-  activeRoom, isSleeping, equippedWardrobe, equippedRoom, happyPulseId,
+  activeRoom, isSleeping, needs, equippedWardrobe, equippedRoom, happyPulseId,
   soundMuted, onCustomModelStatus, onExportReady, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
@@ -43,12 +60,6 @@ export function PetCanvas({
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
-
-  // Recenter smoothly when switching rooms so each room's hero props frame cleanly.
-  useEffect(() => {
-    targetYawRef.current = 0;
-    targetPitchRef.current = BASE_PITCH_RAD;
-  }, [activeRoom]);
 
   const exportGlb = useCallback(async () => {
     if (!rootRefOut.current) throw new Error('3D model is not ready yet.');
@@ -75,13 +86,11 @@ export function PetCanvas({
     targetPitchRef.current = Math.max(BASE_PITCH_RAD - orbit.maxPitchRad, Math.min(BASE_PITCH_RAD + orbit.maxPitchRad, nextPitch));
   };
 
-  const handlePointerUp = () => {
-    isOrbitingRef.current = false;
-    orbitStartRef.current = null;
-  };
+  const handlePointerUp = () => { isOrbitingRef.current = false; orbitStartRef.current = null; };
 
-  const l = PET_LAYOUT_CONFIG.lighting;
   const isNight = isSleeping || activeRoom === 'bedroom';
+  const rig = isNight ? PET_LAYOUT_CONFIG.lighting.night : PET_LAYOUT_CONFIG.lighting.day;
+  const day = PET_LAYOUT_CONFIG.lighting.day;
 
   return (
     <CanvasErrorBoundary>
@@ -102,30 +111,39 @@ export function PetCanvas({
             dpr={[1, 2]}
             frameloop={isHidden ? 'never' : 'always'}
             camera={{ position: PET_LAYOUT_CONFIG.camera.position, fov: PET_LAYOUT_CONFIG.camera.fov, near: 0.1, far: 40 }}
-            gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+            gl={{
+              alpha: true, antialias: true, powerPreference: 'high-performance',
+              toneMapping: ACESFilmicToneMapping, toneMappingExposure: PET_LAYOUT_CONFIG.lighting.toneMappingExposureDay
+            }}
             onCreated={({ gl }) => {
               gl.domElement.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); setContextLost(true); });
               gl.domElement.addEventListener('webglcontextrestored', () => setContextLost(false));
             }}
           >
-            <CameraOrbitRig targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
+            <SceneAtmosphere activeRoom={activeRoom} isNight={isNight} />
+            <CameraOrbitRig activeRoom={activeRoom} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} isHiddenRef={isHiddenRef} />
 
-            {/* Soft stylized lighting tuned for warm daylight vs cozy night bedroom */}
-            <ambientLight intensity={isNight ? 0.42 : l.ambientIntensity} color={isNight ? '#C8D2FF' : '#FFFFFF'} />
-            <hemisphereLight args={[isNight ? '#525E96' : l.hemisphereSky, isNight ? '#33242B' : l.hemisphereGround, isNight ? 0.48 : l.hemisphereIntensity]} />
-            <directionalLight position={l.keyPosition} intensity={isNight ? 0.58 : l.keyIntensity} color={isNight ? '#B9CBFF' : l.keyColor} />
-            <directionalLight position={l.fillPosition} intensity={isNight ? 0.25 : l.fillIntensity} color={l.fillColor} />
-            <directionalLight position={l.rimPosition} intensity={isNight ? 0.36 : l.rimIntensity} color={isNight ? '#9FAEFF' : l.rimColor} />
+            {/* Cozy cinematic lighting: golden-hour window key + cool-lavender fill + warm fur rim */}
+            <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
+            <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity]} />
+            <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
+            <directionalLight position={rig.fillPosition} intensity={rig.fillIntensity} color={rig.fillColor} />
+            <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
+            {!isNight && (
+              <pointLight position={day.windowGlowPosition} color={day.windowGlowColor} intensity={day.windowGlowIntensity} distance={day.windowGlowDistance} decay={2} />
+            )}
 
             <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedRoom={equippedRoom} />
             <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} equippedRoom={equippedRoom} />
             <DynamicGroundShadow petPoseRef={petPoseRef} />
+            <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} />
 
             <FreyaModel
               isDraggingPetRef={isDraggingPetRef}
               petPoseRef={petPoseRef}
               isHiddenRef={isHiddenRef}
               rootRefOut={rootRefOut}
+              needs={needs}
               isSleeping={isSleeping}
               soundMuted={soundMuted}
               equippedWardrobe={equippedWardrobe}

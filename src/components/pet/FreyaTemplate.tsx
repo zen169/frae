@@ -1,5 +1,5 @@
-import { forwardRef, useEffect, useMemo } from 'react';
-import type { Group } from 'three';
+import { forwardRef, useEffect, useMemo, type RefObject } from 'react';
+import type { Group, Mesh } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FreyaNodeName } from '../../types/game';
@@ -11,7 +11,7 @@ import { createFreyaHeadTexture } from '../../utils/freyaHeadTexture';
  * Preserves all Blender node names: FreyaRoot, Body, Collar, Tail, Head, HeadMesh, Snout,
  * Nose, Tongue, Eye_L/R, Ear_L/R, Paw_FL/FR/BL/BR, Anchor_Hat, Anchor_Glasses.
  */
-export const FreyaTemplate = forwardRef<Group>(function FreyaTemplate(_props, ref) {
+export const FreyaTemplate = forwardRef<Group, { smileRef?: RefObject<Mesh> }>(function FreyaTemplate({ smileRef }, ref) {
   const p = PET_LAYOUT_CONFIG.parts;
   const f = THEME_CONFIG.freya;
   const headTexture = useMemo(() => createFreyaHeadTexture(f.furMain, f.chestCream), [f.furMain, f.chestCream]);
@@ -56,7 +56,7 @@ export const FreyaTemplate = forwardRef<Group>(function FreyaTemplate(_props, re
           <sphereGeometry args={[1, 24, 20]} />
           <meshStandardMaterial color={f.chestCream} roughness={0.84} metalness={0} />
         </mesh>
-        <mesh position={[0, 0.14, 0.468]} rotation={[0.18, 0, Math.PI]}>
+        <mesh ref={smileRef} position={[0, 0.14, 0.468]} rotation={[0.18, 0, Math.PI]}>
           <torusGeometry args={[0.052, 0.009, 8, 18, Math.PI]} />
           <meshBasicMaterial color={f.noseDark} />
         </mesh>
