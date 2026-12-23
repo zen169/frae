@@ -1,13 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { ActiveRoom, EquippedRoom } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createFloorTexture } from '../../utils/roomTextures';
 import { RoomWindowAndArt } from './RoomWindowAndArt';
 
 interface Room3DProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
-  equippedRoom: EquippedRoom;
+  equippedDecorByRoom: EquippedDecorByRoom;
 }
 
 const BACK_W = 5.8;
@@ -50,10 +50,12 @@ function WallPanel({
  * Lightweight cozy 3D room shell: wooden/tile floor, wide angled 3-wall wrap (±45° safe),
  * wainscoting trim, corner moldings, arched window, framed art, fairy lights, & rug.
  */
-export function Room3D({ activeRoom, isSleeping, equippedRoom }: Room3DProps) {
+export function Room3D({ activeRoom, isSleeping, equippedDecorByRoom }: Room3DProps) {
   const pal = THEME_CONFIG.rooms3D[activeRoom];
-  const isNight = isSleeping || activeRoom === 'bedroom' || equippedRoom.windowTheme === 'window_starry';
-  const isSunset = !isNight && equippedRoom.windowTheme === 'window_sunset';
+  const roomDecor = equippedDecorByRoom[activeRoom] ?? {};
+  const houseWindow = equippedDecorByRoom.house?.windowTheme ?? null;
+  const isNight = isSleeping || activeRoom === 'bedroom' || houseWindow === 'window_starry';
+  const isSunset = !isNight && houseWindow === 'window_sunset';
 
   const skyColor = isNight ? '#192042' : isSunset ? '#FF9D72' : pal.skyTop;
   const horizonColor = isNight ? '#344173' : isSunset ? '#FFD7A3' : pal.skyBottom;
@@ -64,9 +66,17 @@ export function Room3D({ activeRoom, isSleeping, equippedRoom }: Room3DProps) {
   );
   useEffect(() => () => floorTex.dispose(), [floorTex]);
 
-  const rugOuter = equippedRoom.rug === 'rug_heart' ? '#F4A9B8' : equippedRoom.rug === 'rug_mint' ? '#76AF83' : pal.rugOuter;
-  const rugMid = equippedRoom.rug === 'rug_heart' ? '#FFF2F5' : equippedRoom.rug === 'rug_mint' ? '#EAF7EE' : pal.rugMid;
-  const rugInner = equippedRoom.rug === 'rug_heart' ? '#E8738E' : equippedRoom.rug === 'rug_mint' ? '#4F8B62' : pal.rugInner;
+  const rugId = roomDecor.rug ?? null;
+  const [rugOuter, rugMid, rugInner] =
+    rugId === 'rug_heart' ? ['#F4A9B8', '#FFF2F5', '#E8738E']
+    : rugId === 'rug_mint' ? ['#76AF83', '#EAF7EE', '#4F8B62']
+    : rugId === 'kitchen_rug_check' ? ['#DF7A68', '#FFF2E6', '#BE5A47']
+    : rugId === 'toilet_mat_cloud' ? ['#88CCD9', '#F5FCFD', '#55A9BA']
+    : rugId === 'bedroom_rug_cloud' ? ['#A68CE0', '#F3EEFF', '#7C60B8']
+    : [pal.rugOuter, pal.rugMid, pal.rugInner];
+
+  const isSpaLights = roomDecor.lights === 'toilet_lights_spa';
+  const isStarLights = roomDecor.lights === 'bedroom_lights_stars';
 
   return (
     <group name="Room3D">
@@ -103,7 +113,9 @@ export function Room3D({ activeRoom, isSleeping, equippedRoom }: Room3DProps) {
         horizonColor={horizonColor}
         trimColor={pal.trim}
         curtainColor={pal.curtain}
-        showFairyLights={equippedRoom.lights === 'lights_fairy'}
+        showFairyLights={Boolean(roomDecor.lights)}
+        lightsColor={isSpaLights ? '#D8FAFF' : isStarLights ? '#FFF5C2' : '#FFF4B8'}
+        lightsGlowColor={isSpaLights ? '#7EDCF5' : isStarLights ? '#FFE180' : '#FFD86B'}
       />
 
       {/* Cozy layered floor rug reflecting equipped Shop Rug */}

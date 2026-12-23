@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
+import { FEEDING_CONFIG } from '../config/feedingConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { FOOD_ITEMS } from '../config/shopConfig';
 import { THEME_CONFIG } from '../config/themeConfig';
 import type { RewardResult, useGameState } from './useGameState';
 import type { useRoomEffects } from './useRoomEffects';
-import type { ActionBarItem, AffectionType, FoodItem, ShopItem, StickyNoteColor, TouchPart } from '../types/game';
+import type { ActionBarItem, AffectionType, ShopItem, StickyNoteColor, TouchPart } from '../types/game';
 import { playSound } from '../utils/sound';
 
 interface UseRoomActionsParams {
@@ -11,10 +13,10 @@ interface UseRoomActionsParams {
   fx: ReturnType<typeof useRoomEffects>;
   soundMuted: boolean;
   setBathMode: React.Dispatch<React.SetStateAction<boolean>>;
-  setShowFood: React.Dispatch<React.SetStateAction<boolean>>;
   setShowShop: React.Dispatch<React.SetStateAction<boolean>>;
   setShowPlay: React.Dispatch<React.SetStateAction<boolean>>;
   setHappyPulseId: React.Dispatch<React.SetStateAction<number>>;
+  setEatingTrigger: React.Dispatch<React.SetStateAction<number>>;
   closeOverlays: () => void;
 }
 
@@ -24,10 +26,10 @@ export function useRoomActions({
   fx,
   soundMuted,
   setBathMode,
-  setShowFood,
   setShowShop,
   setShowPlay,
   setHappyPulseId,
+  setEatingTrigger,
   closeOverlays
 }: UseRoomActionsParams) {
   const announceLevelUp = useCallback((level: number, bonusCoins: number) => {
@@ -56,13 +58,28 @@ export function useRoomActions({
     showRewardToast(res, `${GAME_CONFIG.touchToasts[part]} +₱${res.coinsEarned}`, cfg.sound);
   }, [fx.spawnEmojis, gs.rewardTouch, showRewardToast]);
 
-  const handleFeed = useCallback((food: FoodItem) => {
-    const res = gs.feedPet(food);
+  const handleBuyFood = useCallback((foodId: string) => {
+    const food = FOOD_ITEMS.find((f) => f.id === foodId);
+    if (!food) return;
+    const res = gs.buyFood(foodId);
+    playSound('tap', soundMuted);
+    if (!res) {
+      fx.showToast('Not enough ₱ yet!');
+      return;
+    }
+    fx.spawnEmojis([food.emoji, '\u2728'], THEME_CONFIG.hud.accentHoney, 3);
+    fx.showToast(`Bought ${food.name}! (x${res.quantity})`);
+  }, [fx.showToast, fx.spawnEmojis, gs.buyFood, soundMuted]);
+
+  const handleFeedFromInventory = useCallback((foodId: string, clientX?: number, clientY?: number) => {
+    const food = FOOD_ITEMS.find((f) => f.id === foodId);
+    if (!food) return;
+    const res = gs.feedFromInventory(foodId);
     if (!res) return;
-    setHappyPulseId((n) => n + 1);
-    fx.spawnEmojis([food.emoji, '\u2764\uFE0F', '\u2728'], THEME_CONFIG.hud.accentCoral, 5);
+    setEatingTrigger((n) => n + 1);
+    fx.spawnEmojis([food.emoji, ...FEEDING_CONFIG.crumbEmojis], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
     showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, 'chomp');
-  }, [fx.spawnEmojis, gs.feedPet, setHappyPulseId, showRewardToast]);
+  }, [fx.spawnEmojis, gs.feedFromInventory, setEatingTrigger, showRewardToast]);
 
   const handlePopBubble = useCallback((id: number, clientX: number, clientY: number) => {
     const res = gs.popBathBubble();
@@ -97,15 +114,13 @@ export function useRoomActions({
 
   const handleSelectAction = useCallback((item: ActionBarItem) => {
     playSound('tap', soundMuted);
-    if (item.id === 'feed') {
-      setShowShop(false); setBathMode(false); setShowFood((v) => !v);
-    } else if (item.id === 'pet') {
+    if (item.id === 'pet') {
       closeOverlays(); setHappyPulseId((n) => n + 1);
       const res = gs.rewardTouch('head');
       fx.spawnEmojis(['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], THEME_CONFIG.hud.accentCoral, 5);
       showRewardToast(res, `Head pat! +₱${res.coinsEarned}`, 'yip');
     } else if (item.id === 'bath') {
-      setShowFood(false); setShowShop(false);
+      setShowShop(false);
       setBathMode((prev) => {
         const next = !prev;
         if (next) { fx.spawnBathBubbles(); fx.showToast('Tap the bubbles to wash Freya!'); }
@@ -116,11 +131,11 @@ export function useRoomActions({
       closeOverlays();
       fx.showToast(gs.toggleSleep() ? 'Sweet dreams, Freya!' : 'Good morning, Freya!');
     } else if (item.id === 'shop') {
-      setShowFood(false); setBathMode(false); setShowShop(true);
+      setBathMode(false); setShowShop(true);
     } else if (item.id === 'play') {
       closeOverlays(); setShowPlay(true);
     }
-  }, [closeOverlays, fx, gs, setBathMode, setHappyPulseId, setShowFood, setShowPlay, setShowShop, showRewardToast, soundMuted]);
+  }, [closeOverlays, fx, gs, setBathMode, setHappyPulseId, setShowPlay, setShowShop, showRewardToast, soundMuted]);
 
   const handleMiniGameComplete = useCallback((score: number, coins: number, xp: number) => {
     const res = gs.finishMiniGame(score, coins, xp);
@@ -144,7 +159,7 @@ export function useRoomActions({
   }, [fx.showToast, gs.startFreshStreak, soundMuted]);
 
   return {
-    handleTouchPart, handleFeed, handlePopBubble, handleBuyOrEquip,
+    handleTouchPart, handleBuyFood, handleFeedFromInventory, handlePopBubble, handleBuyOrEquip,
     handleSendAffection, handleSaveNote, handleSelectAction,
     handleMiniGameComplete, handleReviveStreak, handleStartFreshStreak
   };

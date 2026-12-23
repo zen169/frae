@@ -10,6 +10,8 @@ interface RoomWindowAndArtProps {
   trimColor: string;
   curtainColor: string;
   showFairyLights: boolean;
+  lightsColor?: string;
+  lightsGlowColor?: string;
 }
 
 const BULB_XS = [-2.2, -1.65, -1.1, -0.55, 0, 0.55, 1.1, 1.65, 2.2];
@@ -20,7 +22,8 @@ const bulbSagY = (x: number) => -Math.cos((x / 2.2) * (Math.PI / 2)) * 0.24;
  * framed heart wall art w/ mini succulent shelf, & optional fairy string lights.
  */
 export function RoomWindowAndArt({
-  backZ, isNight, isSunset, skyColor, horizonColor, trimColor, curtainColor, showFairyLights
+  backZ, isNight, isSunset, skyColor, horizonColor, trimColor, curtainColor,
+  showFairyLights, lightsColor = '#FFF4B8', lightsGlowColor = '#FFD86B'
 }: RoomWindowAndArtProps) {
   const frameCol = isNight ? '#EDE4D8' : '#FFFDF9';
 
@@ -126,8 +129,8 @@ export function RoomWindowAndArt({
           )}
           {BULB_XS.map((lx, i) => (
             <group key={i} position={[lx, bulbSagY(lx), 0]}>
-              <mesh><sphereGeometry args={[0.042, 10, 8]} /><meshBasicMaterial color="#FFF4B8" toneMapped={false} /></mesh>
-              <mesh><sphereGeometry args={[0.088, 10, 8]} /><meshBasicMaterial color="#FFD86B" transparent opacity={0.28} depthWrite={false} toneMapped={false} /></mesh>
+              <mesh><sphereGeometry args={[0.042, 10, 8]} /><meshBasicMaterial color={lightsColor} toneMapped={false} /></mesh>
+              <mesh><sphereGeometry args={[0.088, 10, 8]} /><meshBasicMaterial color={lightsGlowColor} transparent opacity={0.28} depthWrite={false} toneMapped={false} /></mesh>
             </group>
           ))}
         </group>

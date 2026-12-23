@@ -75,8 +75,10 @@ export function playSound(kind: SoundKind, muted: boolean): void {
       playTone(ctx, 'sine', 520, 610, now, 0.055, 0.07);
       break;
     case 'chomp':
-      playTone(ctx, 'triangle', 260, 140, now, 0.07, 0.14);
-      playTone(ctx, 'triangle', 320, 180, now + 0.09, 0.07, 0.12);
+      playTone(ctx, 'triangle', 270, 145, now, 0.075, 0.14);
+      playTone(ctx, 'triangle', 310, 165, now + 0.13, 0.075, 0.13);
+      playTone(ctx, 'triangle', 350, 185, now + 0.26, 0.08, 0.12);
+      playTone(ctx, 'sine', 520, 880, now + 0.42, 0.14, 0.09);
       break;
     case 'bubble':
       playTone(ctx, 'sine', 380, 920, now, 0.09, 0.12);

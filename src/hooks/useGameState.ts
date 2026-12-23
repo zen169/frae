@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COUPLE_CONFIG } from '../config/coupleConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { FOOD_ITEMS, SHOP_ITEMS } from '../config/shopConfig';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { pushRoomState, subscribeToRoom } from '../lib/syncRoom';
 import type {
-  AffectionType, CouplePlayer, FoodItem, GameState,
+  ActiveRoom, AffectionType, CouplePlayer, GameState,
   ShopItem, StickyNoteColor, SyncStatus, TouchPart
 } from '../types/game';
 import {
-  applyAffectionAction, applyBathAction, applyFeedAction, applyMiniGameAction,
-  applyReviveAction, applyShopAction, applySleepAction, applyStartFreshAction,
+  applyAffectionAction, applyBathAction, applyBuyAndEquipRoomDecorAction,
+  applyBuyFoodAction, applyClothingShopAction, applyFeedFromInventoryAction,
+  applyMiniGameAction, applyReviveAction, applySleepAction, applyStartFreshAction,
   applyStickyNoteAction, applyTouchAction, type RewardResult
 } from '../utils/gameActions';
 import {
@@ -66,8 +68,19 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     return result;
   }, [actor, commit]);
 
-  const feedPet = useCallback((food: FoodItem): RewardResult | null => {
-    const res = applyFeedAction(stateRef.current, food, actor, Date.now());
+  const buyFood = useCallback((foodId: string): { quantity: number } | null => {
+    const food = FOOD_ITEMS.find((f) => f.id === foodId);
+    if (!food) return null;
+    const res = applyBuyFoodAction(stateRef.current, food, actor, Date.now());
+    if (!res) return null;
+    commit(res.next);
+    return { quantity: res.quantity };
+  }, [actor, commit]);
+
+  const feedFromInventory = useCallback((foodId: string): RewardResult | null => {
+    const food = FOOD_ITEMS.find((f) => f.id === foodId);
+    if (!food) return null;
+    const res = applyFeedFromInventoryAction(stateRef.current, food, actor, Date.now());
     if (!res) return null;
     commit(res.next);
     return res.result;
@@ -85,11 +98,22 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     return isSleeping;
   }, [actor, commit]);
 
-  const buyOrEquipItem = useCallback((item: ShopItem) => {
-    const { next, status } = applyShopAction(stateRef.current, item, Date.now());
+  const buyAndEquipRoomDecor = useCallback((room: ActiveRoom, slot: string, itemId: string) => {
+    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!item) return 'insufficient' as const;
+    const { next, status } = applyBuyAndEquipRoomDecorAction(stateRef.current, room, slot, item, actor, Date.now());
     if (next) commit(next);
     return status;
-  }, [commit]);
+  }, [actor, commit]);
+
+  const buyOrEquipItem = useCallback((item: ShopItem) => {
+    if (item.category === 'decor' && item.room) {
+      return buyAndEquipRoomDecor(item.room, item.slot, item.id);
+    }
+    const { next, status } = applyClothingShopAction(stateRef.current, item, actor, Date.now());
+    if (next) commit(next);
+    return status;
+  }, [actor, buyAndEquipRoomDecor, commit]);
 
   const finishMiniGame = useCallback((score: number, coins: number, xp: number) => {
     const { next, result } = applyMiniGameAction(stateRef.current, score, coins, xp, actor, Date.now());
@@ -127,7 +151,8 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   const xpNeeded = getXpForNextLevel(state.level);
   return {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
-    rewardTouch, feedPet, popBathBubble, toggleSleep, buyOrEquipItem, finishMiniGame,
+    rewardTouch, buyFood, feedFromInventory, popBathBubble, toggleSleep,
+    buyAndEquipRoomDecor, buyOrEquipItem, finishMiniGame,
     updateStickyNote, sendAffection, reviveStreak, startFreshStreak, toggleMute
   };
 }

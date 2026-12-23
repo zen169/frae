@@ -1,7 +1,53 @@
 import { COUPLE_CONFIG } from '../config/coupleConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
-import type { ActivityItem, ActivityKind, GameState, PetNeeds } from '../types/game';
+import { DEFAULT_FOOD_INVENTORY } from '../config/shopConfig';
+import type {
+  ActiveRoom, ActivityItem, ActivityKind, EquippedDecorByRoom, EquippedRoom,
+  GameState, PetNeeds, RoomDecorMap
+} from '../types/game';
 import { normalizeStreak } from './streakHelpers';
+
+const ROOM_KEYS: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
+const LEGACY_ROOM_SLOTS: readonly (keyof EquippedRoom)[] = ['rug', 'plant', 'lights', 'windowTheme'];
+
+function sanitizeFoodInventory(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_FOOD_INVENTORY };
+  const out: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof val === 'number' && Number.isFinite(val)) out[key] = Math.max(0, Math.floor(val));
+  }
+  return out;
+}
+
+function sanitizeRoomMap(raw: unknown): RoomDecorMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: RoomDecorMap = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string' || v === null) out[k] = v;
+  }
+  return out;
+}
+
+/** Migrate v4 `equippedRoom` safely into `equippedDecorByRoom.house` without losing equipped items. */
+function migrateDecorState(
+  rawByRoom: Partial<EquippedDecorByRoom> | undefined,
+  rawLegacyHouse: Partial<EquippedRoom> | undefined,
+  baseLegacy: EquippedRoom
+): { equippedDecorByRoom: EquippedDecorByRoom; equippedRoom: EquippedRoom } {
+  const legacy: EquippedRoom = { ...baseLegacy, ...(rawLegacyHouse ?? {}) };
+  const byRoom: EquippedDecorByRoom = { house: {}, kitchen: {}, toilet: {}, bedroom: {} };
+  for (const r of ROOM_KEYS) byRoom[r] = sanitizeRoomMap(rawByRoom?.[r]);
+  if (!rawByRoom || !rawByRoom.house) {
+    for (const slot of LEGACY_ROOM_SLOTS) {
+      if (legacy[slot]) byRoom.house[slot] = legacy[slot];
+    }
+  }
+  const syncedLegacy: EquippedRoom = { ...legacy };
+  for (const slot of LEGACY_ROOM_SLOTS) {
+    if (slot in byRoom.house) syncedLegacy[slot] = byRoom.house[slot] ?? null;
+  }
+  return { equippedDecorByRoom: byRoom, equippedRoom: syncedLegacy };
+}
 
 /** Calculate XP threshold needed to advance from the given level. */
 export function getXpForNextLevel(level: number): number {
@@ -86,13 +132,21 @@ export function mergeGameState(
 ): GameState {
   const base = structuredClone(GAME_CONFIG.startingState);
   const src = parsed ?? {};
+  const { equippedDecorByRoom, equippedRoom } = migrateDecorState(
+    src.equippedDecorByRoom,
+    src.equippedRoom,
+    base.equippedRoom
+  );
   return {
     ...base,
     ...src,
     version: GAME_CONFIG.stateVersion,
     needs: { ...base.needs, ...(src.needs ?? {}) },
+    ownedItems: Array.isArray(src.ownedItems) ? src.ownedItems : base.ownedItems,
+    foodInventory: sanitizeFoodInventory(src.foodInventory),
     equippedWardrobe: { ...base.equippedWardrobe, ...(src.equippedWardrobe ?? {}) },
-    equippedRoom: { ...base.equippedRoom, ...(src.equippedRoom ?? {}) },
+    equippedRoom,
+    equippedDecorByRoom,
     stickyNote: { ...base.stickyNote, ...(src.stickyNote ?? {}) },
     lastAffection: src.lastAffection ?? null,
     highScore: typeof src.highScore === 'number' ? src.highScore : 0,

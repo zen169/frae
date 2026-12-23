@@ -15,6 +15,7 @@ export type {
   MiniGameItemConfig,
   ParticleItem,
   ShopItem,
+  ShopTab,
   TouchRewardConfig
 } from './items';
 
@@ -61,6 +62,9 @@ export interface EquippedRoom {
   windowTheme: string | null;
 }
 
+export type RoomDecorMap = Record<string, string | null>;
+export type EquippedDecorByRoom = Record<ActiveRoom, RoomDecorMap>;
+
 export type StickyNoteColor = 'yellow' | 'pink' | 'mint' | 'lavender';
 
 export interface StickyNote {
@@ -101,8 +105,10 @@ export interface GameState {
   isSleeping: boolean;
   lastUpdatedAt: number;
   ownedItems: string[];
+  foodInventory: Record<string, number>;
   equippedWardrobe: EquippedWardrobe;
   equippedRoom: EquippedRoom;
+  equippedDecorByRoom: EquippedDecorByRoom;
   stickyNote: StickyNote;
   lastAffection: AffectionEvent | null;
   streak: StreakState;

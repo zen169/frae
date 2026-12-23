@@ -8,6 +8,7 @@ import type {
   TouchRewardConfig
 } from '../types/game';
 import { COUPLE_CONFIG } from './coupleConfig';
+import { DEFAULT_FOOD_INVENTORY } from './shopConfig';
 import { THEME_CONFIG } from './themeConfig';
 
 /**
@@ -17,7 +18,7 @@ export const GAME_CONFIG = {
   appName: 'Frae',
   petName: 'Freya',
   storageKey: 'frae_game_state_v2',
-  stateVersion: 4,
+  stateVersion: 5,
 
   /** Couple gameplay tuning (editable identity/PIN/timezone live in coupleConfig.ts). */
   couple: {
@@ -60,7 +61,7 @@ export const GAME_CONFIG = {
   >,
 
   startingState: {
-    version: 4,
+    version: 5,
     coins: 160,
     xp: 20,
     level: 1,
@@ -69,8 +70,10 @@ export const GAME_CONFIG = {
     isSleeping: false,
     lastUpdatedAt: Date.now(),
     ownedItems: [],
+    foodInventory: { ...DEFAULT_FOOD_INVENTORY },
     equippedWardrobe: { hat: null, glasses: null, collar: null },
     equippedRoom: { rug: null, plant: null, lights: null, windowTheme: null },
+    equippedDecorByRoom: { house: {}, kitchen: {}, toilet: {}, bedroom: {} },
     stickyNote: {
       text: 'Don\u2019t forget Freya\u2019s extra cuddles today!',
       author: COUPLE_CONFIG.players[0].name,

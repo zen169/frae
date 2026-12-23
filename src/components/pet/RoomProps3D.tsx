@@ -1,11 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import type { ActiveRoom, EquippedRoom } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createBacksplashTexture } from '../../utils/roomTextures';
+import { RoomDecorExtras3D } from './RoomDecorExtras3D';
 
 interface RoomProps3DProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
-  equippedRoom: EquippedRoom;
+  equippedDecorByRoom: EquippedDecorByRoom;
 }
 
 function PottedPlant({ position }: { position: [number, number, number] }) {
@@ -23,9 +24,9 @@ function PottedPlant({ position }: { position: [number, number, number] }) {
   );
 }
 
-function CozyPetBed({ position, upgraded }: { position: [number, number, number]; upgraded: boolean }) {
-  const rimCol = upgraded ? '#E79A84' : '#9B89C7';
-  const cushionCol = upgraded ? '#FFF5EB' : '#EFE9FC';
+function CozyPetBed({ position, upgraded, velvet }: { position: [number, number, number]; upgraded: boolean; velvet?: boolean }) {
+  const rimCol = velvet ? '#C97B9A' : upgraded ? '#E79A84' : '#9B89C7';
+  const cushionCol = velvet ? '#FCE8F0' : upgraded ? '#FFF5EB' : '#EFE9FC';
   return (
     <group position={position} scale={upgraded ? [1.08, 1.05, 0.94] : [1, 1, 0.88]}>
       <mesh position={[0, 0.11, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -45,8 +46,10 @@ function CozyPetBed({ position, upgraded }: { position: [number, number, number]
  * Room-specific stylized 3D prop clusters (`house`, `kitchen`, `toilet`, `bedroom`)
  * plus owned Shop Room Decor (`plant_bed`, room props).
  */
-export function RoomProps3D({ activeRoom, isSleeping, equippedRoom }: RoomProps3DProps) {
-  const hasBed = equippedRoom.plant === 'plant_bed';
+export function RoomProps3D({ activeRoom, isSleeping, equippedDecorByRoom }: RoomProps3DProps) {
+  const roomDecor = equippedDecorByRoom[activeRoom] ?? {};
+  const hasBed = equippedDecorByRoom.house?.plant === 'plant_bed';
+  const hasRoyalBed = equippedDecorByRoom.bedroom?.bed === 'bedroom_bed_royal';
   const backTex = useMemo(
     () =>
       activeRoom === 'kitchen'
@@ -137,7 +140,7 @@ export function RoomProps3D({ activeRoom, isSleeping, equippedRoom }: RoomProps3
 
       {activeRoom === 'bedroom' && (
         <>
-          <CozyPetBed position={[0.96, 0, -1.22]} upgraded={hasBed} />
+          <CozyPetBed position={[0.96, 0, -1.22]} upgraded={hasBed || hasRoyalBed} velvet={hasRoyalBed} />
           {/* Nightstand with warm glowing lamp */}
           <group position={[-0.98, 0, -1.3]}>
             <mesh position={[0, 0.34, 0]}><boxGeometry args={[0.5, 0.68, 0.42]} /><meshStandardMaterial color="#7C5A46" roughness={0.72} /></mesh>
@@ -148,6 +151,7 @@ export function RoomProps3D({ activeRoom, isSleeping, equippedRoom }: RoomProps3
           </group>
         </>
       )}
+      <RoomDecorExtras3D activeRoom={activeRoom} roomDecor={roomDecor} />
     </group>
   );
 }

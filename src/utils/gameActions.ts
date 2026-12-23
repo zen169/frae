@@ -1,20 +1,15 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { MINIGAME_CONFIG } from '../config/minigameConfig';
 import type {
-  AffectionEvent, AffectionType, FoodItem, GameState,
-  RoomSlot, ShopItem, StickyNoteColor, TouchPart, WardrobeSlot
+  ActiveRoom, AffectionEvent, AffectionType, EquippedRoom, FoodItem,
+  GameState, ShopItem, StickyNoteColor, TouchPart, WardrobeSlot
 } from '../types/game';
 import { appendActivity, applyElapsedDecay, applyXpAndLevel, clampNeed } from './gameStateHelpers';
 import { dismissBrokenStreak, recordStreakAction, reviveBrokenStreak } from './streakHelpers';
 
 export interface RewardResult {
-  coinsEarned: number;
-  xpEarned: number;
-  leveledUp: boolean;
-  newLevel: number;
-  bonusCoins: number;
-  streakCompleted?: boolean;
-  streakCount?: number;
+  coinsEarned: number; xpEarned: number; leveledUp: boolean; newLevel: number;
+  bonusCoins: number; streakCompleted?: boolean; streakCount?: number;
 }
 
 const TOUCH_LABELS: Record<TouchPart, { emoji: string; verb: string }> = {
@@ -23,6 +18,7 @@ const TOUCH_LABELS: Record<TouchPart, { emoji: string; verb: string }> = {
   body: { emoji: '\u2728', verb: 'tickled Freya\u2019s tummy' },
   paw: { emoji: '\uD83D\uDC3E', verb: 'gave Freya a high paw' }
 };
+const LEGACY_HOUSE_SLOTS = new Set<string>(['rug', 'plant', 'lights', 'windowTheme']);
 
 export function applyTouchAction(prev: GameState, part: TouchPart, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
@@ -39,15 +35,28 @@ export function applyTouchAction(prev: GameState, part: TouchPart, actor: string
   return { next, result: { coinsEarned: reward.coins, xpEarned: reward.xp, ...prog, streakCompleted: completedToday, streakCount: streak.count } };
 }
 
-export function applyFeedAction(prev: GameState, food: FoodItem, actor: string, now: number) {
+export function applyBuyFoodAction(prev: GameState, food: FoodItem, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   if (base.coins < food.price) return null;
-  const prog = applyXpAndLevel(base, food.xpReward, food.coinBonus - food.price);
+  const qty = (base.foodInventory[food.id] ?? 0) + 1;
+  const log = appendActivity(base.activityLog, 'shop', actor, food.emoji, `bought ${food.name} (x${qty})`, now);
+  return {
+    next: { ...base, coins: base.coins - food.price, foodInventory: { ...base.foodInventory, [food.id]: qty }, activityLog: log, lastUpdatedAt: now },
+    quantity: qty
+  };
+}
+
+export function applyFeedFromInventoryAction(prev: GameState, food: FoodItem, actor: string, now: number) {
+  const base = applyElapsedDecay(prev, now);
+  const count = base.foodInventory[food.id] ?? 0;
+  if (count <= 0) return null;
+  const prog = applyXpAndLevel(base, food.xpReward, food.coinBonus);
   const { streak, completedToday } = recordStreakAction(base.streak, 'feed', now);
   let log = appendActivity(base.activityLog, 'feed', actor, food.emoji, `fed Freya ${food.name}`, now);
   if (completedToday) log = appendActivity(log, 'streak_complete', actor, '\uD83D\uDD25', `Daily streak hit ${streak.count} days!`, now);
   const next: GameState = {
     ...base, coins: prog.coins, xp: prog.xp, level: prog.level, streak, activityLog: log, isSleeping: false, lastUpdatedAt: now,
+    foodInventory: { ...base.foodInventory, [food.id]: count - 1 },
     needs: { ...base.needs, hunger: clampNeed(base.needs.hunger + food.hungerRestore), happiness: clampNeed(base.needs.happiness + food.happinessRestore) }
   };
   return { next, result: { coinsEarned: food.coinBonus, xpEarned: food.xpReward, ...prog, streakCompleted: completedToday, streakCount: streak.count } };
@@ -74,28 +83,45 @@ export function applySleepAction(prev: GameState, actor: string, now: number) {
   return { next: { ...base, isSleeping, activityLog: log, lastUpdatedAt: now }, isSleeping };
 }
 
-export function applyShopAction(prev: GameState, item: ShopItem, now: number): { next: GameState | null; status: 'bought' | 'equipped' | 'unequipped' | 'insufficient' } {
+export function applyBuyAndEquipRoomDecorAction(
+  prev: GameState, room: ActiveRoom, slot: string, item: ShopItem, actor: string, now: number
+): { next: GameState | null; status: 'bought' | 'equipped' | 'unequipped' | 'insufficient' } {
   const base = applyElapsedDecay(prev, now);
-  const isWardrobe = item.category === 'wardrobe';
-  if (!base.ownedItems.includes(item.id)) {
-    if (base.coins < item.price) return { next: null, status: 'insufficient' };
-    return {
-      status: 'bought',
-      next: {
-        ...base, coins: base.coins - item.price, ownedItems: [...base.ownedItems, item.id], lastUpdatedAt: now,
-        equippedWardrobe: isWardrobe ? { ...base.equippedWardrobe, [item.slot as WardrobeSlot]: item.id } : base.equippedWardrobe,
-        equippedRoom: !isWardrobe ? { ...base.equippedRoom, [item.slot as RoomSlot]: item.id } : base.equippedRoom
-      }
-    };
-  }
-  const target = isWardrobe ? base.equippedWardrobe : base.equippedRoom;
-  const eq = target[item.slot as keyof typeof target] === item.id;
+  const owned = base.ownedItems.includes(item.id);
+  if (!owned && base.coins < item.price) return { next: null, status: 'insufficient' };
+  const roomMap = base.equippedDecorByRoom[room] ?? {};
+  const nextVal = owned && roomMap[slot] === item.id ? null : item.id;
+  const equippedDecorByRoom = { ...base.equippedDecorByRoom, [room]: { ...roomMap, [slot]: nextVal } };
+  const equippedRoom: EquippedRoom = room === 'house' && LEGACY_HOUSE_SLOTS.has(slot)
+    ? { ...base.equippedRoom, [slot]: nextVal } : base.equippedRoom;
+  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.emoji, `bought ${item.name} for ${room}`, now) : base.activityLog;
   return {
-    status: eq ? 'unequipped' : 'equipped',
+    status: !owned ? 'bought' : nextVal ? 'equipped' : 'unequipped',
     next: {
-      ...base, lastUpdatedAt: now,
-      equippedWardrobe: isWardrobe ? { ...base.equippedWardrobe, [item.slot as WardrobeSlot]: eq ? null : item.id } : base.equippedWardrobe,
-      equippedRoom: !isWardrobe ? { ...base.equippedRoom, [item.slot as RoomSlot]: eq ? null : item.id } : base.equippedRoom
+      ...base, lastUpdatedAt: now, activityLog: log,
+      coins: owned ? base.coins : base.coins - item.price,
+      ownedItems: owned ? base.ownedItems : [...base.ownedItems, item.id],
+      equippedDecorByRoom, equippedRoom
+    }
+  };
+}
+
+export function applyClothingShopAction(
+  prev: GameState, item: ShopItem, actor: string, now: number
+): { next: GameState | null; status: 'bought' | 'equipped' | 'unequipped' | 'insufficient' } {
+  const base = applyElapsedDecay(prev, now);
+  const owned = base.ownedItems.includes(item.id);
+  if (!owned && base.coins < item.price) return { next: null, status: 'insufficient' };
+  const slot = item.slot as WardrobeSlot;
+  const nextVal = owned && base.equippedWardrobe[slot] === item.id ? null : item.id;
+  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.emoji, `bought ${item.name}`, now) : base.activityLog;
+  return {
+    status: !owned ? 'bought' : nextVal ? 'equipped' : 'unequipped',
+    next: {
+      ...base, lastUpdatedAt: now, activityLog: log,
+      coins: owned ? base.coins : base.coins - item.price,
+      ownedItems: owned ? base.ownedItems : [...base.ownedItems, item.id],
+      equippedWardrobe: { ...base.equippedWardrobe, [slot]: nextVal }
     }
   };
 }
@@ -106,18 +132,16 @@ export function applyMiniGameAction(prev: GameState, score: number, coinsEarned:
   const prog = applyXpAndLevel(base, xpEarned, coinsEarned);
   const log = isNewBest ? appendActivity(base.activityLog, 'minigame', actor, '\uD83C\uDFC6', `new high score: ${score} pts!`, now) : base.activityLog;
   const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level,
-    highScore: Math.max(base.highScore, score), activityLog: log, lastUpdatedAt: now,
-    needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + MINIGAME_CONFIG.happinessBoost) }
+    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, highScore: Math.max(base.highScore, score),
+    activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + MINIGAME_CONFIG.happinessBoost) }
   };
   return { next, result: { coinsEarned, xpEarned, isNewBest, ...prog } };
 }
 
 export function applyStickyNoteAction(prev: GameState, text: string, color: StickyNoteColor, actor: string, now: number): GameState {
   const base = applyElapsedDecay(prev, now);
-  const trimmed = text.trim().slice(0, GAME_CONFIG.couple.stickyNoteMaxLength);
   const log = appendActivity(base.activityLog, 'note', actor, '\uD83D\uDCDD', 'pinned a new love note', now);
-  return { ...base, activityLog: log, lastUpdatedAt: now, stickyNote: { text: trimmed, author: actor, color, updatedAt: now } };
+  return { ...base, activityLog: log, lastUpdatedAt: now, stickyNote: { text: text.trim().slice(0, GAME_CONFIG.couple.stickyNoteMaxLength), author: actor, color, updatedAt: now } };
 }
 
 export function applyAffectionAction(prev: GameState, type: AffectionType, actor: string, now: number) {
@@ -127,9 +151,8 @@ export function applyAffectionAction(prev: GameState, type: AffectionType, actor
   const prog = applyXpAndLevel(base, GAME_CONFIG.couple.affectionXpReward, 0);
   const log = appendActivity(base.activityLog, 'affection', actor, meta.emoji, `sent a ${type === 'kiss' ? 'Kiss' : 'Hug'}!`, now);
   const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, isSleeping: false,
-    lastAffection: event, activityLog: log, lastUpdatedAt: now,
-    needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + GAME_CONFIG.couple.affectionHappinessBoost) }
+    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, isSleeping: false, lastAffection: event,
+    activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + GAME_CONFIG.couple.affectionHappinessBoost) }
   };
   return { next, result: { coinsEarned: 0, xpEarned: GAME_CONFIG.couple.affectionXpReward, event, ...prog } };
 }
@@ -146,4 +169,3 @@ export function applyStartFreshAction(prev: GameState, now: number): GameState {
   const base = applyElapsedDecay(prev, now);
   return { ...base, streak: dismissBrokenStreak(base.streak, now), lastUpdatedAt: now };
 }
-

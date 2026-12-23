@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { ActiveRoom, EquippedRoom, EquippedWardrobe, PetNeeds, TouchPart } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, PetNeeds, TouchPart } from '../../types/game';
 import { exportObjectToGlb } from '../../utils/exportGlb';
 import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
@@ -17,7 +17,10 @@ interface PetCanvasProps {
   isSleeping: boolean;
   needs: PetNeeds;
   equippedWardrobe: EquippedWardrobe;
-  equippedRoom: EquippedRoom;
+  equippedDecorByRoom: EquippedDecorByRoom;
+  isFoodHoveringRef?: React.MutableRefObject<boolean>;
+  foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
+  eatingTrigger?: number;
   happyPulseId: number;
   soundMuted: boolean;
   onCustomModelStatus: (usingCustom: boolean) => void;
@@ -40,7 +43,8 @@ function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNi
 }
 
 export function PetCanvas({
-  activeRoom, isSleeping, needs, equippedWardrobe, equippedRoom, happyPulseId,
+  activeRoom, isSleeping, needs, equippedWardrobe, equippedDecorByRoom,
+  isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId,
   soundMuted, onCustomModelStatus, onExportReady, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
@@ -133,8 +137,8 @@ export function PetCanvas({
               <pointLight position={day.windowGlowPosition} color={day.windowGlowColor} intensity={day.windowGlowIntensity} distance={day.windowGlowDistance} decay={2} />
             )}
 
-            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedRoom={equippedRoom} />
-            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} equippedRoom={equippedRoom} />
+            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} />
+            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} />
             <DynamicGroundShadow petPoseRef={petPoseRef} />
             <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} />
 
@@ -143,6 +147,9 @@ export function PetCanvas({
               petPoseRef={petPoseRef}
               isHiddenRef={isHiddenRef}
               rootRefOut={rootRefOut}
+              isFoodHoveringRef={isFoodHoveringRef}
+              foodPointerRef={foodPointerRef}
+              eatingTrigger={eatingTrigger}
               needs={needs}
               isSleeping={isSleeping}
               soundMuted={soundMuted}

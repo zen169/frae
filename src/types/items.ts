@@ -1,4 +1,6 @@
-import type { NeedKey, RoomSlot, SoundKind, WardrobeSlot } from './game';
+import type { ActiveRoom, NeedKey, RoomSlot, SoundKind, WardrobeSlot } from './game';
+
+export type ShopTab = 'food' | 'decor' | 'clothing';
 
 export interface FoodItem {
   id: string;
@@ -9,6 +11,7 @@ export interface FoodItem {
   happinessRestore: number;
   xpReward: number;
   coinBonus: number;
+  accentColor?: string;
 }
 
 export interface ShopItem {
@@ -16,8 +19,9 @@ export interface ShopItem {
   name: string;
   emoji: string;
   price: number;
-  category: 'wardrobe' | 'room';
-  slot: WardrobeSlot | RoomSlot;
+  category: 'clothing' | 'decor';
+  room?: ActiveRoom;
+  slot: WardrobeSlot | RoomSlot | string;
   color: string;
   accentColor?: string;
 }

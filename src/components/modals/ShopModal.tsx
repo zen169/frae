@@ -1,49 +1,57 @@
 import { useState } from 'react';
-import { Check, X } from 'lucide-react';
-import { SHOP_ITEMS } from '../../config/shopConfig';
+import { X } from 'lucide-react';
+import { ROOM_DECOR_TABS } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { EquippedRoom, EquippedWardrobe, ShopItem } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, ShopItem, ShopTab } from '../../types/game';
 import { PesoCoin } from '../hud/PesoCoin';
+import { ShopGrid } from './ShopGrid';
 
 interface ShopModalProps {
   coins: number;
   ownedItems: string[];
+  foodInventory: Record<string, number>;
   equippedWardrobe: EquippedWardrobe;
-  equippedRoom: EquippedRoom;
+  equippedDecorByRoom: EquippedDecorByRoom;
+  initialTab?: ShopTab;
+  initialRoom?: ActiveRoom;
+  onBuyFood: (foodId: string) => void;
   onBuyOrEquip: (item: ShopItem) => void;
   onClose: () => void;
 }
 
+const MAIN_TABS: readonly { id: ShopTab; label: string; emoji: string }[] = [
+  { id: 'food', label: 'Food', emoji: '\uD83C\uDF56' },
+  { id: 'decor', label: 'Decorations', emoji: '\uD83D\uDECB\uFE0F' },
+  { id: 'clothing', label: 'Clothing', emoji: '\uD83D\uDC52' }
+];
+
 export function ShopModal({
   coins,
   ownedItems,
+  foodInventory,
   equippedWardrobe,
-  equippedRoom,
+  equippedDecorByRoom,
+  initialTab = 'food',
+  initialRoom = 'house',
+  onBuyFood,
   onBuyOrEquip,
   onClose
 }: ShopModalProps) {
-  const [tab, setTab] = useState<'wardrobe' | 'room'>('wardrobe');
+  const [tab, setTab] = useState<ShopTab>(initialTab);
+  const [decorRoom, setDecorRoom] = useState<ActiveRoom>(initialRoom);
   const hud = THEME_CONFIG.hud;
-  const items = SHOP_ITEMS.filter((i) => i.category === tab);
-
-  const isEquipped = (item: ShopItem) => {
-    if (item.category === 'wardrobe') {
-      return equippedWardrobe[item.slot as keyof EquippedWardrobe] === item.id;
-    }
-    return equippedRoom[item.slot as keyof EquippedRoom] === item.id;
-  };
 
   return (
     <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/25 p-3 backdrop-blur-[2px]">
       <div
         role="dialog"
         aria-label="Shop"
-        className="flex max-h-[68%] w-full flex-col rounded-3xl border p-3.5 shadow-2xl"
+        className="flex max-h-[72%] w-full flex-col rounded-3xl border p-3.5 shadow-2xl"
         style={{ backgroundColor: '#FFFBF6', borderColor: hud.border, color: hud.textPrimary }}
       >
         <div className="mb-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-extrabold">Freya&apos;s Boutique</h2>
+            <h2 className="text-sm font-extrabold">Freya&apos;s Shop</h2>
             <span
               className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
               style={{ backgroundColor: '#FFF1CE', color: '#8A5B10' }}
@@ -62,66 +70,62 @@ export function ShopModal({
           </button>
         </div>
 
-        <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl p-1" style={{ backgroundColor: hud.xpTrack }}>
-          {(['wardrobe', 'room'] as const).map((t) => (
+        {/* 3 Top Category Tabs */}
+        <div className="mb-2.5 grid grid-cols-3 gap-1 rounded-2xl p-1" style={{ backgroundColor: hud.xpTrack }}>
+          {MAIN_TABS.map((t) => (
             <button
-              key={t}
+              key={t.id}
               type="button"
-              onClick={() => setTab(t)}
-              className="rounded-xl py-1.5 text-xs font-extrabold transition"
+              onClick={() => setTab(t.id)}
+              className="flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-extrabold transition"
               style={{
-                backgroundColor: tab === t ? '#FFFFFF' : 'transparent',
-                color: tab === t ? hud.textPrimary : hud.textSecondary
+                backgroundColor: tab === t.id ? '#FFFFFF' : 'transparent',
+                color: tab === t.id ? hud.textPrimary : hud.textSecondary
               }}
             >
-              {t === 'wardrobe' ? 'Wardrobe (3D)' : 'Room (2D)'}
+              <span aria-hidden="true">{t.emoji}</span>
+              <span>{t.label}</span>
             </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 overflow-y-auto pb-1">
-          {items.map((item) => {
-            const owned = ownedItems.includes(item.id);
-            const eq = isEquipped(item);
-            const canAfford = coins >= item.price;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={!owned && !canAfford}
-                onClick={() => onBuyOrEquip(item)}
-                className="flex items-center gap-2 rounded-2xl border p-2.5 text-left transition active:scale-95 disabled:opacity-50"
-                style={{
-                  backgroundColor: eq ? '#FFF3E4' : '#FFFFFF',
-                  borderColor: eq ? hud.accentCoral : hud.border
-                }}
-              >
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl"
-                  style={{ backgroundColor: item.accentColor ?? '#FFF5EB' }}
+        {/* Per-Room Sub-Filter Pills for Decorations */}
+        {tab === 'decor' && (
+          <div className="mb-2.5 grid grid-cols-4 gap-1">
+            {ROOM_DECOR_TABS.map((r) => {
+              const active = decorRoom === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setDecorRoom(r.id)}
+                  className="flex items-center justify-center gap-0.5 rounded-full border py-1 text-[10px] font-extrabold transition active:scale-95"
+                  style={{
+                    backgroundColor: active ? '#FFE9D2' : '#FFFFFF',
+                    borderColor: active ? hud.accentHoney : hud.border,
+                    color: active ? hud.textPrimary : hud.textSecondary
+                  }}
                 >
-                  {item.emoji}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-extrabold">{item.name}</div>
-                  <div className="mt-0.5 text-[10px] font-bold" style={{ color: hud.textSecondary }}>
-                    {eq ? (
-                      <span className="inline-flex items-center gap-0.5 text-emerald-700">
-                        <Check className="h-3 w-3" /> Equipped
-                      </span>
-                    ) : owned ? (
-                      'Tap to equip'
-                    ) : (
-                      `₱${item.price.toLocaleString()}`
-                    )}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                  <span aria-hidden="true">{r.emoji}</span>
+                  <span>{r.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <ShopGrid
+          tab={tab}
+          decorRoom={decorRoom}
+          coins={coins}
+          ownedItems={ownedItems}
+          foodInventory={foodInventory}
+          equippedWardrobe={equippedWardrobe}
+          equippedDecorByRoom={equippedDecorByRoom}
+          onBuyFood={onBuyFood}
+          onBuyOrEquip={onBuyOrEquip}
+        />
       </div>
     </div>
   );
 }
-
