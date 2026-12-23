@@ -22,6 +22,7 @@ import { THEME_CONFIG } from './config/themeConfig';
 import { useGameState } from './hooks/useGameState';
 import { useRoomActions } from './hooks/useRoomActions';
 import { useRoomEffects } from './hooks/useRoomEffects';
+import { useToiletSequence } from './hooks/useToiletSequence';
 import type { ActiveRoom, CouplePlayer, ShopItem, UiMode, WardrobeSlot } from './types/game';
 import { clearDeviceProfile, loadDevicePlayer, saveDevicePlayer } from './utils/deviceProfile';
 import { playSound, unlockAudio } from './utils/sound';
@@ -56,6 +57,7 @@ export function App() {
   }, [fx.clearBubbles]);
 
   const actions = useRoomActions({ gs, fx, soundMuted: state.soundMuted, setBathMode, setShowPlay, setHappyPulseId, setEatingTrigger, closeOverlays });
+  const toilet = useToiletSequence({ activeRoom, soundMuted: state.soundMuted, onComplete: actions.handleCompleteToiletBooth });
   useEffect(() => { const u = () => unlockAudio(); window.addEventListener('pointerdown', u, { once: true, passive: true }); return () => window.removeEventListener('pointerdown', u); }, []);
   useEffect(() => {
     if (!state.isSleeping || !activePlayer) return;
@@ -85,14 +87,14 @@ export function App() {
     actions.handleBuyOrEquip(item);
   }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
   const handleOpenFoodStore = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setUiMode('foodStore'); }, [closeOverlays, state.soundMuted]);
+  const handleClickBathroomTub = useCallback(() => { playSound('bubble', state.soundMuted); fx.spawnEmojis(['\uD83E\uDEE7', '\u2728'], THEME_CONFIG.hud.accentSky, 4); }, [fx.spawnEmojis, state.soundMuted]);
   const handleSelectRoom = useCallback((room: ActiveRoom) => {
-    playSound('tap', state.soundMuted); closeOverlays(); setActiveRoom(room);
+    playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); setActiveRoom(room);
     if (room !== 'bedroom') {
       setIsOnBed(false);
       if (state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); }
     }
-    if (room === 'toilet') { setBathMode(true); fx.spawnBathBubbles(); }
-  }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted]);
+  }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
 
   const handleSetOnBed = useCallback((onBed: boolean) => {
     setIsOnBed(onBed);
@@ -140,10 +142,10 @@ export function App() {
       <main ref={frameRef} className="relative h-full w-full overflow-hidden sm:h-[min(860px,calc(100dvh-2rem))] sm:max-w-[430px] sm:rounded-[38px] sm:border-[6px]" style={{ borderColor: df.frameBorder, boxShadow: `0 24px 60px ${df.frameShadow}` }}>
         <RoomBackdrop isSleeping={state.isSleeping} activeRoom={visualRoom} equippedRoom={state.equippedRoom} />
         <PetCanvas
-          activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
+          activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} toiletPhase={toilet.toiletPhase} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
           equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={effectiveDecorByRoom} isFoodHoveringRef={isFoodHoveringRef}
           foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} soundMuted={state.soundMuted}
-          onSelectDecorSlot={handleSelectDecorSlot} onClickKitchenFridge={handleOpenFoodStore}
+          onSelectDecorSlot={handleSelectDecorSlot} onClickKitchenFridge={handleOpenFoodStore} onClickBathroomTub={handleClickBathroomTub} onClickBathroomBooth={toilet.startToiletSequence}
           onSetOnBed={handleSetOnBed} onClickBedroomBed={handleClickBedroomBed} onClickBedroomLamp={handleToggleLamp}
           onClickBedroomCabinet={handleOpenWardrobe} onCustomModelStatus={setUsingCustomGlb}
           onExportReady={(fn) => { exportFnRef.current = fn; }} onTouchPart={actions.handleTouchPart}

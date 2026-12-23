@@ -1,9 +1,10 @@
+import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { MINIGAME_CONFIG } from '../config/minigameConfig';
 import type {
   AffectionEvent, AffectionType, FoodItem, GameState, StickyNoteColor, TouchPart
 } from '../types/game';
-import { appendActivity, applyElapsedDecay, applyXpAndLevel, clampNeed } from './gameStateHelpers';
+import { appendActivity, applyElapsedDecay, applyXpAndLevel, clampNeed, computeCompositeHygiene } from './gameStateHelpers';
 import { dismissBrokenStreak, recordStreakAction, reviveBrokenStreak } from './streakHelpers';
 
 export {
@@ -72,9 +73,40 @@ export function applyBathAction(prev: GameState, actor: string, now: number) {
   const last = base.activityLog[0];
   const recentBath = last && last.kind === 'bath' && last.actor === actor && now - last.createdAt < 30_000;
   const log = recentBath ? base.activityLog : appendActivity(base.activityLog, 'bath', actor, '\uD83E\uDEE7', 'gave Freya a bubbly bath!', now);
+  const cleanliness = clampNeed(base.needs.cleanliness + r.hygiene);
+  const hygiene = computeCompositeHygiene(cleanliness, base.needs.bladder);
   const next: GameState = {
     ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, lastUpdatedAt: now,
-    needs: { ...base.needs, hygiene: clampNeed(base.needs.hygiene + r.hygiene), happiness: clampNeed(base.needs.happiness + r.happiness) }
+    needs: { ...base.needs, cleanliness, hygiene, happiness: clampNeed(base.needs.happiness + r.happiness) }
+  };
+  return { next, result: { coinsEarned: r.coins, xpEarned: r.xp, ...prog } };
+}
+
+export function applyUseToiletBoothAction(prev: GameState, actor: string, now: number) {
+  const base = applyElapsedDecay(prev, now);
+  const r = BATHROOM_CONFIG.rewards.potty;
+  const prog = applyXpAndLevel(base, r.xp, r.coins);
+  const bladder = 100;
+  const hygiene = computeCompositeHygiene(base.needs.cleanliness, bladder);
+  const log = appendActivity(base.activityLog, 'potty', actor, '\uD83D\uDEBD', 'helped Freya use the potty booth!', now);
+  const next: GameState = {
+    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now,
+    needs: { ...base.needs, bladder, hygiene, happiness: clampNeed(base.needs.happiness + r.happiness) }
+  };
+  return { next, result: { coinsEarned: r.coins, xpEarned: r.xp, ...prog } };
+}
+
+export function applyFinishBathAction(prev: GameState, soapUsed: string, actor: string, now: number) {
+  const base = applyElapsedDecay(prev, now);
+  const r = BATHROOM_CONFIG.rewards.bathFinish;
+  const prog = applyXpAndLevel(base, r.xp, r.coins);
+  const cleanliness = 100;
+  const hygiene = computeCompositeHygiene(cleanliness, base.needs.bladder);
+  const label = soapUsed ? `bathed Freya with ${soapUsed}!` : 'gave Freya a sparkling bath!';
+  const log = appendActivity(base.activityLog, 'bath', actor, '\uD83D\uDEC1', label, now);
+  const next: GameState = {
+    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now,
+    needs: { ...base.needs, cleanliness, hygiene, happiness: clampNeed(base.needs.happiness + r.happiness) }
   };
   return { next, result: { coinsEarned: r.coins, xpEarned: r.xp, ...prog } };
 }

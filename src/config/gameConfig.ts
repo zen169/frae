@@ -18,7 +18,7 @@ export const GAME_CONFIG = {
   appName: 'Frae',
   petName: 'Freya',
   storageKey: 'frae_game_state_v2',
-  stateVersion: 5,
+  stateVersion: 6,
 
   /** Couple gameplay tuning (editable identity/PIN/timezone live in coupleConfig.ts). */
   couple: {
@@ -61,12 +61,12 @@ export const GAME_CONFIG = {
   >,
 
   startingState: {
-    version: 5,
+    version: 6,
     coins: 160,
     xp: 20,
     level: 1,
     highScore: 0,
-    needs: { hunger: 82, energy: 86, happiness: 88, hygiene: 90 },
+    needs: { hunger: 82, energy: 86, happiness: 88, hygiene: 90, cleanliness: 90, bladder: 90 },
     isSleeping: false,
     lastUpdatedAt: Date.now(),
     ownedItems: [],
@@ -107,8 +107,10 @@ export const GAME_CONFIG = {
     hunger: 0.45,
     energy: 0.35,
     happiness: 0.3,
-    hygiene: 0.25
-  } satisfies Record<NeedKey, number>,
+    hygiene: 0.25,
+    cleanliness: 0.22,
+    bladder: 0.36
+  },
   sleepEnergyPerMinute: 4.5,
   sleepDecayMultiplier: 0.35,
 

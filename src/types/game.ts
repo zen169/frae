@@ -35,7 +35,7 @@ export type FreyaNodeName =
 export type SoundKind =
   | 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp'
   | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection'
-  | 'pickup' | 'land';
+  | 'pickup' | 'land' | 'flush';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
 export type ActiveRoom = 'house' | 'kitchen' | 'toilet' | 'bedroom';
@@ -45,8 +45,12 @@ export interface PetNeeds {
   hunger: number; // 0..100
   energy: number; // 0..100
   happiness: number; // 0..100
-  hygiene: number; // 0..100
+  hygiene: number; // 0..100 composite (70% cleanliness + 30% bladder)
+  cleanliness: number; // 0..100 bath cleanliness
+  bladder: number; // 0..100 potty relief
 }
+
+export type ToiletPhase = 'idle' | 'entering' | 'privacy' | 'exiting';
 
 export type WardrobeSlot = 'hat' | 'glasses' | 'collar' | 'outfit';
 export type RoomSlot = 'rug' | 'plant' | 'lights' | 'windowTheme';

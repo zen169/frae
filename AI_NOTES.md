@@ -7,38 +7,30 @@ Cozy Talking-Tom-style virtual pet PWA starring stylized 3D dog **Freya** inside
 - **3D**: `three@0.169` + `@react-three/fiber@8.17` + `@react-three/drei@9.120` (`ACESFilmicToneMapping`, soft fog, zero heavy shadow maps)
 - **Sync**: `firebase` modular SDK (Firestore `onSnapshot` live room sync + `localStorage` fallback when `.env` keys are missing)
 - **Currency**: Philippine Peso (`₱`) across HUD, Decorate, Food Store, Mini-Game, Wardrobe, and toasts (`coins` field preserved)
-- **Icons / Audio**: `lucide-react` + inline SVG icons + zero-dependency Web Audio synthesizer (`pickup`, `land`, multi-chomp `chomp`, `catch` pop, tap/care cues)
+- **Icons / Audio**: `lucide-react` + inline SVG icons + zero-dependency Web Audio synthesizer (`pickup`, `land`, `chomp`, `catch` pop, `flush` swirl, tap/care cues)
 - **PWA**: `vite-plugin-pwa` (`registerType: 'autoUpdate'`, portrait standalone manifest, `NetworkFirst` runtime caching for `/models/.*`)
 
 ## File Map (all edited/new files <180 lines)
-- `src/types/game.ts` / `couple.ts` / `items.ts`: Shared state (`v5`), `ActiveRoom`, `UiMode` (`'room' | 'wardrobe' | 'decorate' | 'foodStore'`), `FoodCategory` (`'meals' | 'sweets'`), `WardrobeSlot`, `EquippedDecorByRoom`, `SoundKind`, `ActivityKind`
-- `src/config/coupleConfig.ts`: Couple settings (`secretPin`, `players`, `timezone`, `revivesPerMonth`, `maxActivityLog`, Firestore room helper)
-- `src/config/themeConfig.ts`: Single-source `cozyPalette`, `rooms3D` (`bedroomLit` awake + `bedroom` starry night), `roomTransition`, `gameHud`, semantic `liquidNav`, Freya colors
-- `src/config/petLayoutConfig.ts`: Camera, day/night lighting + fog, `roomTransition`, `cameraOrbit` (±45°), `pickup`, `kitchenProps` (`fridge`, `herbPlanter`, `counter`), `bedroomProps`, `headTracking`, transforms
-- `src/config/wardrobeConfig.ts`: Wardrobe Mode camera target, Freya placement, door open angle, & 4 circular category buttons
-- `src/config/decorateConfig.ts`: Decorate Mode `camera` framing + per-room 3D furniture hotspot `[x, y, z]` coordinates, labels, & persisted slot keys
-- `src/config/feedingConfig.ts` / `moodConfig.ts`: Eating/hover timings, drop bounds, mood thresholds
-- `src/config/gameConfig.ts` / `shopConfig.ts` / `minigameConfig.ts`: Starting state (`v5`), `DEFAULT_FOOD_INVENTORY`, `FOOD_STORE_CATEGORIES`, 9 shelf foods (5 original IDs preserved: `kibble`, `bone`, `pupcup`, `salmon`, `pupcake` + `milk`, `apple`, `banana`, `strawberry`), 11 clothing items, 18 per-room 3D decor items
+- `src/types/game.ts` / `couple.ts` / `items.ts`: Shared state (`v6`), `PetNeeds` (`cleanliness`, `bladder`, composite `hygiene`), `ToiletPhase`, `UiMode` (`'room' | 'wardrobe' | 'decorate' | 'foodStore'`), `FoodCategory`, `SoundKind` (`flush`), `ActivityKind` (`potty`)
+- `src/config/coupleConfig.ts` / `themeConfig.ts`: Couple settings + single-source `cozyPalette`, `rooms3D`, `gameHud`, semantic `liquidNav`, Freya colors
+- `src/config/petLayoutConfig.ts` / `bathroomConfig.ts` / `wardrobeConfig.ts` / `decorateConfig.ts`: Camera/lights/transforms, `kitchenProps`, `bedroomProps`, `bathroomProps` (`Bathtub3D`, `ToiletBooth3D`, `hygieneWeights` 70/30, `toiletSequence`, `pottySquirm`, `dirtSpots`), Wardrobe framing, Decorate pins
+- `src/config/feedingConfig.ts` / `moodConfig.ts` / `gameConfig.ts` / `shopConfig.ts` / `minigameConfig.ts`: Starting state (`v6`), gentle decay, 9 shelf foods (5 original IDs preserved), 11 clothing items, 18 per-room decor items
 - `src/lib/firebase.ts` / `src/lib/syncRoom.ts`: Safe Firebase initializer + Firestore `rooms/frae_room_${secretPin}` live sync
-- `src/utils/streakHelpers.ts` / `deviceProfile.ts` / `gameStateHelpers.ts` / `gameActions.ts` / `decorActions.ts`: State migration (`outfit ?? null`, `foodInventory`, `equippedDecorByRoom` preserving saves), `setWardrobeSlot`, `setRoomDecorSlot`, `buyFood`, `feedFromInventory`, `buyAndEquipRoomDecor`, `applyClothingShopAction`
-- `src/utils/freyaHeadTexture.ts` / `freyaMood.ts` / `freyaFeedingAnim.ts` / `roomTextures.ts` / `sound.ts` / `exportGlb.ts` / `loadCustomGlb.ts`: Procedural textures, mood/eating math, SFX, GLB export/loader
-- `src/hooks/useGameState.ts` / `useRoomActions.ts` / `useRoomEffects.ts` / `useMiniGameLoop.ts` / `useFreyaDrag.ts` / `useFoodDrag.ts`: State, actions, particles, drag w/ bed/floor drop detection
+- `src/utils/streakHelpers.ts` / `deviceProfile.ts` / `gameStateHelpers.ts` / `gameActions.ts` / `decorActions.ts`: Safe v5->v6 migration (`cleanliness`/`bladder` seeded from `hygiene`, composite 70/30 math), `useToiletBooth`, `finishBath`, `setWardrobeSlot`, `setRoomDecorSlot`, `buyFood`, `feedFromInventory`
+- `src/utils/freyaHeadTexture.ts` / `freyaMood.ts` / `freyaFeedingAnim.ts` / `roomTextures.ts` / `sound.ts` / `exportGlb.ts` / `loadCustomGlb.ts`: Procedural textures, mood/eating math, SFX (`flush`), GLB export/loader
+- `src/hooks/useGameState.ts` / `useRoomActions.ts` / `useRoomEffects.ts` / `useToiletSequence.ts` / `useMiniGameLoop.ts` / `useFreyaDrag.ts` / `useFoodDrag.ts`: State, actions, Toilet Booth privacy sequence, drag w/ bed/booth glides
 - `src/components/room/RoomBackdrop.tsx` / `RoomTransitionOverlay.tsx`: Ambient backdrop + ~290ms warm crossfade veil
-- `src/components/pet/Room3D.tsx` / `RoomWindowAndArt.tsx` / `RoomProps3D.tsx` / `Fridge3D.tsx` / `BedroomProps3D.tsx` / `RoomDecorExtras3D.tsx`: 3-wall room, clickable retro `Fridge3D` (opens `foodStore`), interactive `Lamp3D`, `Cabinet3D`, & `Bed3D`
-- `src/components/pet/CameraRig.tsx` / `PetCanvas.tsx` / `MoodEffects3D.tsx`: Orbit rig w/ room glide, pickup zoom-out, Bed, Wardrobe, & Decorate showcase camera; hides Freya/shadow/mood cues in Decorate Mode
-- `src/components/pet/FreyaTemplate.tsx` / `FreyaAccessories.tsx` / `FreyaOutfits.tsx` / `FreyaModel.tsx` / `CanvasErrorBoundary.tsx`: Procedural Freya & `/models/freya.glb` w/ `visible` toggle, 3D outfits, bed sleep curl, mood, hover, & eating anim
-- `src/components/shared/ItemCarouselBar.tsx`: Unified bottom `<` Item Name | `Equipped ✓` / `Wear` or `Equip` / `🔒 ₱ Price` `>` live-preview bar
-- `src/components/wardrobe/WardrobeOverlay.tsx`: Talking-Tom-style dressing UI (Done + `₱`, 4 circular categories, shared `ItemCarouselBar`)
-- `src/components/decorate/DecorateHotspots3D.tsx` / `DecorateOverlay.tsx`: `<Html center>` glossy 3D furniture pointer pins + Done / Room Title / `₱` top bar + shared `ItemCarouselBar` (no tutorial pills)
-- `src/components/kitchen/FoodStoreOverlay.tsx` / `FoodStoreShelf.tsx` / `FoodStoreCart.tsx`: Full-screen Talking-Tom shelf store (warm honey-amber backdrop, 3 wooden shelves w/ ceramic saucers, `₱ Price` pills, `xN` badges, wire cart SVG w/ flying-food drop anim, `<`/`>` category arrows)
-- `src/components/kitchen/KitchenFoodTray.tsx` / `KitchenPantryGrid.tsx`: Clean background-free floating food icons (`xN` corner badge only, `<`/`>` only when >3 owned; empty state shows glossy Cart button)
-- `src/components/hud/*`: `TopHud`, `StreakPopover`, `PesoCoin`, `ActionBar` (**Furniture** `ArmchairIcon`), `NavIcons`, `LiquidNavButton`, `SideFloatingButtons`, `BathBubbles`, `ParticleLayer`
-- `src/components/modals/*`: `SettingsModal`, `PlayerGateModal`, `ReviveStreakModal`, `ActivityLogModal`, `StickyNoteModal`, `MiniGameModal`, `MiniGameParts`
+- `src/components/pet/Room3D.tsx` / `RoomWindowAndArt.tsx` / `RoomProps3D.tsx` / `Fridge3D.tsx` / `BathroomProps3D.tsx` / `BedroomProps3D.tsx` / `RoomDecorExtras3D.tsx`: 3-wall room, clickable retro `Fridge3D`, `Bathtub3D` (left w/ showerhead) + `ToiletBooth3D` (right w/ swinging door & mini toilet), `Lamp3D`, `Cabinet3D`, & `Bed3D`
+- `src/components/pet/CameraRig.tsx` / `PetCanvas.tsx` / `MoodEffects3D.tsx`: Orbit rig w/ room glide, pickup zoom-out, Bed, Wardrobe, Toilet Booth, & Decorate cameras; stink puffs tied to `cleanliness`
+- `src/components/pet/FreyaTemplate.tsx` / `FreyaAccessories.tsx` / `FreyaOutfits.tsx` / `FreyaDirtSpots.tsx` / `FreyaModel.tsx` / `CanvasErrorBoundary.tsx`: Procedural Freya & `/models/freya.glb` w/ portaled dirt smudges (`cleanliness` tiers), potty squirm (`bladder < 45%`), 3D outfits, sleep curl, mood, & eating anim
+- `src/components/shared/ItemCarouselBar.tsx` / `wardrobe/WardrobeOverlay.tsx` / `decorate/*`: Shared bottom carousel, Wardrobe UI, Decorate `<Html center>` pins & overlay
+- `src/components/kitchen/*`: `FoodStoreOverlay` / `FoodStoreShelf` / `FoodStoreCart` (Talking-Tom shelf store) + background-free `KitchenFoodTray` / `KitchenPantryGrid`
+- `src/components/hud/*` / `modals/*`: `TopHud`, `ActionBar` (**Furniture**), `SideFloatingButtons` (main room only), `BathBubbles`, `ParticleLayer`, modals
 
 ## 3D Blender Node Names (`FreyaRoot`)
 - `Body`, `Collar`, `Tail`, `Paw_FL/FR/BL/BR`
 - `Head` -> `HeadMesh`, `Snout`, `Nose`, `Tongue`, `Eye_L`, `Eye_R`, `Ear_L`, `Ear_R`, `Anchor_Hat`, `Anchor_Glasses`
 
 ## Status
-- **Completed (Steps 1–7B)**: Cozy 3D pet PWA, Firebase live sync, Streak + revive, Sticky Note, Affection Kiss/Hug hover & long-press, Mini-Game, Fredoka `₱` HUD, 4 rooms, 90° orbit, pickup zoom-out, lit awake Bedroom (`Cabinet3D`, `Bed3D`, `Lamp3D`), Wardrobe Mode, Furniture Decorate Mode (`<Html center>` pins + shared `ItemCarouselBar`).
-- **Completed (Step 8)**: Added clickable retro 3D Kitchen Refrigerator (`Fridge3D` in `petLayoutConfig.ts`), full-screen Talking-Tom shelf Food Store (`uiMode === 'foodStore'`, `FoodStoreOverlay` + `FoodStoreCart`, 2 categories / 9 shelf foods preserving all 5 original IDs, flying-to-cart drop anim + pop sound), removed KitchenBuyGrid/tabs, stripped all food card backgrounds in `KitchenPantryGrid`, and removed tutorial hint texts app-wide.
+- **Completed (Steps 1–8)**: Cozy 3D pet PWA, Firebase live sync, Streak + revive, Sticky Note, Affection (main room only), Mini-Game, Fredoka `₱` HUD, 4 rooms, 90° orbit, pickup zoom-out, lit awake Bedroom, Wardrobe Mode, Furniture Decorate Mode, `Fridge3D` -> Talking-Tom shelf Food Store, background-free pantry icons, tutorial text removed.
+- **Completed (Step 9A)**: Split `hygiene` into `cleanliness` (70%) + `bladder` (30%) with safe v5->v6 migration; removed auto-bubbles on entering Toilet; added `FreyaDirtSpots` (4-tier muddy smudges via `createPortal`) + potty-squirm animation (`bladder < 45%`); redesigned 3D Bathroom with `Bathtub3D` (left w/ showerhead, ready for Step 9B) & interactive `ToiletBooth3D` (right w/ swinging door, mini toilet, ~2.2s wobble + `flush` SFX, `useToiletBooth()` reward & camera glide).

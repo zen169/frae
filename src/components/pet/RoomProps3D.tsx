@@ -3,8 +3,10 @@ import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createBacksplashTexture } from '../../utils/roomTextures';
 import { BedroomProps3D } from './BedroomProps3D';
+import { BathroomProps3D } from './BathroomProps3D';
 import { Fridge3D } from './Fridge3D';
 import { RoomDecorExtras3D } from './RoomDecorExtras3D';
+import type { ToiletPhase } from '../../types/game';
 
 interface RoomProps3DProps {
   activeRoom: ActiveRoom;
@@ -12,8 +14,11 @@ interface RoomProps3DProps {
   isWardrobe: boolean;
   isDecorate: boolean;
   isFoodStore: boolean;
+  toiletPhase: ToiletPhase;
   equippedDecorByRoom: EquippedDecorByRoom;
   onClickKitchenFridge: () => void;
+  onClickBathroomTub: () => void;
+  onClickBathroomBooth: () => void;
   onClickBedroomBed: () => void;
   onClickBedroomLamp: () => void;
   onClickBedroomCabinet: () => void;
@@ -57,8 +62,8 @@ function CozyPetBed({ position, upgraded, velvet }: { position: [number, number,
  * plus owned Shop Room Decor (`plant_bed`, room props).
  */
 export function RoomProps3D({
-  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, equippedDecorByRoom,
-  onClickKitchenFridge, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
+  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, toiletPhase, equippedDecorByRoom,
+  onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
 }: RoomProps3DProps) {
   const canInteractProps = !isDecorate && !isWardrobe && !isFoodStore;
   const roomDecor = equippedDecorByRoom[activeRoom] ?? {};
@@ -127,30 +132,12 @@ export function RoomProps3D({
       )}
 
       {activeRoom === 'toilet' && (
-        <>
-          {/* Mini pastel soap dispenser + folded towel caddy */}
-          <group position={[-1.02, 0, -1.32]}>
-            <mesh position={[0, 0.3, 0]}><boxGeometry args={[0.48, 0.6, 0.36]} /><meshStandardMaterial color="#E4F5F7" roughness={0.5} /></mesh>
-            <mesh position={[-0.09, 0.68, 0]}><cylinderGeometry args={[0.06, 0.065, 0.16, 12]} /><meshStandardMaterial color="#7BC5D6" roughness={0.28} /></mesh>
-            <mesh position={[-0.09, 0.78, 0]}><cylinderGeometry args={[0.018, 0.018, 0.07, 8]} /><meshStandardMaterial color="#FFFFFF" roughness={0.3} /></mesh>
-            <mesh position={[0.1, 0.65, 0.02]}><boxGeometry args={[0.18, 0.1, 0.2]} /><meshStandardMaterial color="#FAD2DE" roughness={0.95} /></mesh>
-          </group>
-          {/* Cute mini rounded bathtub + foamy bubbles + yellow rubber duck */}
-          <group position={[1.02, 0, -1.28]}>
-            <mesh position={[0, 0.26, 0]} scale={[1.18, 0.72, 0.78]}><cylinderGeometry args={[0.52, 0.44, 0.68, 22]} /><meshStandardMaterial color="#FFFFFF" roughness={0.24} metalness={0.05} /></mesh>
-            <mesh position={[0, 0.49, 0]} scale={[1.1, 0.18, 0.72]}><cylinderGeometry args={[0.48, 0.48, 0.12, 22]} /><meshStandardMaterial color="#AEE6FA" roughness={0.18} /></mesh>
-            {[[-0.22, 0.52, 0.08], [0.1, 0.53, -0.06], [0.24, 0.52, 0.1]].map(([bx, by, bz], i) => (
-              <mesh key={i} position={[bx, by, bz]}><sphereGeometry args={[0.095, 10, 8]} /><meshStandardMaterial color="#FFFFFF" roughness={0.85} /></mesh>
-            ))}
-            {/* Gold faucet + yellow rubber duck */}
-            <mesh position={[0.46, 0.62, 0]}><cylinderGeometry args={[0.028, 0.028, 0.28, 10]} /><meshStandardMaterial color="#F5C451" metalness={0.75} roughness={0.25} /></mesh>
-            <group position={[-0.08, 0.54, 0.06]} rotation={[0, 0.55, 0]}>
-              <mesh scale={[1.1, 0.85, 1]}><sphereGeometry args={[0.075, 12, 10]} /><meshStandardMaterial color="#FFD94D" roughness={0.32} /></mesh>
-              <mesh position={[0.055, 0.07, 0]}><sphereGeometry args={[0.048, 10, 8]} /><meshStandardMaterial color="#FFD94D" roughness={0.32} /></mesh>
-              <mesh position={[0.1, 0.065, 0]} scale={[1.2, 0.5, 0.8]}><sphereGeometry args={[0.022, 8, 6]} /><meshStandardMaterial color="#F97316" roughness={0.4} /></mesh>
-            </group>
-          </group>
-        </>
+        <BathroomProps3D
+          interactive={canInteractProps}
+          toiletPhase={toiletPhase}
+          onClickBathtub={onClickBathroomTub}
+          onClickToiletBooth={onClickBathroomBooth}
+        />
       )}
 
       {activeRoom === 'bedroom' && (

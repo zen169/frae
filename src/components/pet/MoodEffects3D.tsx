@@ -67,7 +67,7 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }:
   const cravingTex = useMemo(() => createCravingBubbleTexture(MOOD_CONFIG.hunger.cravingEmoji), []);
   useEffect(() => () => cravingTex.dispose(), [cravingTex]);
 
-  const dirtySev = isSleeping ? 0 : getNeedSeverity(needs.hygiene);
+  const dirtySev = isSleeping ? 0 : getNeedSeverity(needs.cleanliness);
   const hungrySev = isSleeping ? 0 : getNeedSeverity(needs.hunger);
   const activePuffs =
     dirtySev >= 3 ? MOOD_CONFIG.hygiene.puffCountStrong : dirtySev >= MOOD_CONFIG.hygiene.minSeverityForPuffs ? MOOD_CONFIG.hygiene.puffCountNoticeable : 0;

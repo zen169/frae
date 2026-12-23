@@ -85,6 +85,13 @@ export function useRoomActions({
     showRewardToast(res, 'Squeaky clean! +₱2', 'bubble');
   }, [fx.removeBubble, fx.spawnEmojis, gs.popBathBubble, setBathMode, showRewardToast]);
 
+  const handleCompleteToiletBooth = useCallback(() => {
+    const res = gs.useToiletBooth();
+    setHappyPulseId((n) => n + 1);
+    fx.spawnEmojis(['\u2728', '\uD83D\uDCAB', '\uD83E\uDEE7'], THEME_CONFIG.hud.accentSky, 7);
+    showRewardToast(res, `All better! +₱${res.coinsEarned}`, 'yip');
+  }, [fx.spawnEmojis, gs.useToiletBooth, setHappyPulseId, showRewardToast]);
+
   const handleBuyOrEquip = useCallback((item: ShopItem) => {
     const status = gs.buyOrEquipItem(item);
     playSound('tap', soundMuted);
@@ -153,7 +160,7 @@ export function useRoomActions({
   }, [fx.showToast, gs.startFreshStreak, soundMuted]);
 
   return {
-    handleTouchPart, handleBuyFood, handleFeedFromInventory, handlePopBubble, handleBuyOrEquip,
+    handleTouchPart, handleBuyFood, handleFeedFromInventory, handlePopBubble, handleCompleteToiletBooth, handleBuyOrEquip,
     handleSendAffection, handleSaveNote, handleSelectAction,
     handleMiniGameComplete, handleReviveStreak, handleStartFreshStreak
   };

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type Mesh, type MeshBasicMaterial } from 'three';
+import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { DECORATE_CONFIG } from '../../config/decorateConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
-import type { ActiveRoom } from '../../types/game';
+import type { ActiveRoom, ToiletPhase } from '../../types/game';
 import { createSoftShadowTexture } from '../../utils/roomTextures';
 
 export interface PetPoseState { x: number; y: number; z: number; baseY: number }
@@ -25,20 +26,22 @@ interface CameraOrbitRigProps {
   isWardrobe: boolean;
   isDecorate: boolean;
   isOnBed: boolean;
+  toiletPhase: ToiletPhase;
   isPickedUpRef: React.MutableRefObject<boolean>;
   targetYawRef: React.MutableRefObject<number>;
   targetPitchRef: React.MutableRefObject<number>;
   isHiddenRef: React.MutableRefObject<boolean>;
 }
 
-/** Smooth ±45° orbit camera w/ room glide, pickup zoom-out, Bed, Wardrobe, & Decorate focus. */
+/** Smooth ±45° orbit camera w/ room glide, pickup zoom-out, Bed, Wardrobe, Toilet Booth, & Decorate focus. */
 export function CameraOrbitRig({
-  activeRoom, isWardrobe, isDecorate, isOnBed, isPickedUpRef, targetYawRef, targetPitchRef, isHiddenRef
+  activeRoom, isWardrobe, isDecorate, isOnBed, toiletPhase, isPickedUpRef, targetYawRef, targetPitchRef, isHiddenRef
 }: CameraOrbitRigProps) {
   const { camera } = useThree();
   const yawRef = useRef(0), pitchRef = useRef(BASE_PITCH_RAD), glideOffsetRef = useRef(0), pickupZoomRef = useRef(0);
   const prevRoomRef = useRef<ActiveRoom>(activeRoom), lookVecRef = useRef(CUR_LOOK.clone());
   const isBedFocus = activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate;
+  const isBoothFocus = activeRoom === 'toilet' && (toiletPhase === 'entering' || toiletPhase === 'privacy') && !isWardrobe && !isDecorate;
 
   useEffect(() => {
     if (prevRoomRef.current === activeRoom) return;
@@ -47,8 +50,8 @@ export function CameraOrbitRig({
   }, [activeRoom, targetPitchRef, targetYawRef]);
 
   useEffect(() => {
-    if (isWardrobe || isDecorate || isBedFocus) { targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD; }
-  }, [isWardrobe, isDecorate, isBedFocus, targetPitchRef, targetYawRef]);
+    if (isWardrobe || isDecorate || isBedFocus || isBoothFocus) { targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD; }
+  }, [isWardrobe, isDecorate, isBedFocus, isBoothFocus, targetPitchRef, targetYawRef]);
 
   useFrame((_, rawDelta) => {
     if (isHiddenRef.current) return;
@@ -70,6 +73,14 @@ export function CameraOrbitRig({
       TARGET_POS.set(bc.position[0], bc.position[1], bc.position[2] + pickupZoomRef.current);
       TARGET_LOOK.set(bc.lookAt[0], bc.lookAt[1], bc.lookAt[2]);
       camera.position.lerp(TARGET_POS, bk); lookVecRef.current.lerp(TARGET_LOOK, bk); camera.lookAt(lookVecRef.current);
+      return;
+    }
+
+    if (isBoothFocus) {
+      const tc = BATHROOM_CONFIG.props.boothCamera, tk = 1 - Math.exp(-tc.damping * dt);
+      TARGET_POS.set(tc.position[0], tc.position[1], tc.position[2]);
+      TARGET_LOOK.set(tc.lookAt[0], tc.lookAt[1], tc.lookAt[2]);
+      camera.position.lerp(TARGET_POS, tk); lookVecRef.current.lerp(TARGET_LOOK, tk); camera.lookAt(lookVecRef.current);
       return;
     }
 

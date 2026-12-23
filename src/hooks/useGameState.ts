@@ -11,9 +11,9 @@ import type {
 import {
   applyAffectionAction, applyBathAction, applyBuyAndEquipRoomDecorAction,
   applyBuyFoodAction, applyClothingShopAction, applyFeedFromInventoryAction,
-  applyMiniGameAction, applyReviveAction, applySetRoomDecorSlotAction,
+  applyFinishBathAction, applyMiniGameAction, applyReviveAction, applySetRoomDecorSlotAction,
   applySetWardrobeSlotAction, applySleepAction, applyStartFreshAction,
-  applyStickyNoteAction, applyTouchAction, type RewardResult
+  applyStickyNoteAction, applyTouchAction, applyUseToiletBoothAction, type RewardResult
 } from '../utils/gameActions';
 import {
   computeDecayedNeeds, getXpForNextLevel, loadGameState, mergeGameState, persistGameState
@@ -56,18 +56,10 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   }, [isUnlocked]);
 
   const commit = useCallback((next: GameState, pushRemote = true) => {
-    stateRef.current = next;
-    setState(next);
-    setNowTs(next.lastUpdatedAt || Date.now());
-    persistGameState(next);
+    stateRef.current = next; setState(next); setNowTs(next.lastUpdatedAt || Date.now()); persistGameState(next);
     if (pushRemote && isUnlocked && isFirebaseConfigured) void pushRoomState(next);
   }, [isUnlocked]);
-
-  const rewardTouch = useCallback((part: TouchPart): RewardResult => {
-    const { next, result } = applyTouchAction(stateRef.current, part, actor, Date.now());
-    commit(next);
-    return result;
-  }, [actor, commit]);
+  const rewardTouch = useCallback((part: TouchPart): RewardResult => { const { next, result } = applyTouchAction(stateRef.current, part, actor, Date.now()); commit(next); return result; }, [actor, commit]);
 
   const buyFood = useCallback((foodId: string): { quantity: number } | null => {
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
@@ -91,6 +83,15 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     const { next, result } = applyBathAction(stateRef.current, actor, Date.now());
     commit(next);
     return result;
+  }, [actor, commit]);
+
+  const toiletBooth = useCallback((): RewardResult => {
+    const { next, result } = applyUseToiletBoothAction(stateRef.current, actor, Date.now());
+    commit(next); return result;
+  }, [actor, commit]);
+  const finishBath = useCallback((soapUsed = ''): RewardResult => {
+    const { next, result } = applyFinishBathAction(stateRef.current, soapUsed, actor, Date.now());
+    commit(next); return result;
   }, [actor, commit]);
 
   const toggleSleep = useCallback((): boolean => {
@@ -162,7 +163,7 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   const xpNeeded = getXpForNextLevel(state.level);
   return {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
-    rewardTouch, buyFood, feedFromInventory, popBathBubble, toggleSleep,
+    rewardTouch, buyFood, feedFromInventory, popBathBubble, useToiletBooth: toiletBooth, finishBath, toggleSleep,
     buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, setRoomDecorSlot, finishMiniGame,
     updateStickyNote, sendAffection, reviveStreak, startFreshStreak, toggleMute
   };

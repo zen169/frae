@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { Plane, Raycaster, Vector2, Vector3, type Object3D } from 'three';
+import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { PET_LAYOUT_CONFIG } from '../config/petLayoutConfig';
 import { WARDROBE_CONFIG } from '../config/wardrobeConfig';
-import type { ActiveRoom, FreyaNodeName, TouchPart } from '../types/game';
+import type { ActiveRoom, FreyaNodeName, ToiletPhase, TouchPart } from '../types/game';
 import { playSound } from '../utils/sound';
 
 interface PressState {
@@ -29,23 +30,14 @@ function resolveHitPart(obj: Object3D): { part: TouchPart; pawName: FreyaNodeNam
 }
 
 interface UseFreyaDragParams {
-  activeRoom: ActiveRoom;
-  isOnBed: boolean;
-  isSleeping: boolean;
-  isWardrobe: boolean;
-  isDraggingPetRef: React.MutableRefObject<boolean>;
-  isPickedUpRef: React.MutableRefObject<boolean>;
-  soundMuted: boolean;
-  onSetOnBed: (onBed: boolean) => void;
+  activeRoom: ActiveRoom; isOnBed: boolean; isSleeping: boolean; isWardrobe: boolean; toiletPhase: ToiletPhase;
+  isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
+  soundMuted: boolean; onSetOnBed: (onBed: boolean) => void;
   onTap: (part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => void;
 }
-
-/**
- * Tap-vs-pickup drag physics w/ exact `grabOffset` (no snap/teleport), smooth lift ease,
- * gravity drop + landing squash, plus cozy glide onto Bedroom Bed or Wardrobe center.
- */
+/** Tap-vs-pickup drag physics w/ exact `grabOffset`, Bed glide, Wardrobe lock, & Toilet Booth glide. */
 export function useFreyaDrag({
-  activeRoom, isOnBed, isSleeping, isWardrobe, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap
+  activeRoom, isOnBed, isSleeping, isWardrobe, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap
 }: UseFreyaDragParams) {
   const { camera, gl } = useThree();
   const pressRef = useRef<PressState | null>(null);
@@ -54,6 +46,7 @@ export function useFreyaDrag({
   const onBedRef = useRef(isOnBed); onBedRef.current = isOnBed;
   const sleepRef = useRef(isSleeping); sleepRef.current = isSleeping;
   const wardrobeRef = useRef(isWardrobe); wardrobeRef.current = isWardrobe;
+  const toiletRef = useRef<ToiletPhase>(toiletPhase); toiletRef.current = toiletPhase;
   const onSetOnBedRef = useRef(onSetOnBed); onSetOnBedRef.current = onSetOnBed;
 
   const posXRef = useRef(PET_LAYOUT_CONFIG.root.position[0]), posYRef = useRef(PET_LAYOUT_CONFIG.root.position[1]), posZRef = useRef(PET_LAYOUT_CONFIG.root.position[2]);
@@ -64,7 +57,7 @@ export function useFreyaDrag({
   useEffect(() => {
     if (prevRoomRef.current !== activeRoom) { prevRoomRef.current = activeRoom; freeFloorXRef.current = null; }
   }, [activeRoom]);
-  useEffect(() => { if (isOnBed || isWardrobe) freeFloorXRef.current = null; }, [isOnBed, isWardrobe]);
+  useEffect(() => { if (isOnBed || isWardrobe || toiletPhase !== 'idle') freeFloorXRef.current = null; }, [isOnBed, isWardrobe, toiletPhase]);
 
   const mapPointerToPlane = useCallback((clientX: number, clientY: number) => {
     const rect = gl.domElement.getBoundingClientRect();
@@ -78,7 +71,7 @@ export function useFreyaDrag({
       const p = pressRef.current;
       if (!p || e.pointerId !== p.pointerId) return;
       p.curX = e.clientX; p.curY = e.clientY;
-      if (!wardrobeRef.current && !p.pickedUp && Math.hypot(p.curX - p.startX, p.curY - p.startY) > PET_LAYOUT_CONFIG.pickup.dragThresholdPx) {
+      if (!wardrobeRef.current && toiletRef.current === 'idle' && !p.pickedUp && Math.hypot(p.curX - p.startX, p.curY - p.startY) > PET_LAYOUT_CONFIG.pickup.dragThresholdPx) {
         p.pickedUp = true; isPickedUpRef.current = true; isDroppingRef.current = false; dropVelRef.current = 0; liftElapsedRef.current = 0;
         const hit = mapPointerToPlane(p.curX, p.curY);
         grabOffsetRef.current = hit ? { dx: posXRef.current - hit.x, dy: posYRef.current - hit.y } : { dx: 0, dy: 0 };
@@ -114,6 +107,7 @@ export function useFreyaDrag({
 
   const handlePointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    if (toiletRef.current !== 'idle') return;
     if (!wardrobeRef.current) isDraggingPetRef.current = true;
     const { part, pawName } = resolveHitPart(e.object);
     pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, curX: e.clientX, curY: e.clientY, part, pawName, pickedUp: false };
@@ -153,11 +147,14 @@ export function useFreyaDrag({
         playSound('land', soundMutedRef.current);
       }
     } else {
-      const tx = wardrobeRef.current ? WARDROBE_CONFIG.freya.position[0] : onBedTarget ? bed.position[0] : (freeFloorXRef.current ?? 0);
-      const tz = wardrobeRef.current ? WARDROBE_CONFIG.freya.position[2] : onBedTarget ? bed.position[2] : 0;
-      const tyaw = wardrobeRef.current ? WARDROBE_CONFIG.freya.yaw : onBedTarget ? bed.facingYaw : 0;
+      const inBooth = roomRef.current === 'toilet' && (toiletRef.current === 'entering' || toiletRef.current === 'privacy');
+      const bp = BATHROOM_CONFIG.props.boothFreyaPos;
+      const tx = wardrobeRef.current ? WARDROBE_CONFIG.freya.position[0] : inBooth ? bp[0] : onBedTarget ? bed.position[0] : (freeFloorXRef.current ?? 0);
+      const ty = inBooth ? bp[1] : baseY;
+      const tz = wardrobeRef.current ? WARDROBE_CONFIG.freya.position[2] : inBooth ? bp[2] : onBedTarget ? bed.position[2] : 0;
+      const tyaw = wardrobeRef.current ? WARDROBE_CONFIG.freya.yaw : inBooth ? BATHROOM_CONFIG.props.boothFreyaYaw : onBedTarget ? bed.facingYaw : 0;
       posXRef.current += (tx - posXRef.current) * moveK;
-      posYRef.current += (baseY - posYRef.current) * moveK;
+      posYRef.current += (ty - posYRef.current) * moveK;
       posZRef.current += (tz - posZRef.current) * moveK;
       yawRef.current += (tyaw - yawRef.current) * moveK;
     }

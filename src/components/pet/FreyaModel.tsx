@@ -1,35 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Group, type Mesh, type Object3D } from 'three';
+import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { useFreyaDrag } from '../../hooks/useFreyaDrag';
-import type { ActiveRoom, EquippedWardrobe, FreyaNodeName, PetNeeds, TouchPart } from '../../types/game';
+import type { ActiveRoom, EquippedWardrobe, FreyaNodeName, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import { applyMouthNodes, captureRestPoses, computeFeedingAnim, type PoseSnapshot } from '../../utils/freyaFeedingAnim';
 import { createInitialMoodState, stepMoodState } from '../../utils/freyaMood';
 import { collectNamedNodes, loadCustomGlbIfPresent, type FreyaNodeMap } from '../../utils/loadCustomGlb';
 import type { PetPoseState } from './CameraRig';
 import { FreyaAccessories } from './FreyaAccessories';
+import { FreyaDirtSpots } from './FreyaDirtSpots';
 import { FreyaTemplate } from './FreyaTemplate';
 
 interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 interface FreyaModelProps {
-  activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; visible?: boolean;
-  isDraggingPetRef: React.MutableRefObject<boolean>;
-  isPickedUpRef: React.MutableRefObject<boolean>;
-  petPoseRef: React.MutableRefObject<PetPoseState>;
-  isHiddenRef: React.MutableRefObject<boolean>;
-  rootRefOut: React.MutableRefObject<Object3D | null>;
-  isFoodHoveringRef?: React.MutableRefObject<boolean>;
-  foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
-  eatingTrigger?: number;
-  needs: PetNeeds;
-  isSleeping: boolean;
-  soundMuted: boolean;
-  equippedWardrobe: EquippedWardrobe;
-  happyPulseId: number;
-  onSetOnBed: (onBed: boolean) => void;
-  onCustomModelStatus: (usingCustom: boolean) => void;
+  activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; toiletPhase: ToiletPhase; visible?: boolean;
+  isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
+  petPoseRef: React.MutableRefObject<PetPoseState>; isHiddenRef: React.MutableRefObject<boolean>;
+  rootRefOut: React.MutableRefObject<Object3D | null>; isFoodHoveringRef?: React.MutableRefObject<boolean>;
+  foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>; eatingTrigger?: number;
+  needs: PetNeeds; isSleeping: boolean; soundMuted: boolean; equippedWardrobe: EquippedWardrobe; happyPulseId: number;
+  onSetOnBed: (onBed: boolean) => void; onCustomModelStatus: (usingCustom: boolean) => void;
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
@@ -37,7 +30,7 @@ const PAW_KEYS = ['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function FreyaModel({
-  activeRoom, isOnBed, isWardrobe, visible = true, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
+  activeRoom, isOnBed, isWardrobe, toiletPhase, visible = true, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted,
   equippedWardrobe, happyPulseId, onSetOnBed, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
@@ -82,7 +75,7 @@ export function FreyaModel({
   }, [onTouchPart]);
 
   const { handlePointerDown, stepPhysics } = useFreyaDrag({
-    activeRoom, isOnBed, isSleeping, isWardrobe, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap: handleTap
+    activeRoom, isOnBed, isSleeping, isWardrobe, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap: handleTap
   });
 
   useFrame((state, rawDelta) => {
@@ -110,13 +103,16 @@ export function FreyaModel({
     wrapperRef.current.scale.set(baseS * (1 + phys.squash * 0.65), baseS * (1 - phys.squash), baseS * (1 + phys.squash * 0.65));
     petPoseRef.current.x = phys.x; petPoseRef.current.y = phys.y + bounceY; petPoseRef.current.z = phys.z; petPoseRef.current.baseY = phys.baseY;
 
+    const pq = BATHROOM_CONFIG.pottySquirm;
+    const isSquirming = !isSleeping && toiletPhase === 'idle' && needsRef.current.bladder < pq.bladderThreshold;
+    const squirmHip = isSquirming ? Math.sin(t * pq.hipSpeed) * pq.hipAmpRad : 0;
     const breathRate = (isSleeping ? a.breathSpeed * 0.6 : a.breathSpeed) * m.breathSpeedMult;
     const breath = Math.sin(t * breathRate) * (isSleeping ? a.breathAmount * 1.25 : a.breathAmount);
     if (nodes.Body && rest.Body) {
       const sleepWide = isSleeping ? 1.05 : 1, sleepLow = isSleeping ? 0.92 : 1;
       nodes.Body.scale.set(rest.Body.scale.x * (1 + breath * 0.65) * sleepWide, rest.Body.scale.y * (1 - breath * 0.55) * sleepLow, rest.Body.scale.z * (1 + breath * 0.5) * sleepWide);
       nodes.Body.rotation.x = rest.Body.rot.x + feed.bodyPitchX + (isSleeping ? 0.12 : 0);
-      nodes.Body.rotation.z = rest.Body.rot.z + (rxKind === 'body' ? Math.sin(t * 28) * 0.14 * rxK : 0) + mo.hungerSway + mo.dirtyShake + mo.grumbleWiggle;
+      nodes.Body.rotation.z = rest.Body.rot.z + (rxKind === 'body' ? Math.sin(t * 28) * 0.14 * rxK : 0) + mo.hungerSway + mo.dirtyShake + mo.grumbleWiggle + squirmHip;
     }
 
     if (nodes.Tail && rest.Tail) {
@@ -160,7 +156,8 @@ export function FreyaModel({
 
     PAW_KEYS.forEach((pKey, idx) => {
       const node = nodes[pKey], r = rest[pKey]; if (!node || !r) return;
-      node.position.y = r.pos.y + (phys.held ? -0.055 + Math.sin(t * 14 + idx * 1.4) * 0.035 : rxKind === 'paw' && rxPaw === pKey ? 0.11 * rxK : 0);
+      const squirmPaw = isSquirming ? Math.max(0, Math.sin(t * pq.pawSpeed + (idx % 2 === 0 ? 0 : Math.PI))) * pq.pawLiftAmp : 0;
+      node.position.y = r.pos.y + (phys.held ? -0.055 + Math.sin(t * 14 + idx * 1.4) * 0.035 : rxKind === 'paw' && rxPaw === pKey ? 0.11 * rxK : squirmPaw);
       node.rotation.x += ((r.rot.x + (phys.held ? Math.sin(t * 13 + idx * 1.5) * 0.36 : 0)) - node.rotation.x) * Math.min(1, dt * 14);
     });
   });
@@ -169,6 +166,7 @@ export function FreyaModel({
     <group ref={wrapperRef} visible={visible} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onPointerDown={(e) => { if (visible) handlePointerDown(e); }}>
       {customScene ? <primitive object={customScene} /> : <FreyaTemplate ref={templateRef} smileRef={smileRef} />}
       <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} />
+      <FreyaDirtSpots nodes={activeNodes} cleanliness={needs.cleanliness} />
     </group>
   );
 }

@@ -18,6 +18,7 @@ export type ActivityKind =
   | 'feed'
   | 'pet'
   | 'bath'
+  | 'potty'
   | 'sleep'
   | 'wake'
   | 'minigame'

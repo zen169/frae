@@ -113,6 +113,29 @@ export function playSound(kind: SoundKind, muted: boolean): void {
       playTone(ctx, 'sine', 210, 92, now, 0.1, 0.14);
       playTone(ctx, 'triangle', 175, 250, now + 0.045, 0.065, 0.065);
       break;
+    case 'flush': {
+      // Playful bubbly swirl burst + tiny happy chime
+      const len = Math.floor(ctx.sampleRate * 0.52);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(1450, now + 0.24);
+      filter.frequency.exponentialRampToValueAtTime(380, now + 0.5);
+      filter.Q.value = 3.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.14, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+      src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+      src.start(now); src.stop(now + 0.54);
+      playTone(ctx, 'sine', 660, 990, now + 0.42, 0.14, 0.09);
+      break;
+    }
   }
 }
 

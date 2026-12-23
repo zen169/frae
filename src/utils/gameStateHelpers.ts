@@ -1,3 +1,4 @@
+import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { COUPLE_CONFIG } from '../config/coupleConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { DEFAULT_FOOD_INVENTORY } from '../config/shopConfig';
@@ -58,20 +59,35 @@ export function clampNeed(val: number): number {
   return Math.max(0, Math.min(100, val));
 }
 
+export function computeCompositeHygiene(cleanliness: number, bladder: number): number {
+  const w = BATHROOM_CONFIG.hygieneWeights;
+  return Math.round(clampNeed(cleanliness * w.cleanliness + bladder * w.bladder));
+}
+
+function migrateNeeds(raw: Partial<PetNeeds> | undefined, base: PetNeeds): PetNeeds {
+  const legacyHygiene = typeof raw?.hygiene === 'number' ? clampNeed(raw.hygiene) : base.hygiene;
+  const cleanliness = typeof raw?.cleanliness === 'number' ? clampNeed(raw.cleanliness) : legacyHygiene;
+  const bladder = typeof raw?.bladder === 'number' ? clampNeed(raw.bladder) : legacyHygiene;
+  return { ...base, ...(raw ?? {}), cleanliness, bladder, hygiene: computeCompositeHygiene(cleanliness, bladder) };
+}
+
 /** Compute live decayed needs purely from `lastUpdatedAt` without mutating or writing state. */
 export function computeDecayedNeeds(state: GameState, now: number): PetNeeds {
   const elapsedMin = Math.max(0, (now - (state.lastUpdatedAt || now)) / 60_000);
-  if (elapsedMin < 0.05) return state.needs;
+  const w = state.needs;
+  if (elapsedMin < 0.05) return { ...w, hygiene: computeCompositeHygiene(w.cleanliness, w.bladder) };
 
   const mult = state.isSleeping ? GAME_CONFIG.sleepDecayMultiplier : 1;
   const d = GAME_CONFIG.decayPerMinute;
+  const cleanliness = clampNeed(w.cleanliness - d.cleanliness * mult * elapsedMin);
+  const bladder = clampNeed(w.bladder - d.bladder * mult * elapsedMin);
   return {
-    hunger: clampNeed(state.needs.hunger - d.hunger * mult * elapsedMin),
-    happiness: clampNeed(state.needs.happiness - d.happiness * mult * elapsedMin),
-    hygiene: clampNeed(state.needs.hygiene - d.hygiene * mult * elapsedMin),
-    energy: state.isSleeping
-      ? clampNeed(state.needs.energy + GAME_CONFIG.sleepEnergyPerMinute * elapsedMin)
-      : clampNeed(state.needs.energy - d.energy * elapsedMin)
+    hunger: clampNeed(w.hunger - d.hunger * mult * elapsedMin),
+    happiness: clampNeed(w.happiness - d.happiness * mult * elapsedMin),
+    cleanliness,
+    bladder,
+    hygiene: computeCompositeHygiene(cleanliness, bladder),
+    energy: state.isSleeping ? clampNeed(w.energy + GAME_CONFIG.sleepEnergyPerMinute * elapsedMin) : clampNeed(w.energy - d.energy * elapsedMin)
   };
 }
 
@@ -141,7 +157,7 @@ export function mergeGameState(
     ...base,
     ...src,
     version: GAME_CONFIG.stateVersion,
-    needs: { ...base.needs, ...(src.needs ?? {}) },
+    needs: migrateNeeds(src.needs, base.needs),
     ownedItems: Array.isArray(src.ownedItems) ? src.ownedItems : base.ownedItems,
     foodInventory: sanitizeFoodInventory(src.foodInventory),
     equippedWardrobe: { ...base.equippedWardrobe, ...(src.equippedWardrobe ?? {}), outfit: src.equippedWardrobe?.outfit ?? null },
@@ -151,28 +167,16 @@ export function mergeGameState(
     lastAffection: src.lastAffection ?? null,
     highScore: typeof src.highScore === 'number' ? src.highScore : 0,
     streak: normalizeStreak(src.streak, now),
-    activityLog: Array.isArray(src.activityLog)
-      ? src.activityLog.slice(0, COUPLE_CONFIG.maxActivityLog)
-      : [],
+    activityLog: Array.isArray(src.activityLog) ? src.activityLog.slice(0, COUPLE_CONFIG.maxActivityLog) : [],
     soundMuted: localSoundMuted ?? Boolean(src.soundMuted)
   };
 }
-
 export function loadGameState(): GameState {
   try {
     const raw = window.localStorage.getItem(GAME_CONFIG.storageKey);
-    if (!raw) return mergeGameState(null, Date.now());
-    const parsed = JSON.parse(raw) as Partial<GameState>;
-    return mergeGameState(parsed, Date.now());
-  } catch {
-    return mergeGameState(null, Date.now());
-  }
+    return mergeGameState(raw ? (JSON.parse(raw) as Partial<GameState>) : null, Date.now());
+  } catch { return mergeGameState(null, Date.now()); }
 }
-
 export function persistGameState(state: GameState): void {
-  try {
-    window.localStorage.setItem(GAME_CONFIG.storageKey, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota / private mode failures gracefully.
-  }
+  try { window.localStorage.setItem(GAME_CONFIG.storageKey, JSON.stringify(state)); } catch { /* ignore */ }
 }

@@ -1,3 +1,4 @@
+import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, RoomDecorMap } from '../../types/game';
 
@@ -61,7 +62,7 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DPr
     return (
       <>
         {roomDecor.accent === 'toilet_plant_fern' && (
-          <group position={[-1.44, 0, -1.24]}>
+          <group position={BATHROOM_CONFIG.props.spaFern.position}>
             <mesh position={[0, 0.18, 0]}>
               <cylinderGeometry args={[0.17, 0.14, 0.36, 16]} />
               <meshStandardMaterial color="#E6F3F5" roughness={0.45} />
@@ -75,7 +76,7 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DPr
           </group>
         )}
         {roomDecor.shelf === 'toilet_candles' && (
-          <group position={[-0.62, 0, -1.28]}>
+          <group position={BATHROOM_CONFIG.props.candles.position}>
             <mesh position={[0, 0.22, 0]}>
               <cylinderGeometry args={[0.17, 0.15, 0.045, 18]} />
               <meshStandardMaterial color="#FFFDF9" roughness={0.4} />
