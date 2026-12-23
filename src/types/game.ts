@@ -46,13 +46,15 @@ export interface PetNeeds {
   hygiene: number; // 0..100
 }
 
-export type WardrobeSlot = 'hat' | 'glasses' | 'collar';
+export type WardrobeSlot = 'hat' | 'glasses' | 'collar' | 'outfit';
 export type RoomSlot = 'rug' | 'plant' | 'lights' | 'windowTheme';
+export type UiMode = 'room' | 'wardrobe';
 
 export interface EquippedWardrobe {
   hat: string | null;
   glasses: string | null;
   collar: string | null;
+  outfit: string | null;
 }
 
 export interface EquippedRoom {

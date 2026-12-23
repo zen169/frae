@@ -5,6 +5,7 @@ import { SHOP_ITEMS } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { EquippedWardrobe, FreyaNodeName } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
+import { FreyaOutfitMesh } from './FreyaOutfits';
 
 interface FreyaAccessoriesProps {
   nodes: FreyaNodeMap;
@@ -110,6 +111,7 @@ export function FreyaAccessories({ nodes, equipped }: FreyaAccessoriesProps) {
   const hat = getItem(equipped.hat);
   const glasses = getItem(equipped.glasses);
   const collar = getItem(equipped.collar);
+  const outfit = getItem(equipped.outfit);
 
   useEffect(() => {
     const collarNode: Object3D | undefined = nodes['Collar' as FreyaNodeName];
@@ -137,6 +139,11 @@ export function FreyaAccessories({ nodes, equipped }: FreyaAccessoriesProps) {
         createPortal(
           <GlassesMesh id={glasses.id} color={glasses.color} accent={glasses.accentColor ?? '#CBE8FF'} />,
           nodes.Anchor_Glasses
+        )}
+      {outfit && nodes.Body &&
+        createPortal(
+          <FreyaOutfitMesh id={outfit.id} color={outfit.color} accent={outfit.accentColor ?? '#FFF3E2'} />,
+          nodes.Body
         )}
     </>
   );

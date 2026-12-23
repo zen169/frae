@@ -15,7 +15,7 @@ interface ShopGridProps {
   onBuyOrEquip: (item: ShopItem) => void;
 }
 
-const SLOT_LABELS: Record<string, string> = { hat: 'Hat', glasses: 'Glasses', collar: 'Collar' };
+const SLOT_LABELS: Record<string, string> = { hat: 'Hat', glasses: 'Glasses', collar: 'Collar', outfit: 'Clothes' };
 
 export function ShopGrid({
   tab, decorRoom, coins, ownedItems, foodInventory,

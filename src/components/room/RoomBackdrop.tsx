@@ -12,7 +12,7 @@ interface RoomBackdropProps {
  * Matches each room's 3D palette so transitions and WebGL startup stay seamless.
  */
 export function RoomBackdrop({ isSleeping = false, activeRoom = 'house' }: RoomBackdropProps) {
-  const pal = THEME_CONFIG.rooms3D[isSleeping ? 'bedroom' : activeRoom];
+  const pal = THEME_CONFIG.rooms3D[activeRoom === 'bedroom' ? (isSleeping ? 'bedroom' : 'bedroomLit') : isSleeping ? 'bedroom' : activeRoom];
 
   return (
     <div

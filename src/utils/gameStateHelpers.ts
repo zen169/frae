@@ -144,7 +144,7 @@ export function mergeGameState(
     needs: { ...base.needs, ...(src.needs ?? {}) },
     ownedItems: Array.isArray(src.ownedItems) ? src.ownedItems : base.ownedItems,
     foodInventory: sanitizeFoodInventory(src.foodInventory),
-    equippedWardrobe: { ...base.equippedWardrobe, ...(src.equippedWardrobe ?? {}) },
+    equippedWardrobe: { ...base.equippedWardrobe, ...(src.equippedWardrobe ?? {}), outfit: src.equippedWardrobe?.outfit ?? null },
     equippedRoom,
     equippedDecorByRoom,
     stickyNote: { ...base.stickyNote, ...(src.stickyNote ?? {}) },

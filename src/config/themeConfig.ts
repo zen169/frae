@@ -102,6 +102,13 @@ export const THEME_CONFIG = {
       rugOuter: '#77C3D4', rugMid: '#E9F9FC', rugInner: '#4DA6BC',
       accent: '#B9E3E8', curtain: '#BFE4EA', skyTop: '#AEE4FA', skyBottom: '#E8FAFF'
     },
+    bedroomLit: {
+      wall: '#EDE5F5', wainscot: '#DFD2EC', trim: '#C6B3D8', baseboard: '#B099C6',
+      floorA: '#BA9476', floorB: '#AC8668', floorLine: '#846046',
+      ambientBgTop: '#EAE1F3', ambientBgBottom: '#CFBEDD', fogColor: '#E5DCEF',
+      rugOuter: '#A68CE0', rugMid: '#F3EEFF', rugInner: '#7C60B8',
+      accent: '#FFE29C', curtain: '#C7B4DE', skyTop: '#B5DCFF', skyBottom: '#FFF1D9'
+    },
     bedroom: {
       wall: '#404569', wainscot: '#313654', trim: '#525882', baseboard: '#252940',
       floorA: '#6E503F', floorB: '#624536', floorLine: '#432D22',
@@ -146,13 +153,8 @@ export const THEME_CONFIG = {
   },
   /** Bottom-to-top liquid fill colors & percentage thresholds. */
   liquidNav: {
-    highThreshold: 70,
-    midThreshold: 50,
-    lowThreshold: 30,
-    highColor: '#22C55E',
-    midColor: '#EAB308',
-    lowColor: '#F97316',
-    criticalColor: '#EF4444'
+    highThreshold: 70, midThreshold: 50, lowThreshold: 30,
+    highColor: '#22C55E', midColor: '#EAB308', lowColor: '#F97316', criticalColor: '#EF4444'
   },
   /** Matched to real puppy Freya: warm golden-biscuit/light fawn & creamy white. */
   freya: {

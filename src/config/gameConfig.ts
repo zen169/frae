@@ -71,7 +71,7 @@ export const GAME_CONFIG = {
     lastUpdatedAt: Date.now(),
     ownedItems: [],
     foodInventory: { ...DEFAULT_FOOD_INVENTORY },
-    equippedWardrobe: { hat: null, glasses: null, collar: null },
+    equippedWardrobe: { hat: null, glasses: null, collar: null, outfit: null },
     equippedRoom: { rug: null, plant: null, lights: null, windowTheme: null },
     equippedDecorByRoom: { house: {}, kitchen: {}, toilet: {}, bedroom: {} },
     stickyNote: {

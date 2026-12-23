@@ -126,6 +126,11 @@ export function applyClothingShopAction(
   };
 }
 
+export function applySetWardrobeSlotAction(prev: GameState, slot: WardrobeSlot, itemId: string | null, now: number): GameState | null {
+  if (itemId !== null && !prev.ownedItems.includes(itemId)) return null;
+  if (prev.equippedWardrobe[slot] === itemId) return prev;
+  return { ...prev, lastUpdatedAt: now, equippedWardrobe: { ...prev.equippedWardrobe, [slot]: itemId } };
+}
 export function applyMiniGameAction(prev: GameState, score: number, coinsEarned: number, xpEarned: number, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const isNewBest = score > base.highScore;

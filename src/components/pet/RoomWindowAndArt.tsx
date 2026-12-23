@@ -12,6 +12,8 @@ interface RoomWindowAndArtProps {
   showFairyLights: boolean;
   lightsColor?: string;
   lightsGlowColor?: string;
+  windowX?: number;
+  artX?: number;
 }
 
 const BULB_XS = [-2.2, -1.65, -1.1, -0.55, 0, 0.55, 1.1, 1.65, 2.2];
@@ -23,7 +25,8 @@ const bulbSagY = (x: number) => -Math.cos((x / 2.2) * (Math.PI / 2)) * 0.24;
  */
 export function RoomWindowAndArt({
   backZ, isNight, isSunset, skyColor, horizonColor, trimColor, curtainColor,
-  showFairyLights, lightsColor = '#FFF4B8', lightsGlowColor = '#FFD86B'
+  showFairyLights, lightsColor = '#FFF4B8', lightsGlowColor = '#FFD86B',
+  windowX = -0.56, artX = 0.62
 }: RoomWindowAndArtProps) {
   const frameCol = isNight ? '#EDE4D8' : '#FFFDF9';
 
@@ -37,7 +40,7 @@ export function RoomWindowAndArt({
   return (
     <>
       {/* Arched Window on back wall */}
-      <group position={[-0.56, 1.84, backZ + 0.045]}>
+      <group position={[windowX, 1.84, backZ + 0.045]}>
         <mesh position={[0, 0.22, -0.01]}>
           <cylinderGeometry args={[0.46, 0.46, 0.05, 24]} />
           <meshStandardMaterial color={frameCol} roughness={0.62} />
@@ -108,7 +111,7 @@ export function RoomWindowAndArt({
       )}
 
       {/* Framed Heart Wall Art + mini wall shelf */}
-      <group position={[0.62, 1.96, backZ + 0.045]}>
+      <group position={[artX, 1.96, backZ + 0.045]}>
         <mesh><boxGeometry args={[0.62, 0.74, 0.05]} /><meshStandardMaterial color="#B98359" roughness={0.7} /></mesh>
         <mesh position={[0, 0, 0.028]}><planeGeometry args={[0.5, 0.62]} /><meshStandardMaterial color="#FFF3E6" roughness={0.9} /></mesh>
         <mesh position={[-0.065, 0.04, 0.038]}><sphereGeometry args={[0.078, 14, 12]} /><meshStandardMaterial color="#EE8B79" roughness={0.6} /></mesh>

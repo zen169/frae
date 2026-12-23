@@ -16,7 +16,7 @@ interface RoomTransitionOverlayProps {
  */
 export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: RoomTransitionOverlayProps) {
   const [visible, setVisible] = useState(false);
-  const [veilIsNight, setVeilIsNight] = useState(isSleeping || activeRoom === 'bedroom');
+  const [veilIsNight, setVeilIsNight] = useState(isSleeping);
   const prevRoomRef = useRef<ActiveRoom>(activeRoom);
   const onSwapRef = useRef(onSwapRoom);
   onSwapRef.current = onSwapRoom;
@@ -26,7 +26,7 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
     prevRoomRef.current = activeRoom;
     const { swapDelayMs, totalDurationMs } = THEME_CONFIG.roomTransition;
 
-    setVeilIsNight(isSleeping || activeRoom === 'bedroom');
+    setVeilIsNight(isSleeping);
     setVisible(true);
 
     const swapTimer = window.setTimeout(() => {

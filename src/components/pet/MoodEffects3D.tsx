@@ -78,7 +78,7 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping }: MoodEffects3DPr
     const t = clockRef.current;
 
     if (groupRef.current) {
-      groupRef.current.position.set(petPoseRef.current.x, petPoseRef.current.y, 0);
+      groupRef.current.position.set(petPoseRef.current.x, petPoseRef.current.y, petPoseRef.current.z);
     }
 
     PUFF_SEEDS.forEach((s, idx) => {

@@ -1,12 +1,17 @@
 import { useEffect, useMemo } from 'react';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createBacksplashTexture } from '../../utils/roomTextures';
+import { BedroomProps3D } from './BedroomProps3D';
 import { RoomDecorExtras3D } from './RoomDecorExtras3D';
 
 interface RoomProps3DProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
+  isWardrobe: boolean;
   equippedDecorByRoom: EquippedDecorByRoom;
+  onClickBedroomBed: () => void;
+  onClickBedroomLamp: () => void;
+  onClickBedroomCabinet: () => void;
 }
 
 function PottedPlant({ position }: { position: [number, number, number] }) {
@@ -46,7 +51,10 @@ function CozyPetBed({ position, upgraded, velvet }: { position: [number, number,
  * Room-specific stylized 3D prop clusters (`house`, `kitchen`, `toilet`, `bedroom`)
  * plus owned Shop Room Decor (`plant_bed`, room props).
  */
-export function RoomProps3D({ activeRoom, isSleeping, equippedDecorByRoom }: RoomProps3DProps) {
+export function RoomProps3D({
+  activeRoom, isSleeping, isWardrobe, equippedDecorByRoom,
+  onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
+}: RoomProps3DProps) {
   const roomDecor = equippedDecorByRoom[activeRoom] ?? {};
   const hasBed = equippedDecorByRoom.house?.plant === 'plant_bed';
   const hasRoyalBed = equippedDecorByRoom.bedroom?.bed === 'bedroom_bed_royal';
@@ -139,17 +147,15 @@ export function RoomProps3D({ activeRoom, isSleeping, equippedDecorByRoom }: Roo
       )}
 
       {activeRoom === 'bedroom' && (
-        <>
-          <CozyPetBed position={[0.96, 0, -1.22]} upgraded={hasBed || hasRoyalBed} velvet={hasRoyalBed} />
-          {/* Nightstand with warm glowing lamp */}
-          <group position={[-0.98, 0, -1.3]}>
-            <mesh position={[0, 0.34, 0]}><boxGeometry args={[0.5, 0.68, 0.42]} /><meshStandardMaterial color="#7C5A46" roughness={0.72} /></mesh>
-            <mesh position={[0, 0.34, 0.22]}><sphereGeometry args={[0.032, 10, 8]} /><meshStandardMaterial color="#F5C451" metalness={0.6} roughness={0.3} /></mesh>
-            <mesh position={[0, 0.78, 0]}><cylinderGeometry args={[0.045, 0.075, 0.2, 12]} /><meshStandardMaterial color="#D9B996" roughness={0.5} /></mesh>
-            <mesh position={[0, 0.98, 0]}><cylinderGeometry args={[0.13, 0.22, 0.24, 16]} /><meshBasicMaterial color={isSleeping ? '#FFE8A3' : '#FFF3C4'} /></mesh>
-            <pointLight position={[0, 1.05, 0.25]} color="#FFD68A" intensity={isSleeping ? 2.4 : 2.8} distance={4.8} decay={2} />
-          </group>
-        </>
+        <BedroomProps3D
+          isSleeping={isSleeping}
+          isWardrobe={isWardrobe}
+          upgradedBed={hasBed || hasRoyalBed}
+          velvetBed={hasRoyalBed}
+          onClickBed={onClickBedroomBed}
+          onClickLamp={onClickBedroomLamp}
+          onClickCabinet={onClickBedroomCabinet}
+        />
       )}
       <RoomDecorExtras3D activeRoom={activeRoom} roomDecor={roomDecor} />
     </group>

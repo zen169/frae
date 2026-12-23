@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { createFloorTexture } from '../../utils/roomTextures';
@@ -8,6 +9,7 @@ interface Room3DProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
   equippedDecorByRoom: EquippedDecorByRoom;
+  onFloorClick?: () => void;
 }
 
 const BACK_W = 5.8;
@@ -50,12 +52,13 @@ function WallPanel({
  * Lightweight cozy 3D room shell: wooden/tile floor, wide angled 3-wall wrap (±45° safe),
  * wainscoting trim, corner moldings, arched window, framed art, fairy lights, & rug.
  */
-export function Room3D({ activeRoom, isSleeping, equippedDecorByRoom }: Room3DProps) {
-  const pal = THEME_CONFIG.rooms3D[activeRoom];
+export function Room3D({ activeRoom, isSleeping, equippedDecorByRoom, onFloorClick }: Room3DProps) {
+  const pal = THEME_CONFIG.rooms3D[activeRoom === 'bedroom' ? (isSleeping ? 'bedroom' : 'bedroomLit') : activeRoom];
   const roomDecor = equippedDecorByRoom[activeRoom] ?? {};
   const houseWindow = equippedDecorByRoom.house?.windowTheme ?? null;
-  const isNight = isSleeping || activeRoom === 'bedroom' || houseWindow === 'window_starry';
+  const isNight = isSleeping || houseWindow === 'window_starry';
   const isSunset = !isNight && houseWindow === 'window_sunset';
+  const isBedroom = activeRoom === 'bedroom';
 
   const skyColor = isNight ? '#192042' : isSunset ? '#FF9D72' : pal.skyTop;
   const horizonColor = isNight ? '#344173' : isSunset ? '#FFD7A3' : pal.skyBottom;
@@ -80,8 +83,12 @@ export function Room3D({ activeRoom, isSleeping, equippedDecorByRoom }: Room3DPr
 
   return (
     <group name="Room3D">
-      {/* Wide wooden plank / pastel tile floor */}
-      <mesh position={[0, 0, 2.2]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Wide wooden plank / pastel tile floor (tap in Bedroom to hop off the bed) */}
+      <mesh
+        position={[0, 0, 2.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        onClick={(e) => { if (onFloorClick && e.delta <= 8) { e.stopPropagation(); onFloorClick(); } }}
+      >
         <planeGeometry args={[20, 16]} />
         <meshStandardMaterial map={floorTex} roughness={activeRoom === 'toilet' ? 0.55 : 0.78} metalness={0.02} />
       </mesh>
@@ -116,6 +123,8 @@ export function Room3D({ activeRoom, isSleeping, equippedDecorByRoom }: Room3DPr
         showFairyLights={Boolean(roomDecor.lights)}
         lightsColor={isSpaLights ? '#D8FAFF' : isStarLights ? '#FFF5C2' : '#FFF4B8'}
         lightsGlowColor={isSpaLights ? '#7EDCF5' : isStarLights ? '#FFE180' : '#FFD86B'}
+        windowX={isBedroom ? PET_LAYOUT_CONFIG.bedroomProps.windowX : undefined}
+        artX={isBedroom ? PET_LAYOUT_CONFIG.bedroomProps.artX : undefined}
       />
 
       {/* Cozy layered floor rug reflecting equipped Shop Rug */}

@@ -15,8 +15,8 @@ export const PET_LAYOUT_CONFIG = {
   lighting: {
     toneMappingExposureDay: 1.05,
     toneMappingExposureNight: 0.96,
-    fogNear: 7.6,
-    fogFar: 19.5,
+    fogNear: 8.4,
+    fogFar: 21.0,
     day: {
       ambientIntensity: 0.36,
       ambientColor: '#FFF3E0',
@@ -81,7 +81,31 @@ export const PET_LAYOUT_CONFIG = {
     dropGravity: 17,
     followLerp: 13,
     maxTiltRad: 0.22,
-    tiltVelScale: 0.085
+    tiltVelScale: 0.085,
+    pickupZoomOffsetZ: 1.25,
+    pickupZoomDamping: 5.2
+  },
+
+  /** Interactive Bedroom 3D prop positions & bounds (portrait-mobile safe). */
+  bedroomProps: {
+    windowX: 0.56,
+    artX: 1.32,
+    cabinet: { position: [-0.86, 0, -1.56] as [number, number, number], width: 0.88, height: 1.94, depth: 0.48 },
+    bed: {
+      position: [0.46, 0, -1.18] as [number, number, number],
+      restY: 0.19,
+      dropRadiusX: 0.4,
+      dropRadiusZ: 0.48,
+      facingYaw: -0.22,
+      sleepYOffset: -0.075
+    },
+    lamp: { position: [1.12, 0, -1.36] as [number, number, number] },
+    bedCamera: {
+      position: [0.68, 1.24, 3.68] as [number, number, number],
+      lookAt: [0.68, 0.72, -1.2] as [number, number, number],
+      damping: 5.8
+    },
+    moveLerp: 6.5
   },
 
   headTracking: {

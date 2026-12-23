@@ -6,12 +6,12 @@ import { isFirebaseConfigured } from '../lib/firebase';
 import { pushRoomState, subscribeToRoom } from '../lib/syncRoom';
 import type {
   ActiveRoom, AffectionType, CouplePlayer, GameState,
-  ShopItem, StickyNoteColor, SyncStatus, TouchPart
+  ShopItem, StickyNoteColor, SyncStatus, TouchPart, WardrobeSlot
 } from '../types/game';
 import {
   applyAffectionAction, applyBathAction, applyBuyAndEquipRoomDecorAction,
   applyBuyFoodAction, applyClothingShopAction, applyFeedFromInventoryAction,
-  applyMiniGameAction, applyReviveAction, applySleepAction, applyStartFreshAction,
+  applyMiniGameAction, applyReviveAction, applySetWardrobeSlotAction, applySleepAction, applyStartFreshAction,
   applyStickyNoteAction, applyTouchAction, type RewardResult
 } from '../utils/gameActions';
 import {
@@ -115,6 +115,11 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     return status;
   }, [actor, buyAndEquipRoomDecor, commit]);
 
+  const setWardrobeSlot = useCallback((slot: WardrobeSlot, itemId: string | null) => {
+    const next = applySetWardrobeSlotAction(stateRef.current, slot, itemId, Date.now());
+    if (next) commit(next);
+  }, [commit]);
+
   const finishMiniGame = useCallback((score: number, coins: number, xp: number) => {
     const { next, result } = applyMiniGameAction(stateRef.current, score, coins, xp, actor, Date.now());
     commit(next);
@@ -152,7 +157,7 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   return {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
     rewardTouch, buyFood, feedFromInventory, popBathBubble, toggleSleep,
-    buyAndEquipRoomDecor, buyOrEquipItem, finishMiniGame,
+    buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, finishMiniGame,
     updateStickyNote, sendAffection, reviveStreak, startFreshStreak, toggleMute
   };
 }

@@ -40,6 +40,9 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'collar_mint', name: 'Mint Collar', emoji: '\uD83D\uDC9A', price: 40, category: 'clothing', slot: 'collar', color: '#5CB08B', accentColor: '#FFE599' },
   { id: 'collar_berry', name: 'Berry Collar', emoji: '\uD83D\uDC97', price: 45, category: 'clothing', slot: 'collar', color: '#E06D94', accentColor: '#FFF8EE' },
   { id: 'collar_sky', name: 'Sky Collar', emoji: '\uD83D\uDC99', price: 40, category: 'clothing', slot: 'collar', color: '#68B2E8', accentColor: '#F5C451' },
+  { id: 'outfit_sweater', name: 'Cozy Sweater', emoji: '\uD83E\uDDF6', price: 65, category: 'clothing', slot: 'outfit', color: '#E07A6A', accentColor: '#FFF3E2' },
+  { id: 'outfit_vest', name: 'Puffer Vest', emoji: '\uD83E\uDDBA', price: 75, category: 'clothing', slot: 'outfit', color: '#5C9E7D', accentColor: '#F5E9C8' },
+  { id: 'outfit_hoodie', name: 'Starry Hoodie', emoji: '\uD83E\uDDE5', price: 85, category: 'clothing', slot: 'outfit', color: '#6C72C9', accentColor: '#FFE599' },
 
   // House Decorations (v4 IDs preserved)
   { id: 'rug_heart', name: 'Heart Rug', emoji: '\uD83D\uDC96', price: 55, category: 'decor', room: 'house', slot: 'rug', color: '#F4A9B8', accentColor: '#FFF2F5' },

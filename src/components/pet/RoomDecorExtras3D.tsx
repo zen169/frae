@@ -106,7 +106,7 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DPr
 
   if (activeRoom === 'bedroom' && roomDecor.lamp === 'bedroom_lamp_moon') {
     return (
-      <group position={[-0.96, 1.38, -1.12]}>
+      <group position={[1.12, 1.34, -1.26]}>
         <mesh>
           <sphereGeometry args={[0.145, 18, 14]} />
           <meshBasicMaterial color="#FFF3BF" toneMapped={false} />
