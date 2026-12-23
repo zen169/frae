@@ -55,11 +55,8 @@ export const PET_LAYOUT_CONFIG = {
     }
   },
 
-  roomTransition: {
-    glideZ: 0.42,
-    glideY: 0.08,
-    damping: 7.5
-  },
+  roomTransition: { glideZ: 0.42, glideY: 0.08, damping: 7.5 },
+  propHover: { lerpSpeed: 10, maxScale: 1.018, maxEmissive: 0.04, emissiveColor: '#FFE6B8', emissiveIntensity: 0.02 },
 
   cameraOrbit: {
     maxYawRad: Math.PI / 4, // ±45° = 90° total horizontal look-around

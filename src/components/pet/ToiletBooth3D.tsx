@@ -1,27 +1,20 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { RoundedBox } from '@react-three/drei';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import type { ToiletPhase } from '../../types/game';
 import { createPlumStallTexture } from '../../utils/roomTextures';
+import { SmoothHoverGroup } from './SmoothHoverGroup';
 
 interface ToiletBooth3DProps {
-  hovered: boolean;
+  interactive: boolean;
   phase: ToiletPhase;
-  bind: (onClick: () => void) => {
-    onPointerOver: (e: ThreeEvent<PointerEvent>) => void;
-    onPointerOut: () => void;
-    onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
-    onClick: (e: ThreeEvent<MouseEvent>) => void;
-  };
   onClick: () => void;
 }
 
-function SeashellToilet3D({ hovered, bind, onClick }: Pick<ToiletBooth3DProps, 'hovered' | 'bind' | 'onClick'>) {
+function SeashellToilet3D({ interactive, onClick }: Pick<ToiletBooth3DProps, 'interactive' | 'onClick'>) {
   const lobes = [-0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54];
-  const em = hovered ? '#FFE3A3' : '#000000';
-  const ei = hovered ? 0.3 : 0;
 
   return (
     <group position={[0, 0.04, -0.2]}>
@@ -40,22 +33,22 @@ function SeashellToilet3D({ hovered, bind, onClick }: Pick<ToiletBooth3DProps, '
       </group>
       <mesh position={[0.28, 0.62, -0.08]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.022, 0.022, 0.1, 8]} /><meshStandardMaterial color="#F5C451" metalness={0.74} roughness={0.22} /></mesh>
 
-      {/* ONLY the toilet seat/bowl mesh group is clickable w/ warm hover highlight */}
-      <group name="ToiletSeatHit" position={[0, 0, 0.16]} scale={hovered ? 1.045 : 1} {...bind(onClick)}>
-        <mesh position={[0, 0.24, -0.02]}><cylinderGeometry args={[0.28, 0.2, 0.46, 22]} /><meshStandardMaterial color="#FFFFFF" roughness={0.18} emissive={em} emissiveIntensity={ei * 0.6} /></mesh>
-        <mesh position={[0, 0.46, 0]} scale={[1.06, 0.55, 1.15]}><sphereGeometry args={[0.29, 20, 14]} /><meshStandardMaterial color="#F7FCFD" roughness={0.18} emissive={em} emissiveIntensity={ei * 0.85} /></mesh>
-        <mesh position={[0, 0.52, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.02, 1.14, 1]}><torusGeometry args={[0.24, 0.045, 10, 22]} /><meshStandardMaterial color="#FFFFFF" roughness={0.22} emissive={em} emissiveIntensity={ei} /></mesh>
+      {/* ONLY the toilet seat/bowl mesh group is clickable w/ smooth subtle hover */}
+      <SmoothHoverGroup name="ToiletSeatHit" position={[0, 0, 0.16]} interactive={interactive} onClick={onClick} scaleLift={1.018} emissiveIntensity={0.14}>
+        <mesh position={[0, 0.24, -0.02]}><cylinderGeometry args={[0.28, 0.2, 0.46, 22]} /><meshStandardMaterial color="#FFFFFF" roughness={0.18} /></mesh>
+        <mesh position={[0, 0.46, 0]} scale={[1.06, 0.55, 1.15]}><sphereGeometry args={[0.29, 20, 14]} /><meshStandardMaterial color="#F7FCFD" roughness={0.18} /></mesh>
+        <mesh position={[0, 0.52, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.02, 1.14, 1]}><torusGeometry args={[0.24, 0.045, 10, 22]} /><meshStandardMaterial color="#FFFFFF" roughness={0.22} /></mesh>
         {/* Subtle inner water hint inside bowl */}
-        <mesh position={[0, 0.505, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.92, 1.04, 1]}><circleGeometry args={[0.2, 18]} /><meshStandardMaterial color="#9BE3F7" roughness={0.12} metalness={0.08} /></mesh>
+        <mesh position={[0, 0.505, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.92, 1.04, 1]}><circleGeometry args={[0.2, 18]} /><meshStandardMaterial color="#9BE3F7" roughness={0.12} metalness={0.08} userData={{ noHoverGlow: true }} /></mesh>
         {/* Tight invisible collider strictly around the seat/bowl for comfy mobile taps */}
         <mesh position={[0, 0.36, 0]}><cylinderGeometry args={[0.35, 0.31, 0.5, 12]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
-      </group>
+      </SmoothHoverGroup>
     </group>
   );
 }
 
 /** Tall toilet stall w/ collision-free wall bounds, plum patterned wall, & seat-only clickable seashell toilet. */
-export function ToiletBooth3D({ hovered, phase, bind, onClick }: ToiletBooth3DProps) {
+export function ToiletBooth3D({ interactive, phase, onClick }: ToiletBooth3DProps) {
   const boothRef = useRef<Group>(null), doorRef = useRef<Group>(null), wobbleT = useRef(0);
   const plumTex = useMemo(() => createPlumStallTexture(), []);
   useEffect(() => () => plumTex.dispose(), [plumTex]);
@@ -81,7 +74,7 @@ export function ToiletBooth3D({ hovered, phase, bind, onClick }: ToiletBooth3DPr
       <RoundedBox args={[b.width + 0.08, 0.12, b.depth + 0.08]} radius={0.04} smoothness={3} position={[0, b.height + 0.06, 0]}><meshStandardMaterial color="#8BD4E0" roughness={0.42} /></RoundedBox>
       {/* Floor slab fitted cleanly inside walls */}
       <mesh position={[0, 0.02, 0]}><boxGeometry args={[b.width - 0.09, 0.04, b.depth - 0.08]} /><meshStandardMaterial color="#CBEBF4" roughness={0.55} /></mesh>
-      <SeashellToilet3D hovered={hovered} bind={bind} onClick={onClick} />
+      <SeashellToilet3D interactive={interactive} onClick={onClick} />
       <group ref={doorRef} position={[hw - 0.06, 0.12 + doorH / 2, b.depth / 2 + 0.015]}>
         <RoundedBox args={[doorW, doorH, 0.055]} radius={0.025} smoothness={2} position={[-doorW / 2, 0, 0]}><meshStandardMaterial color="#E6F5F8" roughness={0.44} /></RoundedBox>
         <group position={[-doorW / 2, 0.25, 0.036]}>

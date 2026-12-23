@@ -92,7 +92,8 @@ export function App() {
   }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
   const handleOpenFoodStore = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setUiMode('foodStore'); }, [closeOverlays, state.soundMuted]);
   const handleClickBathroomTub = useCallback(() => { closeOverlays(); toilet.cancelToiletSequence(); if (state.isSleeping) gs.toggleSleep(); bath.enterBath(); }, [bath.enterBath, closeOverlays, gs, state.isSleeping, toilet.cancelToiletSequence]);
-  const handleSelectRoom = useCallback((room: ActiveRoom) => { playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); setActiveRoom(room); if (room !== 'bedroom') { setIsOnBed(false); if (state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } } }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
+  const handleSwapRoom = useCallback((room: ActiveRoom) => { setVisualRoom(room); if (room !== 'bedroom') setIsOnBed(false); }, []);
+  const handleSelectRoom = useCallback((room: ActiveRoom) => { playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); setActiveRoom(room); if (room !== 'bedroom' && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [closeOverlays, fx, gs, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
   const handleSetOnBed = useCallback((onBed: boolean) => { setIsOnBed(onBed); if (!onBed && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [fx.showToast, gs.toggleSleep, state.isSleeping]);
   const handleToggleLamp = useCallback(() => { playSound('tap', state.soundMuted); const sleeping = gs.toggleSleep(); if (sleeping) setIsOnBed(true); fx.showToast(sleeping ? 'Sweet dreams, Freya!' : 'Good morning, Freya!'); }, [fx.showToast, gs.toggleSleep, state.soundMuted]);
   const handleClickBedroomBed = useCallback(() => { playSound('tap', state.soundMuted); setIsOnBed(true); setHappyPulseId((n) => n + 1); fx.showToast('Cozy on the bed!'); }, [fx.showToast, state.soundMuted]);
@@ -138,7 +139,7 @@ export function App() {
           onClickBedroomCabinet={handleOpenWardrobe} onCustomModelStatus={setUsingCustomGlb}
           onExportReady={(fn) => { exportFnRef.current = fn; }} onTouchPart={actions.handleTouchPart}
         />
-        <RoomTransitionOverlay activeRoom={activeRoom} isSleeping={state.isSleeping} onSwapRoom={setVisualRoom} />
+        <RoomTransitionOverlay activeRoom={activeRoom} isSleeping={state.isSleeping} onSwapRoom={handleSwapRoom} />
         {bathMode && <BathBubbles bubbles={fx.bubbles} onPop={actions.handlePopBubble} />}
         <ParticleLayer particles={fx.particles} />
         {affectionBanner && <div className="toast-pop pointer-events-none absolute left-1/2 top-[90px] z-30 whitespace-nowrap rounded-full border border-[#EBB0A3] bg-[#FBE6E0]/95 px-3.5 py-1 text-xs font-bold text-[#943B2E] shadow-md backdrop-blur-md">{affectionBanner}</div>}

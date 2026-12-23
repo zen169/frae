@@ -10,6 +10,7 @@ import { createSoftShadowTexture } from '../../utils/roomTextures';
 
 export interface PetPoseState { x: number; y: number; z: number; baseY: number }
 type FocusMode = 'room' | 'bath' | 'booth' | 'wardrobe' | 'bed' | 'decorate';
+const CUT_MODES = new Set<FocusMode>(['bath', 'booth', 'bed', 'wardrobe']);
 
 const [CAM_X, CAM_Y, CAM_Z] = PET_LAYOUT_CONFIG.camera.position;
 const [LOOK_X, LOOK_Y, LOOK_Z] = PET_LAYOUT_CONFIG.camera.lookAt;
@@ -34,7 +35,7 @@ interface CameraOrbitRigProps {
   isHiddenRef: React.MutableRefObject<boolean>;
 }
 
-/** Smooth ±45° orbit camera w/ room glide, pickup zoom-out, Bed/Wardrobe/Decorate lerp, & snappy Bath/Booth cuts. */
+/** Smooth ±45° orbit camera w/ room glide, pickup zoom-out, Decorate lerp, & snappy Bath/Booth/Bed/Wardrobe cuts. */
 export function CameraOrbitRig({
   activeRoom, isWardrobe, isDecorate, isBath, isOnBed, toiletPhase, isPickedUpRef, targetYawRef, targetPitchRef, isHiddenRef
 }: CameraOrbitRigProps) {
@@ -60,7 +61,7 @@ export function CameraOrbitRig({
     if (isHiddenRef.current) return;
     const dt = Math.min(rawDelta, 0.05), pk = PET_LAYOUT_CONFIG.pickup;
     const prevMode = prevFocusModeRef.current;
-    const shouldCut = prevMode !== focusMode && (prevMode === 'bath' || prevMode === 'booth' || focusMode === 'bath' || focusMode === 'booth');
+    const shouldCut = prevMode !== focusMode && (CUT_MODES.has(prevMode) || CUT_MODES.has(focusMode));
     prevFocusModeRef.current = focusMode;
 
     if (shouldCut) {
@@ -90,18 +91,18 @@ export function CameraOrbitRig({
     }
 
     if (focusMode === 'wardrobe') {
-      const wc = WARDROBE_CONFIG.camera, wk = 1 - Math.exp(-wc.damping * dt);
+      const wc = WARDROBE_CONFIG.camera;
       TARGET_POS.set(wc.position[0], wc.position[1], wc.position[2]);
       TARGET_LOOK.set(wc.lookAt[0], wc.lookAt[1], wc.lookAt[2]);
-      camera.position.lerp(TARGET_POS, wk); lookVecRef.current.lerp(TARGET_LOOK, wk); camera.lookAt(lookVecRef.current);
+      camera.position.copy(TARGET_POS); lookVecRef.current.copy(TARGET_LOOK); camera.lookAt(TARGET_LOOK);
       return;
     }
 
     if (focusMode === 'bed') {
-      const bc = PET_LAYOUT_CONFIG.bedroomProps.bedCamera, bk = 1 - Math.exp(-bc.damping * dt);
-      TARGET_POS.set(bc.position[0], bc.position[1], bc.position[2] + pickupZoomRef.current);
+      const bc = PET_LAYOUT_CONFIG.bedroomProps.bedCamera;
+      TARGET_POS.set(bc.position[0], bc.position[1], bc.position[2]);
       TARGET_LOOK.set(bc.lookAt[0], bc.lookAt[1], bc.lookAt[2]);
-      camera.position.lerp(TARGET_POS, bk); lookVecRef.current.lerp(TARGET_LOOK, bk); camera.lookAt(lookVecRef.current);
+      camera.position.copy(TARGET_POS); lookVecRef.current.copy(TARGET_LOOK); camera.lookAt(TARGET_LOOK);
       return;
     }
 

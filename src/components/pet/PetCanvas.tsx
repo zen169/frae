@@ -160,7 +160,8 @@ export function PetCanvas({
               petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef}
               foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} needs={needs} isSleeping={isSleeping}
               soundMuted={soundMuted} equippedWardrobe={equippedWardrobe} happyPulseId={happyPulseId}
-              onSetOnBed={onSetOnBed} onCustomModelStatus={onCustomModelStatus} onTouchPart={onTouchPart}
+              onSetOnBed={onSetOnBed} onDropBathroomTub={onClickBathroomTub} onDropBathroomBooth={onClickBathroomBooth} onDropBedroomCabinet={onClickBedroomCabinet}
+              onCustomModelStatus={onCustomModelStatus} onTouchPart={onTouchPart}
             />
           </Canvas>
         )}

@@ -24,8 +24,8 @@ interface FreyaModelProps {
   rootRefOut: React.MutableRefObject<Object3D | null>; isFoodHoveringRef?: React.MutableRefObject<boolean>;
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>; eatingTrigger?: number;
   needs: PetNeeds; isSleeping: boolean; soundMuted: boolean; equippedWardrobe: EquippedWardrobe; happyPulseId: number;
-  onSetOnBed: (onBed: boolean) => void; onCustomModelStatus: (usingCustom: boolean) => void;
-  onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
+  onSetOnBed: (onBed: boolean) => void; onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
+  onCustomModelStatus: (usingCustom: boolean) => void; onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
 const PAW_KEYS = ['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
@@ -34,7 +34,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 export function FreyaModel({
   activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted,
-  equippedWardrobe, happyPulseId, onSetOnBed, onCustomModelStatus, onTouchPart
+  equippedWardrobe, happyPulseId, onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
   const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
   const [customScene, setCustomScene] = useState<Object3D | null>(null), [activeNodes, setActiveNodes] = useState<FreyaNodeMap>({});
@@ -74,7 +74,8 @@ export function FreyaModel({
   }, [onTouchPart]);
 
   const { handlePointerDown, stepPhysics } = useFreyaDrag({
-    activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted, onSetOnBed, onTap: handleTap
+    activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted,
+    onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onTap: handleTap
   });
 
   useFrame((state, rawDelta) => {

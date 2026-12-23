@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { ThreeEvent } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry, Path, Shape } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import type { ToiletPhase } from '../../types/game';
 import { ShowerRail3D } from '../bath/ShowerRail3D';
+import { SmoothHoverGroup } from './SmoothHoverGroup';
 import { ToiletBooth3D } from './ToiletBooth3D';
 
 interface BathroomProps3DProps {
@@ -27,22 +27,6 @@ function roundedRectShape(hw: number, hd: number, r: number): Shape {
   return s;
 }
 
-function useHoverProp(enabled: boolean) {
-  const [hovered, setHovered] = useState(false);
-  useEffect(() => {
-    if (!enabled) { setHovered(false); return; }
-    document.body.style.cursor = hovered ? 'pointer' : 'auto';
-    return () => { document.body.style.cursor = 'auto'; };
-  }, [enabled, hovered]);
-  const bind = (onClick: () => void) => ({
-    onPointerOver: (e: ThreeEvent<PointerEvent>) => { if (enabled) { e.stopPropagation(); setHovered(true); } },
-    onPointerOut: () => setHovered(false),
-    onPointerDown: (e: ThreeEvent<PointerEvent>) => { if (enabled) e.stopPropagation(); },
-    onClick: (e: ThreeEvent<MouseEvent>) => { if (enabled && e.delta <= 10) { e.stopPropagation(); onClick(); } }
-  });
-  return { hovered: enabled && hovered, bind };
-}
-
 function Bathtub3D({
   interactive, isBath, hasToRinse, soundMuted, showerXLocalRef, isSprayingRef, isDraggingBathControlRef, onClickTub
 }: {
@@ -51,8 +35,6 @@ function Bathtub3D({
   isDraggingBathControlRef: React.MutableRefObject<boolean>; onClickTub: () => void;
 }) {
   const tb = BATHROOM_CONFIG.props.bathtub;
-  const { hovered: tubHov, bind: bindTub } = useHoverProp(interactive && !isBath);
-
   const geos = useMemo(() => {
     const hw = tb.width / 2, hd = tb.depth / 2, wt = tb.wallThickness, r = 0.36;
     const outer = roundedRectShape(hw, hd, r);
@@ -70,22 +52,24 @@ function Bathtub3D({
   }, [tb.depth, tb.wallHeight, tb.wallThickness, tb.width]);
   useEffect(() => () => { Object.values(geos).forEach((g) => g.dispose()); }, [geos]);
 
-  const em = tubHov ? '#FFE3A3' : '#000000', ei = tubHov ? 0.16 : 0;
   return (
-    <group name="Bathtub3D" position={tb.position} scale={tubHov ? 1.02 : 1} {...bindTub(onClickTub)}>
-      <mesh geometry={geos.base} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#FFFFFF" roughness={0.22} /></mesh>
-      <mesh geometry={geos.walls} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#FFFFFF" roughness={0.18} metalness={0.04} emissive={em} emissiveIntensity={ei} /></mesh>
-      <mesh geometry={geos.stripe} position={[0, tb.stripeY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#78DF7E" roughness={0.26} /></mesh>
-      <mesh geometry={geos.rim} position={[0, tb.wallHeight - 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#F8FDFF" roughness={0.18} emissive={em} emissiveIntensity={ei * 0.8} /></mesh>
-      <mesh geometry={geos.water} position={[0, tb.waterY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#87E2FF" roughness={0.12} metalness={0.06} transparent opacity={0.94} /></mesh>
-      {[[-0.64, tb.waterY + 0.05, 0.16], [0.58, tb.waterY + 0.05, 0.14], [0.42, tb.waterY + 0.05, -0.26], [-0.46, tb.waterY + 0.05, -0.22]].map(([bx, by, bz], i) => (
-        <mesh key={i} position={[bx, by, bz]}><sphereGeometry args={[0.115, 10, 8]} /><meshStandardMaterial color="#FFFFFF" roughness={0.82} /></mesh>
-      ))}
-      <group position={[0.64, tb.waterY + 0.09, 0.24]} rotation={[0, -0.6, 0]}>
-        <mesh scale={[1.15, 0.85, 1]}><sphereGeometry args={[0.088, 12, 10]} /><meshStandardMaterial color="#FFD94D" roughness={0.28} /></mesh>
-        <mesh position={[0.065, 0.08, 0]}><sphereGeometry args={[0.056, 10, 8]} /><meshStandardMaterial color="#FFD94D" roughness={0.28} /></mesh>
-        <mesh position={[0.115, 0.075, 0]} scale={[1.2, 0.5, 0.8]}><sphereGeometry args={[0.025, 8, 6]} /><meshStandardMaterial color="#F97316" roughness={0.35} /></mesh>
-      </group>
+    <group position={tb.position}>
+      <SmoothHoverGroup name="Bathtub3D" interactive={interactive && !isBath} onClick={onClickTub} scaleLift={1.015} emissiveIntensity={0.11}>
+        <mesh geometry={geos.base} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#FFFFFF" roughness={0.22} /></mesh>
+        <mesh geometry={geos.walls} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#FFFFFF" roughness={0.18} metalness={0.04} /></mesh>
+        <mesh geometry={geos.stripe} position={[0, tb.stripeY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#78DF7E" roughness={0.26} /></mesh>
+        <mesh geometry={geos.rim} position={[0, tb.wallHeight - 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#F8FDFF" roughness={0.18} /></mesh>
+        <mesh geometry={geos.water} position={[0, tb.waterY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#87E2FF" roughness={0.12} metalness={0.06} transparent opacity={0.94} userData={{ noHoverGlow: true }} /></mesh>
+        {[[-0.64, tb.waterY + 0.05, 0.16], [0.58, tb.waterY + 0.05, 0.14], [0.42, tb.waterY + 0.05, -0.26], [-0.46, tb.waterY + 0.05, -0.22]].map(([bx, by, bz], i) => (
+          <mesh key={i} position={[bx, by, bz]}><sphereGeometry args={[0.115, 10, 8]} /><meshStandardMaterial color="#FFFFFF" roughness={0.82} /></mesh>
+        ))}
+        <group position={[0.64, tb.waterY + 0.09, 0.24]} rotation={[0, -0.6, 0]}>
+          <mesh scale={[1.15, 0.85, 1]}><sphereGeometry args={[0.088, 12, 10]} /><meshStandardMaterial color="#FFD94D" roughness={0.28} /></mesh>
+          <mesh position={[0.065, 0.08, 0]}><sphereGeometry args={[0.056, 10, 8]} /><meshStandardMaterial color="#FFD94D" roughness={0.28} /></mesh>
+          <mesh position={[0.115, 0.075, 0]} scale={[1.2, 0.5, 0.8]}><sphereGeometry args={[0.025, 8, 6]} /><meshStandardMaterial color="#F97316" roughness={0.35} /></mesh>
+        </group>
+      </SmoothHoverGroup>
+      {/* Keep ShowerRail3D outside SmoothHoverGroup so tub hover never scales/glows the rail or showerhead */}
       <ShowerRail3D
         isBath={isBath}
         hasToRinse={hasToRinse}
@@ -103,7 +87,6 @@ export function BathroomProps3D({
   interactive, isBath, hasToRinse, soundMuted, showerXLocalRef, isSprayingRef, isDraggingBathControlRef,
   toiletPhase, onClickBathtub, onClickToiletBooth
 }: BathroomProps3DProps) {
-  const { hovered, bind } = useHoverProp(interactive && !isBath && toiletPhase === 'idle');
   return (
     <>
       <Bathtub3D
@@ -116,7 +99,7 @@ export function BathroomProps3D({
         isDraggingBathControlRef={isDraggingBathControlRef}
         onClickTub={onClickBathtub}
       />
-      <ToiletBooth3D hovered={hovered} phase={toiletPhase} bind={bind} onClick={onClickToiletBooth} />
+      <ToiletBooth3D interactive={interactive && !isBath && toiletPhase === 'idle'} phase={toiletPhase} onClick={onClickToiletBooth} />
     </>
   );
 }

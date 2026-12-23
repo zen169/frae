@@ -7,6 +7,7 @@ import { BedroomProps3D } from './BedroomProps3D';
 import { BathroomProps3D } from './BathroomProps3D';
 import { Fridge3D } from './Fridge3D';
 import { RoomDecorExtras3D } from './RoomDecorExtras3D';
+import { SmoothHoverGroup } from './SmoothHoverGroup';
 import type { ToiletPhase } from '../../types/game';
 
 interface RoomProps3DProps {
@@ -124,12 +125,12 @@ export function RoomProps3D({
             <mesh position={[0.42, 0.105, -0.04]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.155, 16]} /><meshStandardMaterial color="#AEE4FF" roughness={0.12} metalness={0.1} /></mesh>
           </group>
           {/* Kitchen counter corner + cute ceramic mug & jar */}
-          <group name="KitchenCounter3D" position={PET_LAYOUT_CONFIG.kitchenProps.counter.position}>
+          <SmoothHoverGroup name="KitchenCounter3D" position={PET_LAYOUT_CONFIG.kitchenProps.counter.position} interactive={canInteractProps} onClick={onClickKitchenFridge} scaleLift={1.016} emissiveIntensity={0.1}>
             <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.88, 0.84, 0.56]} /><meshStandardMaterial color="#EBD2B4" roughness={0.72} /></mesh>
             <mesh position={[0, 0.86, 0.02]}><boxGeometry args={[0.96, 0.065, 0.62]} /><meshStandardMaterial color="#FFFDF7" roughness={0.4} /></mesh>
             <mesh position={[-0.18, 0.96, 0.04]}><cylinderGeometry args={[0.065, 0.06, 0.14, 12]} /><meshStandardMaterial color="#F4A261" roughness={0.35} /></mesh>
             <mesh position={[0.16, 1.0, -0.04]}><cylinderGeometry args={[0.085, 0.085, 0.22, 12]} /><meshStandardMaterial color="#83C59B" roughness={0.42} /></mesh>
-          </group>
+          </SmoothHoverGroup>
           {hasBed && <CozyPetBed position={[-1.48, 0, -1.2]} upgraded />}
         </>
       )}
@@ -164,7 +165,7 @@ export function RoomProps3D({
           onClickCabinet={onClickBedroomCabinet}
         />
       )}
-      <RoomDecorExtras3D activeRoom={activeRoom} roomDecor={roomDecor} />
+      <RoomDecorExtras3D activeRoom={activeRoom} roomDecor={roomDecor} interactive={canInteractProps} onClickKitchenStand={onClickKitchenFridge} />
     </group>
   );
 }

@@ -1,16 +1,19 @@
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, RoomDecorMap } from '../../types/game';
+import { SmoothHoverGroup } from './SmoothHoverGroup';
 
 interface RoomDecorExtras3DProps {
   activeRoom: ActiveRoom;
   roomDecor: RoomDecorMap;
+  interactive: boolean;
+  onClickKitchenStand: () => void;
 }
 
 /**
  * Room-specific purchasable 3D decorations for Kitchen, Toilet, and Bedroom.
  */
-export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DProps) {
+export function RoomDecorExtras3D({ activeRoom, roomDecor, interactive, onClickKitchenStand }: RoomDecorExtras3DProps) {
   if (activeRoom === 'kitchen') {
     return (
       <>
@@ -29,7 +32,7 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DPr
           </group>
         )}
         {roomDecor.counter === 'kitchen_cake_stand' && (
-          <group position={[1.0, 0.895, -1.34]}>
+          <SmoothHoverGroup name="KitchenCakeStand3D" position={[1.0, 0.895, -1.34]} interactive={interactive} onClick={onClickKitchenStand} scaleLift={1.018} emissiveIntensity={0.12}>
             <mesh position={[0, 0.05, 0]}>
               <cylinderGeometry args={[0.045, 0.09, 0.1, 14]} />
               <meshStandardMaterial color="#F7C7D4" roughness={0.35} />
@@ -52,7 +55,7 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor }: RoomDecorExtras3DPr
                 <meshStandardMaterial color={col as string} roughness={0.55} />
               </mesh>
             ))}
-          </group>
+          </SmoothHoverGroup>
         )}
       </>
     );
