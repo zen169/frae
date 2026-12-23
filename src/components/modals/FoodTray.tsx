@@ -56,7 +56,7 @@ export function FoodTray({ coins, onFeed, onClose }: FoodTrayProps) {
                     color: food.price === 0 ? '#2D8560' : '#A87918'
                   }}
                 >
-                  {food.price === 0 ? 'Free' : `${food.price}c`}
+                  {food.price === 0 ? 'Free' : `₱${food.price.toLocaleString()}`}
                 </span>
               </button>
             );

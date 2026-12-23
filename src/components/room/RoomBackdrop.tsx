@@ -1,15 +1,16 @@
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { EquippedRoom } from '../../types/game';
+import type { ActiveRoom, EquippedRoom } from '../../types/game';
 
 interface RoomBackdropProps {
   isSleeping?: boolean;
+  activeRoom?: ActiveRoom;
   equippedRoom?: EquippedRoom;
 }
 
 /**
  * Illustrated 2D cozy room backdrop with sleep-mode dimming & equipped 2D room upgrades.
  */
-export function RoomBackdrop({ isSleeping = false, equippedRoom }: RoomBackdropProps) {
+export function RoomBackdrop({ isSleeping = false, activeRoom = 'house', equippedRoom }: RoomBackdropProps) {
   const c = THEME_CONFIG.room;
   const winTheme = isSleeping ? 'window_starry' : equippedRoom?.windowTheme;
   const skyTop = winTheme === 'window_starry' ? c.nightSkyTop : winTheme === 'window_sunset' ? '#FF9A76' : c.skyTop;
@@ -142,6 +143,20 @@ export function RoomBackdrop({ isSleeping = false, equippedRoom }: RoomBackdropP
           </g>
         )}
       </svg>
+
+      {/* Subtle room ambiance tints (kitchen warmth, toilet mist) */}
+      {!isSleeping && activeRoom === 'kitchen' && (
+        <div
+          className="absolute inset-0 transition-opacity duration-300"
+          style={{ backgroundColor: THEME_CONFIG.gameHud.kitchenTint }}
+        />
+      )}
+      {!isSleeping && activeRoom === 'toilet' && (
+        <div
+          className="absolute inset-0 transition-opacity duration-300"
+          style={{ backgroundColor: THEME_CONFIG.gameHud.toiletTint }}
+        />
+      )}
 
       {/* Cozy starry night dimming overlay for Sleep Mode */}
       {isSleeping && (

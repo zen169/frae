@@ -3,35 +3,32 @@
 Cozy Talking-Tom-style virtual pet PWA starring stylized 3D dog **Freya** over a 2D illustrated room.
 
 ## Tech Stack
-- **Vite 6 + React 18.3 + TypeScript 5.6 + Tailwind CSS 3.4**
+- **Vite 6 + React 18.3 + TypeScript 5.6 + Tailwind CSS 3.4** (`Fredoka` 500/600/700 UI font + glossy 3D circle styling)
 - **3D**: `three@0.169` + `@react-three/fiber@8.17` + `@react-three/drei@9.120`
 - **Sync**: `firebase` modular SDK (Firestore `onSnapshot` live room sync + seamless `localStorage` fallback when `.env` keys are missing)
-- **Icons / Audio**: `lucide-react` + zero-dependency Web Audio synthesizer
+- **Currency**: Philippine Peso (`₱`) display across HUD, Shop, FoodTray, Mini-Game, and toasts (internal `coins` field preserved for sync compatibility)
+- **Icons / Audio**: `lucide-react` + inline SVG icons + zero-dependency Web Audio synthesizer
 - **PWA**: `vite-plugin-pwa` (`registerType: 'autoUpdate'`, portrait standalone manifest, `NetworkFirst` runtime caching for `/models/.*`)
 
-## File Map (all new/updated files <180 lines)
-- `src/types/game.ts` / `src/types/couple.ts` / `src/types/items.ts`: Shared state, couple identity, activity log, streak, and UI item types
+## File Map (all files <180 lines)
+- `src/types/game.ts` / `couple.ts` / `items.ts`: Shared state, `ActiveRoom` (`house`/`kitchen`/`toilet`/`bedroom`), couple identity, activity log, streak, and UI item types
 - `src/config/coupleConfig.ts`: **ALL editable couple settings** (`secretPin`, `players`, `timezone`, `revivesPerMonth`, `maxActivityLog`, `deviceProfileKey`, Firestore room path helper)
-- `src/config/themeConfig.ts`: Room day/night colors, HUD chrome, real-Freya palette
-- `src/config/petLayoutConfig.ts`: Camera, drag physics, lighting, Freya transforms, animation timings
-- `src/config/gameConfig.ts`: Starting state (`v4`), decay/sleep rates, XP curve, sticky note & affection defaults, action bar items
-- `src/config/shopConfig.ts` / `src/config/minigameConfig.ts`: Editable food/wardrobe/room shop items & mini-game tuning
-- `.env.example`: Firebase Web App environment variable template (`VITE_FIREBASE_*`)
-- `src/lib/firebase.ts`: Safe modular Firebase initializer (exports `db = null`, `isFirebaseConfigured = false` when env vars are missing/empty)
-- `src/lib/syncRoom.ts`: Firestore `rooms/frae_room_${secretPin}` listener (`onSnapshot`, never writes inside listener) and explicit `pushRoomState`
-- `src/utils/streakHelpers.ts`: Pure timezone-aware (`Intl.DateTimeFormat('en-CA')`) streak, daily Feed+Pet check, missed-day, monthly 5x revive rollover helpers
-- `src/utils/deviceProfile.ts`: Local `frae_device_profile` unlock/PIN/player helper
-- `src/utils/gameStateHelpers.ts`: Decay math (`computeDecayedNeeds`), XP curve, `appendActivity`, `mergeGameState`, `localStorage` persistence
-- `src/utils/gameActions.ts`: Pure action reducers (touch, feed, bath, sleep, shop, mini-game, note, affection, streak revive/reset + activity logging)
-- `src/hooks/useGameState.ts`: State hook wiring Firestore live sync, 30s visual decay/rollover clock (zero write spam), and player-attributed actions
-- `src/hooks/useRoomActions.ts` / `src/hooks/useRoomEffects.ts` / `src/hooks/useMiniGameLoop.ts`: Interaction handlers, toasts/particles/bubbles, 60fps mini-game loop
-- `src/utils/sound.ts` / `src/utils/exportGlb.ts` / `src/utils/loadCustomGlb.ts`: Web Audio synth & GLB export/auto-loader
-- `src/components/room/RoomBackdrop.tsx` / `StickyNoteWidget.tsx`: 2D SVG room + pinned wall sticky note
-- `src/components/hud/TopHud.tsx` / `StreakBadge.tsx` / `PlayerSyncPill.tsx` / `ActionBar.tsx` / `AffectionButton.tsx` / `BathBubbles.tsx` / `ParticleLayer.tsx`
-- `src/components/modals/PlayerGateModal.tsx`: First-visit PIN + "Who's playing?" gate & player switcher
-- `src/components/modals/ReviveStreakModal.tsx`: TikTok-style broken-streak revive prompt (`5x/month`)
-- `src/components/modals/ActivityLogModal.tsx`: Shared 25-entry activity feed modal (zero extra Firestore reads)
-- `src/components/modals/FoodTray.tsx` / `ShopModal.tsx` / `StickyNoteModal.tsx` / `MiniGameModal.tsx` / `MiniGameParts.tsx`
+- `src/config/themeConfig.ts`: Room day/night colors, HUD chrome, `gameHud` glossy gradients, `liquidNav` threshold colors (`>=70` green, `50-69` yellow, `30-49` orange, `<30` red), Freya palette
+- `src/config/petLayoutConfig.ts`: Camera, drag physics, lighting, Freya transforms (forward-aligned eyes & collar tag), animation timings
+- `src/config/gameConfig.ts` / `shopConfig.ts` / `minigameConfig.ts`: Starting state (`v4`), decay/sleep rates, XP curve, sticky note & affection defaults, shop & mini-game tuning
+- `src/lib/firebase.ts` / `src/lib/syncRoom.ts`: Safe Firebase initializer + Firestore `rooms/frae_room_${secretPin}` listener & explicit `pushRoomState`
+- `src/utils/streakHelpers.ts` / `deviceProfile.ts` / `gameStateHelpers.ts` / `gameActions.ts`: Timezone-aware streak + 5x/month revive, device unlock, decay/XP/activity reducers
+- `src/utils/freyaHeadTexture.ts`: Procedural `512x512` `SRGBColorSpace` `CanvasTexture` for `HeadMesh` giving a smooth, feathered creamy-white forehead blaze
+- `src/utils/sound.ts` / `exportGlb.ts` / `loadCustomGlb.ts`: Web Audio synth & GLB export/auto-loader
+- `src/hooks/useGameState.ts` / `useRoomActions.ts` / `useRoomEffects.ts` / `useMiniGameLoop.ts`: Sync state hook, room actions, particles/bubbles, 60fps mini-game loop
+- `src/components/room/RoomBackdrop.tsx`: 2D SVG room with sleep dimming, subtle `activeRoom` tints (kitchen warmth, toilet mist), and equipped room upgrades
+- `src/components/hud/TopHud.tsx` / `StreakPopover.tsx`: Level badge w/ thick green SVG XP ring, centered dark `₱` balance pill w/ oversized gold `PesoCoin`, vertical right stack (Streak + popover, Activity Log bell w/ unread dot, Settings gear)
+- `src/components/hud/PesoCoin.tsx`: Reusable glossy gold `₱` coin badge (`sm`/`md`/`lg`)
+- `src/components/hud/ActionBar.tsx` / `LiquidNavButton.tsx`: 5 floating glossy circular nav buttons (no outer dock box) — Shop (solid purple) + House (Happiness), Kitchen (Hunger), Toilet (Hygiene), Bedroom (Energy) w/ bottom-to-top liquid fill
+- `src/components/hud/SideFloatingButtons.tsx`: Bottom-left Mini-Game + Sticky Note (w/ unread dot), bottom-right pink Affection heart w/ Kiss/Hug popout
+- `src/components/hud/BathBubbles.tsx` / `ParticleLayer.tsx`: Soap bubbles & emoji bursts
+- `src/components/modals/SettingsModal.tsx`: Sound Mute toggle, Active Player & Live/Local status + Switch Player/Lock Room, 3D model status + `Export .glb`
+- `src/components/modals/PlayerGateModal.tsx` / `ReviveStreakModal.tsx` / `ActivityLogModal.tsx` / `FoodTray.tsx` / `ShopModal.tsx` / `StickyNoteModal.tsx` / `MiniGameModal.tsx` / `MiniGameParts.tsx`
 - `src/components/pet/FreyaTemplate.tsx` / `FreyaAccessories.tsx` / `FreyaModel.tsx` / `PetCanvas.tsx` / `CanvasErrorBoundary.tsx`
 
 ## 3D Blender Node Names (`FreyaRoot`)
@@ -39,7 +36,5 @@ Cozy Talking-Tom-style virtual pet PWA starring stylized 3D dog **Freya** over a
 - `Head` -> `HeadMesh`, `Snout`, `Nose`, `Tongue`, `Eye_L`, `Eye_R`, `Ear_L`, `Ear_R`, `Anchor_Hat`, `Anchor_Glasses`
 
 ## Status
-- **Completed (Step 1)**: Skeleton, PWA, 2D room, HUD, Blender-ready 3D template, `.glb` export/auto-loader, SFX, `localStorage`.
-- **Completed (Step 2)**: Real Freya 3D look, 4 needs + decay + level-up bonus, Feed/Pet/Bath/Sleep care, 3D Wardrobe & 2D Room Shop.
-- **Completed (Step 3)**: "Catch the Treats" mini-game, Couple Sticky Note wall widget + editor modal, Send Kiss/Hug button + banner & bounce.
-- **Completed (Step 4)**: Modular Firebase Firestore live sync (`rooms/frae_room_${secretPin}` with safe `localStorage` fallback), Couple Gate (`PlayerGateModal`) + player switcher & `Live`/`Local` status dot, timezone-aware Daily Streak (`Feed` + `Pet`) with 5x/month TikTok-style revive, shared 25-entry Activity Log inside the single room doc, and incoming partner Kiss/Hug celebrations.
+- **Completed (Steps 1–4)**: PWA skeleton, 2D room, Freya 3D look, 4 needs + decay + care, 3D Wardrobe & 2D Room Shop, "Catch the Treats" mini-game, Couple Sticky Note, Kiss/Hug affection, Firebase Firestore live sync (`localStorage` fallback), Couple Gate, daily Streak (`Feed`+`Pet`) + 5x/month revive, 25-entry Activity Log.
+- **Completed (Step 5A)**: Fredoka casual-game typography & glossy 3D circle buttons (no thick white outlines), redesigned minimal `TopHud` (Level XP ring, centered `₱` pill w/ oversized gold coin, right Streak/Bell/Settings stack), `SettingsModal` (sound, player/sync, `.glb` export), `LiquidNavButton` + 5-button floating `ActionBar` wired to `activeRoom` (`house`/`kitchen`/`toilet`/`bedroom`), clean `SideFloatingButtons` (Mini-Game, Sticky Note w/ unread dot, Affection Kiss/Hug popout), `₱` Peso labels across UI, and 3D Freya template visual fixes (ear separation, smooth textured forehead blaze, aligned dual eye catchlights, forward collar tag + bail ring).

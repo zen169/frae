@@ -60,6 +60,42 @@ export const THEME_CONFIG = {
     devBtnBg: '#FFF0DF',
     devBtnText: '#8C5835'
   },
+  /** Glossy casual-game HUD tokens & liquid-fill nav thresholds. */
+  gameHud: {
+    pillBg: 'linear-gradient(180deg, #5C4334 0%, #3E2A1F 100%)',
+    pillBorder: 'rgba(28, 16, 10, 0.55)',
+    levelBg: 'linear-gradient(180deg, #A37BFF 0%, #7C4FE0 58%, #6338C2 100%)',
+    xpTrack: 'rgba(34, 24, 48, 0.42)',
+    xpFill: '#22C55E',
+    pesoBg: 'linear-gradient(145deg, #FDE68A 0%, #F5B841 48%, #C9821E 100%)',
+    pesoBorder: 'rgba(116, 66, 16, 0.58)',
+    pesoText: '#3B2312',
+    streakBg: 'linear-gradient(180deg, #FFAC63 0%, #F28238 62%, #D9651E 100%)',
+    bellBg: 'linear-gradient(180deg, #B794FF 0%, #8A61EE 60%, #6D45CC 100%)',
+    settingsBg: 'linear-gradient(180deg, #8FD2FF 0%, #57A4EE 60%, #3A82CC 100%)',
+    miniGameBg: 'linear-gradient(180deg, #A67FFF 0%, #7B4CE0 62%, #5E34BA 100%)',
+    noteBg: 'linear-gradient(180deg, #FFEC8B 0%, #F6CB4E 62%, #DAA226 100%)',
+    noteIcon: '#2E1E12',
+    affectionBg: 'linear-gradient(180deg, #FF99B8 0%, #F06292 60%, #CE4472 100%)',
+    shopBg: 'linear-gradient(180deg, #A77FFF 0%, #7D4EE2 58%, #6235C4 100%)',
+    shopIcon: '#FDE047',
+    unreadDot: '#EF4444',
+    navInterior: 'rgba(42, 30, 24, 0.72)',
+    navRim: 'rgba(30, 18, 12, 0.58)',
+    activeGlow: '0 0 0 2.5px rgba(255, 255, 255, 0.78), 0 8px 18px rgba(48, 28, 16, 0.36)',
+    kitchenTint: 'rgba(255, 206, 146, 0.14)',
+    toiletTint: 'rgba(138, 214, 248, 0.16)'
+  },
+  /** Bottom-to-top liquid fill colors & percentage thresholds. */
+  liquidNav: {
+    highThreshold: 70,
+    midThreshold: 50,
+    lowThreshold: 30,
+    highColor: '#22C55E',
+    midColor: '#EAB308',
+    lowColor: '#F97316',
+    criticalColor: '#EF4444'
+  },
   /** Matched to real puppy Freya: warm golden-biscuit/light fawn & creamy white. */
   freya: {
     furMain: '#E5C08D', // warm golden-biscuit/light fawn (ears, temples, back, tail)

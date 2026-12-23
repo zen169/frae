@@ -56,11 +56,12 @@ export const PET_LAYOUT_CONFIG = {
       chestScale: [0.27, 0.31, 0.18] as [number, number, number]
     },
     collar: {
-      position: [0, 0.8, 0.09] as [number, number, number],
-      rotation: [0.32, 0, 0] as [number, number, number],
-      torusRadius: 0.245,
-      torusTube: 0.044,
-      tagOffset: [0, -0.08, 0.275] as [number, number, number],
+      position: [0, 0.8, 0.115] as [number, number, number],
+      rotation: [0.24, 0, 0] as [number, number, number],
+      torusRadius: 0.258,
+      torusTube: 0.042,
+      tagLoopOffset: [0, -0.025, 0.296] as [number, number, number],
+      tagOffset: [0, -0.078, 0.305] as [number, number, number],
       tagRadius: 0.072
     },
     // Neck pivot so head nods/tilts naturally.
@@ -78,11 +79,11 @@ export const PET_LAYOUT_CONFIG = {
       scale: [0.088, 0.064, 0.062] as [number, number, number]
     },
     eyeL: {
-      position: [-0.145, 0.315, 0.335] as [number, number, number],
+      position: [-0.145, 0.315, 0.352] as [number, number, number],
       scale: [0.058, 0.066, 0.048] as [number, number, number]
     },
     eyeR: {
-      position: [0.145, 0.315, 0.335] as [number, number, number],
+      position: [0.145, 0.315, 0.352] as [number, number, number],
       scale: [0.058, 0.066, 0.048] as [number, number, number]
     },
     cheekL: [-0.235, 0.205, 0.285] as [number, number, number],

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Check, Coins, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { SHOP_ITEMS } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { EquippedRoom, EquippedWardrobe, ShopItem } from '../../types/game';
+import { PesoCoin } from '../hud/PesoCoin';
 
 interface ShopModalProps {
   coins: number;
@@ -44,10 +45,10 @@ export function ShopModal({
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-extrabold">Freya&apos;s Boutique</h2>
             <span
-              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold"
-              style={{ backgroundColor: '#FFF1CE', color: '#A87918' }}
+              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+              style={{ backgroundColor: '#FFF1CE', color: '#8A5B10' }}
             >
-              <Coins className="h-3 w-3" /> {coins}
+              <PesoCoin size="sm" /> {coins.toLocaleString()}
             </span>
           </div>
           <button
@@ -111,7 +112,7 @@ export function ShopModal({
                     ) : owned ? (
                       'Tap to equip'
                     ) : (
-                      `${item.price} coins`
+                      `₱${item.price.toLocaleString()}`
                     )}
                   </div>
                 </div>

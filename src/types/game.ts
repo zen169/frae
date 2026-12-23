@@ -34,6 +34,7 @@ export type SoundKind =
   | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
+export type ActiveRoom = 'house' | 'kitchen' | 'toilet' | 'bedroom';
 export type NeedKey = 'hunger' | 'energy' | 'happiness' | 'hygiene';
 
 export interface PetNeeds {

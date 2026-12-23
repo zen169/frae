@@ -1,5 +1,6 @@
-import { Coins, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
+import { PesoCoin } from '../hud/PesoCoin';
 
 /** Cute 2D Freya face catcher matched to real Freya's colors. */
 export function FreyaCatcherSprite({ bump }: { bump: 'idle' | 'happy' | 'oops' }) {
@@ -92,9 +93,9 @@ export function MiniGameSummary({
           </div>
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-2 text-xs font-extrabold">
-          <div className="flex items-center justify-center gap-1 rounded-xl bg-[#FFF1CE] py-2 text-[#A87918]">
-            <Coins className="h-4 w-4" /> +{coinsEarned} coins
+        <div className="mb-4 grid grid-cols-2 gap-2 text-xs font-bold">
+          <div className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FFF1CE] py-2 text-[#8A5B10]">
+            <PesoCoin size="sm" /> +₱{coinsEarned.toLocaleString()}
           </div>
           <div className="flex items-center justify-center gap-1 rounded-xl bg-[#DCF5E8] py-2 text-[#2D8560]">
             <Sparkles className="h-4 w-4" /> +{xpEarned} XP

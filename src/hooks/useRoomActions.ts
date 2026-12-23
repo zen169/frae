@@ -33,7 +33,7 @@ export function useRoomActions({
   const announceLevelUp = useCallback((level: number, bonusCoins: number) => {
     playSound('levelup', soundMuted);
     fx.spawnEmojis(['\uD83C\uDF89', '\u2B50', '\u2728'], THEME_CONFIG.hud.accentHoney, 8);
-    fx.showToast(`Level ${level}! +${bonusCoins} bonus coins!`);
+    fx.showToast(`Level ${level}! +₱${bonusCoins.toLocaleString()} bonus!`);
   }, [fx.showToast, fx.spawnEmojis, soundMuted]);
 
   const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx: Parameters<typeof playSound>[0]) => {
@@ -53,7 +53,7 @@ export function useRoomActions({
     const cfg = GAME_CONFIG.touchRewards[part];
     const res = gs.rewardTouch(part);
     fx.spawnEmojis(cfg.particleEmojis, cfg.particleColor, cfg.particleCount, clientX, clientY);
-    showRewardToast(res, `${GAME_CONFIG.touchToasts[part]} +${res.coinsEarned} coins`, cfg.sound);
+    showRewardToast(res, `${GAME_CONFIG.touchToasts[part]} +₱${res.coinsEarned}`, cfg.sound);
   }, [fx.spawnEmojis, gs.rewardTouch, showRewardToast]);
 
   const handleFeed = useCallback((food: FoodItem) => {
@@ -68,7 +68,7 @@ export function useRoomActions({
     const res = gs.popBathBubble();
     fx.spawnEmojis(['\uD83E\uDEE7', '\u2728'], THEME_CONFIG.hud.accentSky, 3, clientX, clientY);
     fx.removeBubble(id, () => setBathMode(false));
-    showRewardToast(res, 'Squeaky clean! +2 coins', 'bubble');
+    showRewardToast(res, 'Squeaky clean! +₱2', 'bubble');
   }, [fx.removeBubble, fx.spawnEmojis, gs.popBathBubble, setBathMode, showRewardToast]);
 
   const handleBuyOrEquip = useCallback((item: ShopItem) => {
@@ -77,7 +77,7 @@ export function useRoomActions({
     const msg = status === 'bought' ? `Bought & equipped ${item.name}!`
       : status === 'equipped' ? `Equipped ${item.name}!`
       : status === 'unequipped' ? `Removed ${item.name}`
-      : 'Not enough coins yet!';
+      : 'Not enough ₱ yet!';
     fx.showToast(msg);
   }, [fx.showToast, gs.buyOrEquipItem, soundMuted]);
 
@@ -103,7 +103,7 @@ export function useRoomActions({
       closeOverlays(); setHappyPulseId((n) => n + 1);
       const res = gs.rewardTouch('head');
       fx.spawnEmojis(['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], THEME_CONFIG.hud.accentCoral, 5);
-      showRewardToast(res, `Head pat! +${res.coinsEarned} coins`, 'yip');
+      showRewardToast(res, `Head pat! +₱${res.coinsEarned}`, 'yip');
     } else if (item.id === 'bath') {
       setShowFood(false); setShowShop(false);
       setBathMode((prev) => {
