@@ -1,4 +1,4 @@
-import { Box, Download, Lock, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Box, Lock, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { CouplePlayer, SyncStatus } from '../../types/game';
 
@@ -6,26 +6,22 @@ interface SettingsModalProps {
   activePlayer: CouplePlayer | null;
   syncStatus: SyncStatus;
   soundMuted: boolean;
-  isExporting: boolean;
   usingCustomGlb: boolean;
   onToggleMute: () => void;
   onSwitchPlayer: () => void;
   onLockRoom: () => void;
-  onExportGlb: () => void;
   onClose: () => void;
 }
 
-/** Cozy Settings dialog holding Sound, Player/Sync controls, and 3D model / GLB export. */
+/** Cozy Settings dialog holding Sound, Player/Sync controls, and 3D model status. */
 export function SettingsModal({
   activePlayer,
   syncStatus,
   soundMuted,
-  isExporting,
   usingCustomGlb,
   onToggleMute,
   onSwitchPlayer,
   onLockRoom,
-  onExportGlb,
   onClose
 }: SettingsModalProps) {
   const hud = THEME_CONFIG.hud;
@@ -124,7 +120,7 @@ export function SettingsModal({
             </div>
           </div>
 
-          {/* 3D Model Status & GLB Export */}
+          {/* 3D Model Status */}
           <div
             className="flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5"
             style={{ backgroundColor: '#FFF6EE', borderColor: hud.border }}
@@ -140,16 +136,15 @@ export function SettingsModal({
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              disabled={isExporting}
-              onClick={onExportGlb}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-95 disabled:opacity-60"
-              style={{ backgroundColor: '#7C4FE0' }}
+            <span
+              className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+              style={{
+                backgroundColor: usingCustomGlb ? '#DCFCE7' : '#EAE4FF',
+                color: usingCustomGlb ? '#15803D' : '#6D45CC'
+              }}
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>{isExporting ? 'Exporting...' : 'Export .glb'}</span>
-            </button>
+              {usingCustomGlb ? 'Loaded' : 'Active'}
+            </span>
           </div>
         </div>
       </div>

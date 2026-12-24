@@ -38,7 +38,6 @@ export function App() {
   const gs = useGameState(activePlayer);
   const { state, displayNeeds, displayStreak, syncStatus, xpProgress } = gs;
   const frameRef = useRef<HTMLDivElement>(null), fx = useRoomEffects(frameRef);
-  const exportFnRef = useRef<(() => Promise<void>) | null>(null);
   const lastSeenAffectionRef = useRef<string | null>(state.lastAffection?.id ?? null);
   const isFoodHoveringRef = useRef(false), foodPointerRef = useRef({ x: 0, y: 0 });
 
@@ -51,7 +50,7 @@ export function App() {
   const [showLog, setShowLog] = useState(false), [showSettings, setShowSettings] = useState(false), [showSwitcher, setShowSwitcher] = useState(false);
   const [lastReadLogAt, setLastReadLogAt] = useState(() => readTs(READ_LOG_KEY)), [lastReadNoteAt, setLastReadNoteAt] = useState(() => readTs(READ_NOTE_KEY));
   const [affectionBanner, setAffectionBanner] = useState<string | null>(null), [happyPulseId, setHappyPulseId] = useState(0);
-  const [eatingTrigger, setEatingTrigger] = useState(0), [usingCustomGlb, setUsingCustomGlb] = useState(false), [isExporting, setIsExporting] = useState(false);
+  const [eatingTrigger, setEatingTrigger] = useState(0), [usingCustomGlb, setUsingCustomGlb] = useState(false);
 
   const closeOverlays = useCallback(() => {
     setShowNote(false); setShowLog(false); setShowSettings(false);
@@ -109,7 +108,6 @@ export function App() {
   const handleOpenNote = useCallback(() => { const now = Date.now(); playSound('tap', state.soundMuted); closeOverlays(); setLastReadNoteAt(now); writeTs(READ_NOTE_KEY, now); setShowNote(true); }, [closeOverlays, state.soundMuted]);
   const handleUnlockPlayer = useCallback((id: string) => { const saved = saveDevicePlayer(id); if (!saved) return; setActivePlayer(saved); setShowSwitcher(false); playSound('tap', state.soundMuted); fx.showToast(`Welcome, ${saved.emoji} ${saved.name}!`); }, [fx.showToast, state.soundMuted]);
   const handleLockRoom = useCallback(() => { clearDeviceProfile(); setShowSettings(false); setShowSwitcher(false); setActivePlayer(null); }, []);
-  const handleExportGlb = useCallback(async () => { if (!exportFnRef.current || isExporting) return; playSound('tap', state.soundMuted); setIsExporting(true); try { await exportFnRef.current(); fx.showToast('Downloaded freya-template.glb'); } catch { fx.showToast('Export failed \u2014 please try again'); } finally { setIsExporting(false); } }, [fx.showToast, isExporting, state.soundMuted]);
 
   const df = THEME_CONFIG.desktopFrame, hud = THEME_CONFIG.hud;
   const newestLog = state.activityLog[0], isWardrobe = uiMode === 'wardrobe', isDecorate = uiMode === 'decorate', isFoodStore = uiMode === 'foodStore', isBath = uiMode === 'bath';
@@ -137,7 +135,7 @@ export function App() {
           onSelectDecorSlot={handleSelectDecorSlot} onClickKitchenFridge={handleOpenFoodStore} onClickBathroomTub={handleClickBathroomTub} onClickBathroomBooth={toilet.startToiletSequence}
           onSetOnBed={handleSetOnBed} onClickBedroomBed={handleClickBedroomBed} onClickBedroomLamp={handleToggleLamp}
           onClickBedroomCabinet={handleOpenWardrobe} onCustomModelStatus={setUsingCustomGlb}
-          onExportReady={(fn) => { exportFnRef.current = fn; }} onTouchPart={actions.handleTouchPart}
+          onTouchPart={actions.handleTouchPart}
         />
         <RoomTransitionOverlay activeRoom={activeRoom} isSleeping={state.isSleeping} onSwapRoom={handleSwapRoom} />
         {bathMode && <BathBubbles bubbles={fx.bubbles} onPop={actions.handlePopBubble} />}
@@ -156,7 +154,7 @@ export function App() {
         {isDecorate && !anyModal && <DecorateOverlay activeRoom={activeRoom} coins={state.coins} ownedItems={state.ownedItems} equippedDecorByRoom={state.equippedDecorByRoom} selectedSlot={decorSlot} previewItemId={decorPreviewItemId} onChangePreview={setDecorPreviewItemId} onEquipOrBuy={handleDecorEquipOrBuy} onClose={() => { playSound('tap', state.soundMuted); setDecorSlot(null); setDecorPreviewItemId(null); setUiMode('room'); }} />}
         {showNote && <StickyNoteModal note={state.stickyNote} onSave={(text, color) => { const now = Date.now(); setLastReadNoteAt(now); writeTs(READ_NOTE_KEY, now); actions.handleSaveNote(text, color); }} onClose={() => setShowNote(false)} />}
         {showLog && <ActivityLogModal items={state.activityLog} onClose={() => setShowLog(false)} />}
-        {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} isExporting={isExporting} usingCustomGlb={usingCustomGlb} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onExportGlb={handleExportGlb} onClose={() => setShowSettings(false)} />}
+        {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} usingCustomGlb={usingCustomGlb} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onClose={() => setShowSettings(false)} />}
         {showPlay && <MiniGameModal highScore={state.highScore} soundMuted={state.soundMuted} onComplete={actions.handleMiniGameComplete} onClose={() => setShowPlay(false)} />}
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}

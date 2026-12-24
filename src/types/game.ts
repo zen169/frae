@@ -24,12 +24,16 @@ export type {
 /** Parts of Freya that trigger distinct touch reactions & rewards. */
 export type TouchPart = 'head' | 'nose' | 'body' | 'paw';
 
-/** Named 3D Blender-compatible nodes mapped on both template and custom .glb models. */
+/** Active high-level body pose for Freya (AnimationMixer clip or procedural blend). */
+export type FreyaPose = 'stand' | 'sit' | 'lay' | 'sleep';
+
+/** Named 3D Blender-compatible nodes/bones mapped on both template and custom .glb models. */
 export type FreyaNodeName =
-  | 'FreyaRoot' | 'Body' | 'Head' | 'HeadMesh' | 'Snout' | 'Nose'
+  | 'FreyaRoot' | 'Body' | 'Head' | 'HeadMesh' | 'Neck' | 'Snout' | 'Nose'
   | 'Tongue' | 'Eye_L' | 'Eye_R' | 'Ear_L' | 'Ear_R'
-  | 'Anchor_Hat' | 'Anchor_Glasses' | 'Tail'
-  | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR' | 'Collar';
+  | 'Anchor_Hat' | 'Anchor_Glasses' | 'Anchor_Outfit' | 'Tail'
+  | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'
+  | 'Leg_FL' | 'Leg_FR' | 'Leg_BL' | 'Leg_BR' | 'Collar';
 
 /** Sound cues synthesized by src/utils/sound.ts. */
 export type SoundKind =

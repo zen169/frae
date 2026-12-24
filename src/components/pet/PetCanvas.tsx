@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping, type Mesh, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
-import { exportObjectToGlb } from '../../utils/exportGlb';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import { BathEffects3D } from '../bath/BathEffects3D';
 import { BathFoam3D } from '../bath/BathFoam3D';
@@ -59,7 +58,6 @@ interface PetCanvasProps {
   onClickBedroomLamp: () => void;
   onClickBedroomCabinet: () => void;
   onCustomModelStatus: (usingCustom: boolean) => void;
-  onExportReady: (fn: () => Promise<void>) => void;
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
@@ -79,7 +77,7 @@ export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, soundMuted,
   onSelectDecorSlot, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
-  onCustomModelStatus, onExportReady, onTouchPart
+  onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
   const [contextLost, setContextLost] = useState(false);
@@ -96,12 +94,6 @@ export function PetCanvas({
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
-
-  const exportGlb = useCallback(async () => {
-    if (!rootRefOut.current) throw new Error('3D model is not ready yet.');
-    await exportObjectToGlb(rootRefOut.current, PET_LAYOUT_CONFIG.exportFilename);
-  }, []);
-  useEffect(() => { onExportReady(exportGlb); }, [exportGlb, onExportReady]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isDraggingPetRef.current || bathState.isDraggingBathControlRef.current || isWardrobe || isFoodStore || isBath || toiletPhase !== 'idle') return;
