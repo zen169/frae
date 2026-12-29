@@ -9,6 +9,7 @@ interface FreyaDirtSpotsProps {
   cleanliness: number;
   dirtFadeRef?: React.MutableRefObject<number[]>;
   dirtMeshRefs?: React.MutableRefObject<(Mesh | null)[]>;
+  isCustomGlb?: boolean;
 }
 
 const TARGET_NODES = ['Head', 'Body', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
@@ -52,7 +53,7 @@ function SmudgePatch({ spot, spotIdx, opacity, meshRefs }: {
  * Portals organic muddy/dirt smudge patches directly onto `Head`, `Body`, and `Paw_*`
  * with per-spot rinse fading driven by `dirtFadeRef` when the water stream sweeps across them.
  */
-export function FreyaDirtSpots({ nodes, cleanliness, dirtFadeRef, dirtMeshRefs }: FreyaDirtSpotsProps) {
+export function FreyaDirtSpots({ nodes, cleanliness, dirtFadeRef, dirtMeshRefs, isCustomGlb = false }: FreyaDirtSpotsProps) {
   const localMeshRefs = useRef<(Mesh | null)[]>([]);
   const refs = dirtMeshRefs ?? localMeshRefs;
   const { maxTier, opacity } = resolveTier(cleanliness);
@@ -75,7 +76,8 @@ export function FreyaDirtSpots({ nodes, cleanliness, dirtFadeRef, dirtMeshRefs }
   return (
     <>
       {TARGET_NODES.map((nodeName) => {
-        const target = nodes[nodeName];
+        const target = isCustomGlb && nodeName === 'Body' ? (nodes.Anchor_Outfit ?? nodes.Body) : nodes[nodeName];
+        if (isCustomGlb && nodeName !== 'Body') return null;
         const indexedSpots = BATHROOM_CONFIG.dirtSpots
           .map((spot, spotIdx) => ({ spot, spotIdx }))
           .filter(({ spot }) => spot.node === nodeName && spot.tier <= maxTier);

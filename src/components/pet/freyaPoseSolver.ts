@@ -4,15 +4,17 @@ import type { FreyaNodeName, FreyaPose, ToiletPhase } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 
 export interface PoseStepContext {
-  dt: number; isSleeping: boolean; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean;
+  dt: number; isSleeping: boolean; commandedPose: FreyaPose | null; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean;
 }
 interface NodeSnap { obj: Object3D; pos: Vector3; quat: Quaternion; scale: Vector3 }
 
 const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
 const ADDITIVE_NODES: readonly FreyaNodeName[] = [
-  'Body', 'Neck', 'Head', 'Jaw', 'Collar', 'Tail', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R',
-  'Nose', 'Snout', 'Tongue', 'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
+  'Body', 'Spine', 'Neck', 'Head', 'Jaw', 'Collar', 'Tail', 'Tail_Mid', 'Tail_Tip', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R',
+  'Eyebrow_L', 'Eyebrow_R', 'Nose', 'Snout', 'Tongue',
+  'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
 ];
+const LEG_FIELDS = new Set<keyof PosePostureOffsets>(['legFrontRotX', 'pawFrontRotX', 'legBackRotX', 'pawBackRotX', 'legBackSpreadZ', 'legFrontSpreadZ']);
 const POSTURE_FIELDS = Object.keys(FREYA_POSES_CONFIG.postures.stand) as (keyof PosePostureOffsets)[];
 
 function randomIdleDelay(): number {
@@ -29,20 +31,14 @@ function pickNextIdlePose(current: FreyaPose): FreyaPose {
 
 function findMatchingClip(clips: AnimationClip[], key: FreyaClipKey): AnimationClip | null {
   const aliases = FREYA_POSES_CONFIG.clipAliases[key];
-  for (const alias of aliases) {
-    const exact = clips.find((c) => c.name.trim().toLowerCase() === alias);
-    if (exact) return exact;
-  }
-  for (const alias of aliases) {
-    const hit = clips.find((c) => c.name.trim().toLowerCase().split(/[^a-z0-9]+/).includes(alias));
-    if (hit) return hit;
-  }
+  for (const alias of aliases) { const exact = clips.find((c) => c.name.trim().toLowerCase() === alias); if (exact) return exact; }
+  for (const alias of aliases) { const hit = clips.find((c) => c.name.trim().toLowerCase().split(/[^a-z0-9]+/).includes(alias)); if (hit) return hit; }
   return null;
 }
 
-/** Resolves Freya's target pose given her active room, care state, and current idle cycle pose. */
+/** Resolves Freya's target pose: room/care overrides take priority, then commandedPose, then random idle cycle. */
 export function resolveTargetPose(
-  ctx: Pick<PoseStepContext, 'isSleeping' | 'isBath' | 'toiletPhase' | 'isWardrobe' | 'isHeld'>,
+  ctx: Pick<PoseStepContext, 'isSleeping' | 'commandedPose' | 'isBath' | 'toiletPhase' | 'isWardrobe' | 'isHeld'>,
   idlePose: FreyaPose
 ): FreyaPose {
   const ov = FREYA_POSES_CONFIG.roomPoseOverrides;
@@ -51,10 +47,11 @@ export function resolveTargetPose(
   if (ctx.isBath) return ov.bath;
   if (ctx.toiletPhase === 'entering' || ctx.toiletPhase === 'privacy') return ov.toiletBooth;
   if (ctx.isWardrobe) return ov.wardrobe;
+  if (ctx.commandedPose) return ctx.commandedPose;
   return idlePose;
 }
 
-/** Pose state machine + Blender AnimationMixer crossfade engine + damped procedural posture fallback. */
+/** Pose state machine + Blender AnimationMixer crossfade engine + silky damped procedural posture blend. */
 export class FreyaPoseSolver {
   private mixer: AnimationMixer | null = null;
   private root: Object3D | null = null;
@@ -100,26 +97,25 @@ export class FreyaPoseSolver {
   getCurrentPose(): FreyaPose { return this.targetPose; }
   getPosture(): PosePostureOffsets { return this.posture; }
 
-  /** Trigger optional Blender one-shot clip ('eat' | 'happy') and auto-crossfade back. */
+  /** Trigger optional Blender one-shot clip ('eat' | 'happy') and auto-crossfade back smoothly. */
   triggerOneShot(kind: 'eat' | 'happy'): void {
     const action = this.actions[kind];
     if (!this.mixer || !action || !this.hasPoseClips) return;
     action.enabled = true; action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    const fadeSec = Math.min(0.32, FREYA_POSES_CONFIG.crossfadeSeconds * 0.5);
     if (this.activeAction && this.activeAction !== action) {
-      this.activeAction.crossFadeTo(action, Math.min(0.28, FREYA_POSES_CONFIG.crossfadeSeconds), true);
+      this.activeAction.crossFadeTo(action, fadeSec, false);
     }
     this.activeAction = action;
     this.activeClipPose = null;
-    this.oneShotRemaining = Math.max(0.2, action.getClip().duration - FREYA_POSES_CONFIG.crossfadeSeconds);
+    this.oneShotRemaining = Math.max(0.25, action.getClip().duration - fadeSec);
   }
 
-  /** Restore previous frame's additive offsets right before mixer.update(dt) so un-keyframed bones never drift. */
   restorePreMixer(): void {
     for (const s of this.snaps) { s.obj.position.copy(s.pos); s.obj.quaternion.copy(s.quat); s.obj.scale.copy(s.scale); }
     this.snaps.length = 0;
   }
 
-  /** Snapshot post-mixer bone transforms before applying additive cursor look-at, blink, and care offsets. */
   capturePostMixer(nodes: FreyaNodeMap): void {
     this.snaps.length = 0;
     for (const key of ADDITIVE_NODES) {
@@ -128,9 +124,8 @@ export class FreyaPoseSolver {
     }
   }
 
-  /** Advances idle timer, AnimationMixer crossfades (if clips exist), and damped procedural posture offsets. */
   update(ctx: PoseStepContext): void {
-    const canCycle = !ctx.isSleeping && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
+    const canCycle = !ctx.isSleeping && !ctx.commandedPose && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
     this.idleTimer -= ctx.dt;
     if (this.idleTimer <= 0) {
       if (canCycle) this.idlePose = pickNextIdlePose(this.idlePose);
@@ -150,8 +145,11 @@ export class FreyaPoseSolver {
     }
 
     const goal = FREYA_POSES_CONFIG.postures[next];
-    const speed = FREYA_POSES_CONFIG.proceduralBlendSpeed;
-    for (const f of POSTURE_FIELDS) this.posture[f] = MathUtils.damp(this.posture[f], goal[f], speed, ctx.dt);
+    const cfg = FREYA_POSES_CONFIG;
+    for (const f of POSTURE_FIELDS) {
+      const spd = f === 'yOffset' ? cfg.yOffsetBlendSpeed : LEG_FIELDS.has(f) ? cfg.legBlendSpeed : cfg.proceduralBlendSpeed;
+      this.posture[f] = MathUtils.damp(this.posture[f], goal[f], spd, ctx.dt);
+    }
   }
 
   private pickPoseAction(pose: FreyaPose): { pose: FreyaPose; action: AnimationAction } | null {
@@ -166,14 +164,13 @@ export class FreyaPoseSolver {
     if (!picked) return;
     if (picked.action === this.activeAction) { this.activeClipPose = picked.pose; return; }
     picked.action.enabled = true; picked.action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-    if (this.activeAction) this.activeAction.crossFadeTo(picked.action, FREYA_POSES_CONFIG.crossfadeSeconds, true);
+    if (this.activeAction) this.activeAction.crossFadeTo(picked.action, FREYA_POSES_CONFIG.crossfadeSeconds, false);
     this.activeAction = picked.action; this.activeClipPose = picked.pose;
   }
 
   dispose(): void {
     this.snaps.length = 0;
     if (this.mixer) { this.mixer.stopAllAction(); if (this.root) this.mixer.uncacheRoot(this.root); }
-    this.mixer = null; this.root = null; this.actions = {};
-    this.activeAction = null; this.activeClipPose = null; this.oneShotRemaining = 0; this.hasPoseClips = false;
+    this.mixer = null; this.root = null; this.actions = {}; this.activeAction = null; this.activeClipPose = null; this.oneShotRemaining = 0; this.hasPoseClips = false;
   }
 }

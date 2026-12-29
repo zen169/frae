@@ -10,6 +10,7 @@ import { FreyaOutfitMesh } from './FreyaOutfits';
 interface FreyaAccessoriesProps {
   nodes: FreyaNodeMap;
   equipped: EquippedWardrobe;
+  isCustomGlb?: boolean;
 }
 
 function getItem(id: string | null) {
@@ -107,7 +108,7 @@ function GlassesMesh({ id, color, accent }: { id: string; color: string; accent:
  * Portals equipped 3D accessories straight into Anchor_Hat / Anchor_Glasses
  * and tints the Collar strap on BOTH FreyaTemplate and custom /models/freya.glb.
  */
-export function FreyaAccessories({ nodes, equipped }: FreyaAccessoriesProps) {
+export function FreyaAccessories({ nodes, equipped, isCustomGlb = false }: FreyaAccessoriesProps) {
   const hat = getItem(equipped.hat);
   const glasses = getItem(equipped.glasses);
   const collar = getItem(equipped.collar);
@@ -132,17 +133,23 @@ export function FreyaAccessories({ nodes, equipped }: FreyaAccessoriesProps) {
     <>
       {hat && nodes.Anchor_Hat &&
         createPortal(
-          <HatMesh id={hat.id} color={hat.color} accent={hat.accentColor ?? '#FFE599'} />,
+          <group position={isCustomGlb ? [0, -0.02, 0.01] : [0, 0, 0]} scale={isCustomGlb ? 1.05 : 1}>
+            <HatMesh id={hat.id} color={hat.color} accent={hat.accentColor ?? '#FFE599'} />
+          </group>,
           nodes.Anchor_Hat
         )}
       {glasses && nodes.Anchor_Glasses &&
         createPortal(
-          <GlassesMesh id={glasses.id} color={glasses.color} accent={glasses.accentColor ?? '#CBE8FF'} />,
+          <group position={isCustomGlb ? [0, 0.0, 0.025] : [0, 0, 0]} scale={isCustomGlb ? 0.96 : 1}>
+            <GlassesMesh id={glasses.id} color={glasses.color} accent={glasses.accentColor ?? '#CBE8FF'} />
+          </group>,
           nodes.Anchor_Glasses
         )}
       {outfit && (nodes.Anchor_Outfit ?? nodes.Body) &&
         createPortal(
-          <FreyaOutfitMesh id={outfit.id} color={outfit.color} accent={outfit.accentColor ?? '#FFF3E2'} />,
+          <group position={isCustomGlb ? [0, 0.02, 0.01] : [0, 0, 0]} scale={isCustomGlb ? [1.14, 1.08, 1.24] : [1, 1, 1]}>
+            <FreyaOutfitMesh id={outfit.id} color={outfit.color} accent={outfit.accentColor ?? '#FFF3E2'} />
+          </group>,
           (nodes.Anchor_Outfit ?? nodes.Body)!
         )}
     </>

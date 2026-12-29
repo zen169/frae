@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileText, Heart } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { AffectionType } from '../../types/game';
+import type { AffectionType, FreyaPose, PoseCommand } from '../../types/game';
+import { PoseCommandButton } from './PoseCommandButton';
 
 interface SideFloatingButtonsProps {
   hasUnreadNote: boolean;
+  commandedPose: FreyaPose | null;
   onOpenNote: () => void;
   onSendAffection: (type: AffectionType) => void;
+  onCommandPose: (cmd: PoseCommand) => void;
 }
 
 const LONG_PRESS_MS = 380;
@@ -18,14 +21,16 @@ const AFFECTION_OPTIONS: readonly { type: AffectionType; label: string; emoji: s
 
 /**
  * Floating side controls positioned above the bottom nav (never overlapping Freya):
- * - Bottom-left: Sticky Note (creamy butter w/ cocoa icon & unread dot)
- * - Bottom-right: Affection Heart — PC hover (seamless bridge) or touch long-press (~380ms)
- *   reveals circular Kiss & Hug buttons; quick tap sends a default Kiss.
+ * - Bottom-left: Sticky Note
+ * - Bottom-right stack: Chat Bubble Pose Commands button cleanly above the Heart button
+ *   (Kiss & Hug pop to the left on hover / long-press so menus never collide).
  */
 export function SideFloatingButtons({
   hasUnreadNote,
+  commandedPose,
   onOpenNote,
-  onSendAffection
+  onSendAffection,
+  onCommandPose
 }: SideFloatingButtonsProps) {
   const [showAffectionMenu, setShowAffectionMenu] = useState(false);
   const [pinnedByTouch, setPinnedByTouch] = useState(false);
@@ -89,73 +94,78 @@ export function SideFloatingButtons({
         </button>
       </div>
 
-      {/* Bottom-Right: Seamless hover / long-press reveal for Kiss & Hug circular buttons */}
-      <div
-        className="safe-bottom pointer-events-auto absolute bottom-[86px] right-3 z-20 flex flex-col items-center"
-        onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setShowAffectionMenu(true); setPinnedByTouch(false); } }}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeMenu(); }}
-      >
-        {/* Invisible pb-2.5 bridge keeps mouse hover alive moving upward */}
+      {/* Bottom-Right Stack: Chat Bubble Pose Commands cleanly above Heart */}
+      <div className="safe-bottom pointer-events-auto absolute bottom-[86px] right-3 z-20 flex flex-col items-center gap-2.5">
+        <PoseCommandButton
+          commandedPose={commandedPose}
+          onCommandPose={onCommandPose}
+          onMenuOpenChange={(isOpen) => { if (isOpen) closeMenu(); }}
+        />
+
         <div
-          role="menu"
-          aria-label="Choose affection"
-          aria-hidden={!showAffectionMenu}
-          className={`absolute bottom-full right-0 flex flex-col items-end gap-2 pb-2.5 transition-all duration-200 ease-out ${
-            showAffectionMenu
-              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-              : 'pointer-events-none translate-y-3 scale-75 opacity-0'
-          }`}
+          className="relative flex flex-col items-center"
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setShowAffectionMenu(true); setPinnedByTouch(false); } }}
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeMenu(); }}
         >
-          {AFFECTION_OPTIONS.map((opt, idx) => (
-            <div
-              key={opt.type}
-              className="flex items-center gap-1.5 transition-transform duration-200"
-              style={{ transitionDelay: showAffectionMenu ? `${idx * 40}ms` : '0ms' }}
-            >
-              <span
-                className="rounded-full border px-2 py-0.5 text-[11px] font-bold shadow-sm backdrop-blur-sm"
-                style={{
-                  backgroundColor: 'rgba(255, 249, 238, 0.94)',
-                  borderColor: THEME_CONFIG.hud.border,
-                  color: cozy.cocoa
-                }}
-              >
-                {opt.label}
-              </span>
+          {/* Pops horizontally left so it never collides with Chat Bubble above Heart */}
+          <div
+            role="menu"
+            aria-label="Choose affection"
+            aria-hidden={!showAffectionMenu}
+            className={`absolute bottom-0 right-full flex flex-row-reverse items-center gap-2 pr-2.5 transition-all duration-200 ease-out ${
+              showAffectionMenu
+                ? 'pointer-events-auto translate-x-0 scale-100 opacity-100'
+                : 'pointer-events-none translate-x-3 scale-75 opacity-0'
+            }`}
+          >
+            {AFFECTION_OPTIONS.map((opt, idx) => (
               <button
+                key={opt.type}
                 type="button"
                 role="menuitem"
                 tabIndex={showAffectionMenu ? 0 : -1}
                 aria-label={`Send ${opt.label}`}
                 onClick={() => handleSend(opt.type)}
-                className="glossy-circle flex h-[48px] w-[48px] items-center justify-center hover:brightness-105"
-                style={{ background: opt.bg }}
+                className="flex flex-col items-center gap-1 transition-transform duration-200 hover:scale-105"
+                style={{ transitionDelay: showAffectionMenu ? `${idx * 40}ms` : '0ms' }}
               >
-                <span className="glossy-sheen" />
-                <span className="game-icon-shadow relative z-10 text-[22px] leading-none" aria-hidden="true">
-                  {opt.emoji}
+                <span className="glossy-circle flex h-[44px] w-[44px] items-center justify-center hover:brightness-105" style={{ background: opt.bg }}>
+                  <span className="glossy-sheen" />
+                  <span className="game-icon-shadow relative z-10 text-[20px] leading-none" aria-hidden="true">
+                    {opt.emoji}
+                  </span>
+                </span>
+                <span
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none shadow-sm backdrop-blur-sm"
+                  style={{
+                    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+                    borderColor: THEME_CONFIG.hud.border,
+                    color: cozy.cocoa
+                  }}
+                >
+                  {opt.label}
                 </span>
               </button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        <button
-          type="button"
-          aria-label="Send affection"
-          aria-expanded={showAffectionMenu}
-          onPointerDown={handleHeartPointerDown}
-          onPointerMove={handleHeartPointerMove}
-          onPointerUp={clearHoldTimer}
-          onPointerCancel={clearHoldTimer}
-          onContextMenu={(e) => e.preventDefault()}
-          onClick={handleHeartClick}
-          className="glossy-circle flex h-[48px] w-[48px] items-center justify-center hover:brightness-105"
-          style={{ background: g.affectionBg }}
-        >
-          <span className="glossy-sheen" />
-          <Heart className="game-icon-shadow relative z-10 h-[24px] w-[24px]" style={{ fill: cozy.cream, color: cozy.cream }} />
-        </button>
+          <button
+            type="button"
+            aria-label="Send affection"
+            aria-expanded={showAffectionMenu}
+            onPointerDown={handleHeartPointerDown}
+            onPointerMove={handleHeartPointerMove}
+            onPointerUp={clearHoldTimer}
+            onPointerCancel={clearHoldTimer}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={handleHeartClick}
+            className="glossy-circle flex h-[48px] w-[48px] items-center justify-center hover:brightness-105"
+            style={{ background: g.affectionBg }}
+          >
+            <span className="glossy-sheen" />
+            <Heart className="game-icon-shadow relative z-10 h-[24px] w-[24px]" style={{ fill: cozy.cream, color: cozy.cream }} />
+          </button>
+        </div>
       </div>
     </>
   );

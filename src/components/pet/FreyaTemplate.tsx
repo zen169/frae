@@ -10,6 +10,7 @@ import {
   createTailGeometry,
   createTorsoGeometry
 } from '../../utils/freyaGeometry';
+import { createChestRuffGeometry } from '../../utils/freyaSculptGeometry';
 import { FreyaHeadTemplate } from './FreyaHeadTemplate';
 
 export type PawKey = 'FL' | 'FR' | 'BL' | 'BR';
@@ -20,19 +21,10 @@ interface FreyaTemplateProps {
   footRefs?: MutableRefObject<Partial<Record<PawKey, Group | null>>>;
 }
 
-const CHEST_TUFTS: readonly { pos: [number, number, number]; rot: [number, number, number]; scale: [number, number, number] }[] = [
-  { pos: [0, 0.02, 0.075], rot: [0.35, 0, 0], scale: [0.11, 0.145, 0.075] },
-  { pos: [-0.078, 0.035, 0.048], rot: [0.25, -0.35, 0.38], scale: [0.072, 0.125, 0.06] },
-  { pos: [0.078, 0.035, 0.048], rot: [0.25, 0.35, -0.38], scale: [0.072, 0.125, 0.06] },
-  { pos: [0, -0.078, 0.04], rot: [0.72, 0, 0], scale: [0.085, 0.115, 0.062] },
-  { pos: [-0.058, -0.06, 0.035], rot: [0.65, -0.25, 0.3], scale: [0.056, 0.095, 0.05] },
-  { pos: [0.058, -0.06, 0.035], rot: [0.65, 0.25, -0.3], scale: [0.056, 0.095, 0.05] }
-];
-
 /**
- * Stylized articulated 4-legged 3D Freya matched to the 4-view turnaround sheet.
- * Preserves all Blender node names: FreyaRoot, Body, Neck, Head, HeadMesh, Snout, Jaw,
- * Nose, Eye_L/R, Ear_L/R, Tongue, Tail, Leg_FL..BR, Paw_FL..BR, Collar, Anchor_Hat/Glasses/Outfit.
+ * Stylized articulated 4-legged 3D Freya with seamless shoulder/hip/knee ball joints,
+ * sculpted tapered chest bib (no disconnected spheres), smooth tail, and alive cartoon head.
+ * Preserves all Blender node names intact.
  */
 export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function FreyaTemplate(
   { jawRef, smileRef, footRefs },
@@ -43,6 +35,7 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
 
   const geos = useMemo(() => ({
     torso: createTorsoGeometry(f.furMain, f.chestCream),
+    chestRuff: createChestRuffGeometry(f.chestCream),
     neck: createNeckGeometry(f.furMain, f.chestCream),
     tail: createTailGeometry(f.furMain, f.chestCream),
     frontUpper: createFrontUpperLegGeo(f.furMain, f.chestCream),
@@ -55,22 +48,17 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
   return (
     <group ref={ref} name="FreyaRoot">
       <group name="Body" position={p.body.position}>
-        {/* Smooth sculpted horizontal puppy torso (vertex-colored golden back -> cream belly) */}
+        {/* Smooth sculpted horizontal puppy torso (golden back -> cream belly) */}
         <mesh geometry={geos.torso}>
           <meshStandardMaterial vertexColors roughness={0.82} metalness={0.01} />
         </mesh>
 
-        {/* Sculpted multi-tuft creamy-white chest ruff */}
-        <group position={p.body.chestRuffPos}>
-          {CHEST_TUFTS.map((tuft, idx) => (
-            <mesh key={idx} position={tuft.pos} rotation={tuft.rot} scale={tuft.scale}>
-              <sphereGeometry args={[1, 16, 14]} />
-              <meshStandardMaterial color={f.chestCream} roughness={0.86} />
-            </mesh>
-          ))}
-        </group>
+        {/* Sleek sculpted creamy-white chest bib hugging the front contour (zero lumpy balls) */}
+        <mesh geometry={geos.chestRuff}>
+          <meshStandardMaterial color={f.chestCream} roughness={0.86} metalness={0} />
+        </mesh>
 
-        {/* Wardrobe outfit anchor centered cleanly around the torso */}
+        {/* Wardrobe outfit anchor centered cleanly on torso */}
         <group name="Anchor_Outfit" position={p.body.anchorOutfit} />
 
         {/* Articulated Neck carrying Collar & Head */}
@@ -78,10 +66,9 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
           <mesh geometry={geos.neck}>
             <meshStandardMaterial vertexColors roughness={0.82} metalness={0.01} />
           </mesh>
-          {/* Cute neck back-ruff feather tuft */}
-          <mesh position={[0, 0.06, -0.095]} rotation={[-0.65, 0, 0]} scale={[0.088, 0.072, 0.048]}>
-            <sphereGeometry args={[1, 12, 10]} />
-            <meshStandardMaterial color={f.chestCream} roughness={0.86} />
+          <mesh position={[0, -0.02, -0.01]} scale={[0.135, 0.125, 0.13]}>
+            <sphereGeometry args={[1, 18, 14]} />
+            <meshStandardMaterial color={f.furMain} roughness={0.82} />
           </mesh>
 
           <group name="Collar" position={p.collar.position} rotation={p.collar.rotation}>
@@ -102,44 +89,47 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
           <FreyaHeadTemplate jawRef={jawRef} smileRef={smileRef} />
         </group>
 
-        {/* Curved fluffy tapered tail pivoted at rump (golden base -> cream fluffy tip) */}
+        {/* Seamless smooth fluffy curved tail pivoted at rump */}
         <group name="Tail" position={p.tail.pivot} rotation={p.tail.baseRotation}>
           <mesh geometry={geos.tail}>
             <meshStandardMaterial vertexColors roughness={0.84} metalness={0.01} />
           </mesh>
-          <mesh position={[0, 0.16, -0.305]} rotation={[0.45, 0, 0]} scale={[0.046, 0.088, 0.045]}>
-            <sphereGeometry args={[1, 12, 10]} />
-            <meshStandardMaterial color={f.furMain} roughness={0.85} />
-          </mesh>
-          <mesh position={[0, 0.305, -0.295]} rotation={[0.1, 0, 0]} scale={[0.05, 0.084, 0.046]}>
-            <sphereGeometry args={[1, 12, 10]} />
-            <meshStandardMaterial color={f.chestCream} roughness={0.88} />
+          <mesh position={[0, 0.006, 0.015]} scale={[0.055, 0.055, 0.06]}>
+            <sphereGeometry args={[1, 14, 10]} />
+            <meshStandardMaterial color={f.furMain} roughness={0.84} />
           </mesh>
         </group>
 
-        {/* 4 Articulated 2-Segment Legs: Leg_* (shoulder/hip) -> Paw_* (elbow/hock + rounded toes) */}
+        {/* 4 Articulated 2-Segment Legs w/ smooth shoulder/hip/knee ball joints tucked inside torso */}
         {(['FL', 'FR', 'BL', 'BR'] as const).map((key) => {
           const spec = p.legs[key];
           return (
             <group key={key} name={`Leg_${key}`} position={spec.pivot}>
+              {/* Smooth rounded shoulder / hip ball joint tucked seamlessly inside torso */}
+              <mesh
+                position={spec.front ? [0, 0.032, 0] : [0, 0.04, 0.022]}
+                scale={spec.front ? [0.092, 0.095, 0.1] : [0.1, 0.118, 0.132]}
+              >
+                <sphereGeometry args={[1, 18, 14]} />
+                <meshStandardMaterial color={f.furMain} roughness={0.82} metalness={0.01} />
+              </mesh>
+
               <mesh geometry={spec.front ? geos.frontUpper : geos.backThigh}>
                 <meshStandardMaterial vertexColors roughness={0.82} metalness={0.01} />
               </mesh>
-              {/* Soft rear feathering tuft at elbow / back of thigh matching side turnaround */}
-              <mesh
-                position={spec.front ? [0, -0.18, -0.068] : [0, -0.15, -0.128]}
-                rotation={[spec.front ? -0.55 : -0.42, 0, 0]}
-                scale={spec.front ? [0.042, 0.068, 0.036] : [0.048, 0.09, 0.042]}
-              >
-                <sphereGeometry args={[1, 10, 8]} />
-                <meshStandardMaterial color={f.chestCream} roughness={0.86} />
-              </mesh>
 
               <group name={`Paw_${key}`} position={spec.pawOffset}>
+                {/* Smooth elbow / hock ball joint prevents cracks or flat seams when legs fold */}
+                <mesh position={[0, 0.006, 0]} scale={[0.058, 0.058, 0.06]}>
+                  <sphereGeometry args={[1, 16, 12]} />
+                  <meshStandardMaterial color={f.chestCream} roughness={0.84} />
+                </mesh>
+
                 <mesh geometry={geos.lowerLeg}>
                   <meshStandardMaterial color={f.chestCream} roughness={0.84} metalness={0.01} />
                 </mesh>
-                {/* Foot group counter-rotates smoothly during lay/sleep so toe pads stay flat on y = 0 */}
+
+                {/* Foot group counter-rotates smoothly during lay/sleep so toe pads rest flat on y = 0 */}
                 <group
                   ref={(el) => { if (footRefs) footRefs.current[key] = el; }}
                   position={p.footLocalOffset}

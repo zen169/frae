@@ -5,36 +5,25 @@ import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { PET_LAYOUT_CONFIG } from '../config/petLayoutConfig';
 import type { ActiveRoom, FreyaNodeName, ToiletPhase, TouchPart } from '../types/game';
 import { detectPropDropAction, resolveLocPose, resolveRoomLoc, type DropTarget, type RoomLoc } from '../utils/freyaDropTargets';
+import { resolveFreyaHitPart } from '../utils/freyaLookAt';
 import { playSound } from '../utils/sound';
 
 interface PressState { pointerId: number; startX: number; startY: number; curX: number; curY: number; part: TouchPart; pawName: FreyaNodeName | null; pickedUp: boolean }
 
-const HEAD_NAMES = new Set(['Head', 'HeadMesh', 'Snout', 'Jaw', 'Tongue', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R']), PAW_NAMES = new Set(['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR']);
 const Z_PLANE = new Plane(new Vector3(0, 0, 1), 0), RAY = new Raycaster(), NDC = new Vector2(), HIT = new Vector3();
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-
-function resolveHitPart(obj: Object3D): { part: TouchPart; pawName: FreyaNodeName | null } {
-  let cur: Object3D | null = obj;
-  while (cur) {
-    if (cur.name === 'Nose') return { part: 'nose', pawName: null };
-    if (PAW_NAMES.has(cur.name)) return { part: 'paw', pawName: cur.name as FreyaNodeName };
-    if (HEAD_NAMES.has(cur.name)) return { part: 'head', pawName: null };
-    if (cur.name === 'Body' || cur.name === 'Collar' || cur.name === 'Tail') return { part: 'body', pawName: null };
-    cur = cur.parent;
-  }
-  return { part: 'body', pawName: null };
-}
 
 interface UseFreyaDragParams {
   activeRoom: ActiveRoom; isOnBed: boolean; isSleeping: boolean; isWardrobe: boolean; isBath: boolean; toiletPhase: ToiletPhase;
   isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
+  rootRef?: React.MutableRefObject<Object3D | null>;
   soundMuted: boolean; onSetOnBed: (onBed: boolean) => void;
   onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
   onTap: (part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => void;
 }
 /** Tap-vs-pickup drag physics w/ exact `grabOffset`, prop drop triggers (Tub/Booth/Cabinet/Bed), & snappy top-drops. */
 export function useFreyaDrag({
-  activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, soundMuted,
+  activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, rootRef, soundMuted,
   onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onTap
 }: UseFreyaDragParams) {
   const { camera, gl, scene } = useThree(), pressRef = useRef<PressState | null>(null);
@@ -103,9 +92,9 @@ export function useFreyaDrag({
     e.stopPropagation();
     if (toiletRef.current !== 'idle' || bathRef.current) return;
     if (!wardrobeRef.current) isDraggingPetRef.current = true;
-    const { part, pawName } = resolveHitPart(e.object);
+    const { part, pawName } = resolveFreyaHitPart(e.object, e.point, rootRef?.current ?? null);
     pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, curX: e.clientX, curY: e.clientY, part, pawName, pickedUp: false };
-  }, [isDraggingPetRef]);
+  }, [isDraggingPetRef, rootRef]);
 
   const stepPhysics = (dt: number) => {
     const pk = PET_LAYOUT_CONFIG.pickup, bed = PET_LAYOUT_CONFIG.bedroomProps.bed;

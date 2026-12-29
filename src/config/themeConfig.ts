@@ -133,6 +133,7 @@ export const THEME_CONFIG = {
     miniGameBg: `linear-gradient(180deg, ${COZY.roseLight} 0%, ${COZY.rose} 58%, ${COZY.roseDeep} 100%)`,
     noteBg: `linear-gradient(180deg, ${COZY.creamLight} 0%, ${COZY.cream} 62%, ${COZY.creamDeep} 100%)`,
     noteIcon: COZY.cocoa,
+    chatBg: 'linear-gradient(180deg, #FDE2AA 0%, #EBA94E 58%, #C4792B 100%)',
     affectionBg: `linear-gradient(180deg, ${COZY.roseLight} 0%, ${COZY.rose} 60%, ${COZY.roseDeep} 100%)`,
     shopBg: `linear-gradient(180deg, ${COZY.honeyLight} 0%, ${COZY.honey} 58%, ${COZY.honeyDeep} 100%)`,
     shopIcon: COZY.cream,
@@ -145,12 +146,7 @@ export const THEME_CONFIG = {
     toiletTint: 'rgba(138, 214, 248, 0.16)'
   },
   /** Soft room-switch crossfade timings (ms) and veil opacities. */
-  roomTransition: {
-    swapDelayMs: 115,
-    totalDurationMs: 290,
-    dayVeil: 'rgba(255, 244, 224, 0.62)',
-    nightVeil: 'rgba(35, 38, 66, 0.64)'
-  },
+  roomTransition: { swapDelayMs: 115, totalDurationMs: 290, dayVeil: 'rgba(255, 244, 224, 0.62)', nightVeil: 'rgba(35, 38, 66, 0.64)' },
   /** Bottom-to-top liquid fill colors & percentage thresholds. */
   liquidNav: {
     highThreshold: 70, midThreshold: 50, lowThreshold: 30,
@@ -163,9 +159,12 @@ export const THEME_CONFIG = {
     chestCream: '#FFF8EE', // creamy-white (blaze, muzzle, chest ruff, belly, white socks/paws, tail tip)
     earInner: '#F4B8C4', // soft pink inner ears
     noseDark: '#3E2924', // dark brown button nose
-    eyeDark: '#1F1512', // glossy dark espresso pupil/eye
-    eyeIris: '#5C3A28', // warm hazel-brown iris halo matching front view
-    eyeHighlight: '#FFFFFF', // crisp white catchlights
+    eyeDark: '#170C08', // deep glossy dark pupil
+    eyeIris: '#5A331C', // warm rich chestnut-brown iris
+    eyeIrisGlow: '#8E532C', // soft amber lower-iris bounce
+    eyeSclera: '#FFF8F0', // delicate warm off-white outer edge
+    eyebrowFur: '#C48A55', // cute golden-tan eyebrow accents
+    eyeHighlight: '#FFFFFF', // crisp dual white catchlights
     mouthInner: '#4A2426', // cozy dark mouth interior behind tongue
     tonguePink: '#F08EA4', // happy soft pink tongue
     cheekBlush: '#F4ABA8', // subtle rosy cheeks

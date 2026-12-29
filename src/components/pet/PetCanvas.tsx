@@ -4,7 +4,7 @@ import { ACESFilmicToneMapping, type Mesh, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
-import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import { BathEffects3D } from '../bath/BathEffects3D';
 import { BathFoam3D } from '../bath/BathFoam3D';
@@ -48,6 +48,8 @@ interface PetCanvasProps {
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   eatingTrigger?: number;
   happyPulseId: number;
+  commandedPose?: FreyaPose | null;
+  spinTrigger?: number;
   soundMuted: boolean;
   onSelectDecorSlot: (slot: string) => void;
   onClickKitchenFridge: () => void;
@@ -75,7 +77,7 @@ function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNi
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, soundMuted,
+  isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted,
   onSelectDecorSlot, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
@@ -147,6 +149,7 @@ export function PetCanvas({
             <BathFoam3D visible={isBath && activeRoom === 'toilet'} sessionEpoch={bathState.sessionEpoch} cleanliness={needs.cleanliness} soundMuted={soundMuted} nodes={freyaNodes} soapDragRef={bathState.soapDragRef} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onHasToRinseChange={bathState.onHasToRinseChange} onCompleteRinse={bathState.onCompleteRinse} />
             <FreyaModel
               activeRoom={activeRoom} isOnBed={isOnBed} isWardrobe={isWardrobe} isBath={isBath} toiletPhase={toiletPhase} visible={!isDecorate}
+              commandedPose={commandedPose} spinTrigger={spinTrigger}
               scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onNodesReady={setFreyaNodes}
               isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
               petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef}

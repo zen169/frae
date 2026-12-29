@@ -22,7 +22,7 @@ const ATTACH_NODES = new Set<string>([
   'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR',
   'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
 ]);
-const SKIP_SUBTREES = new Set<string>(['Eye_L', 'Eye_R', 'Jaw', 'Tongue', 'Collar', 'Anchor_Hat', 'Anchor_Glasses', 'Anchor_Outfit']);
+const SKIP_SUBTREES = new Set<string>(['Eye_L', 'Eye_R', 'Eyebrow_L', 'Eyebrow_R', 'Jaw', 'Tongue', 'Collar', 'Anchor_Hat', 'Anchor_Glasses', 'Anchor_Outfit']);
 
 export function resolveMaxDirtTier(cleanliness: number): 0 | 1 | 2 | 3 {
   const dt = BATHROOM_CONFIG.dirtTiers;

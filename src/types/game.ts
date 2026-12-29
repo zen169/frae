@@ -27,11 +27,14 @@ export type TouchPart = 'head' | 'nose' | 'body' | 'paw';
 /** Active high-level body pose for Freya (AnimationMixer clip or procedural blend). */
 export type FreyaPose = 'stand' | 'sit' | 'lay' | 'sleep';
 
+/** Interactive pose command triggered from the Chat Bubble pose menu. */
+export type PoseCommand = FreyaPose | 'happy' | 'auto';
+
 /** Named 3D Blender-compatible nodes/bones mapped on both template and custom .glb models. */
 export type FreyaNodeName =
-  | 'FreyaRoot' | 'Body' | 'Head' | 'HeadMesh' | 'Neck' | 'Snout' | 'Jaw' | 'Nose'
-  | 'Tongue' | 'Eye_L' | 'Eye_R' | 'Ear_L' | 'Ear_R'
-  | 'Anchor_Hat' | 'Anchor_Glasses' | 'Anchor_Outfit' | 'Tail'
+  | 'FreyaRoot' | 'Body' | 'Spine' | 'Head' | 'HeadMesh' | 'Neck' | 'Snout' | 'Jaw' | 'Nose'
+  | 'Tongue' | 'Eye_L' | 'Eye_R' | 'Eyebrow_L' | 'Eyebrow_R' | 'Ear_L' | 'Ear_R'
+  | 'Anchor_Hat' | 'Anchor_Glasses' | 'Anchor_Outfit' | 'Tail' | 'Tail_Mid' | 'Tail_Tip'
   | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'
   | 'Leg_FL' | 'Leg_FR' | 'Leg_BL' | 'Leg_BR' | 'Collar';
 
