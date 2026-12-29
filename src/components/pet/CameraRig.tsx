@@ -11,6 +11,7 @@ import { createSoftShadowTexture } from '../../utils/roomTextures';
 export interface PetPoseState { x: number; y: number; z: number; baseY: number }
 type FocusMode = 'room' | 'bath' | 'booth' | 'wardrobe' | 'bed' | 'decorate';
 const CUT_MODES = new Set<FocusMode>(['bath', 'booth', 'bed', 'wardrobe']);
+const ROOM_ORDER: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
 
 const [CAM_X, CAM_Y, CAM_Z] = PET_LAYOUT_CONFIG.camera.position;
 const [LOOK_X, LOOK_Y, LOOK_Z] = PET_LAYOUT_CONFIG.camera.lookAt;
@@ -40,7 +41,7 @@ export function CameraOrbitRig({
   activeRoom, isWardrobe, isDecorate, isBath, isOnBed, toiletPhase, isPickedUpRef, targetYawRef, targetPitchRef, isHiddenRef
 }: CameraOrbitRigProps) {
   const { camera } = useThree();
-  const yawRef = useRef(0), pitchRef = useRef(BASE_PITCH_RAD), glideOffsetRef = useRef(0), pickupZoomRef = useRef(0);
+  const yawRef = useRef(0), pitchRef = useRef(BASE_PITCH_RAD), glideOffsetRef = useRef(0), whipXRef = useRef(0), pickupZoomRef = useRef(0);
   const prevRoomRef = useRef<ActiveRoom>(activeRoom), lookVecRef = useRef(CUR_LOOK.clone());
   const isBedFocus = activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isBath;
   const isBoothFocus = activeRoom === 'toilet' && (toiletPhase === 'entering' || toiletPhase === 'privacy') && !isWardrobe && !isDecorate && !isBath;
@@ -49,8 +50,11 @@ export function CameraOrbitRig({
 
   useEffect(() => {
     if (prevRoomRef.current === activeRoom) return;
+    const prevIdx = ROOM_ORDER.indexOf(prevRoomRef.current), nextIdx = ROOM_ORDER.indexOf(activeRoom);
+    const dir = nextIdx >= prevIdx ? 1 : -1;
     prevRoomRef.current = activeRoom;
-    targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD; glideOffsetRef.current = 1;
+    targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD;
+    glideOffsetRef.current = 1; whipXRef.current = dir * PET_LAYOUT_CONFIG.roomTransition.whipPanX;
   }, [activeRoom, targetPitchRef, targetYawRef]);
 
   useEffect(() => {
@@ -67,7 +71,7 @@ export function CameraOrbitRig({
     if (shouldCut) {
       yawRef.current = 0; pitchRef.current = BASE_PITCH_RAD;
       targetYawRef.current = 0; targetPitchRef.current = BASE_PITCH_RAD;
-      glideOffsetRef.current = 0; pickupZoomRef.current = 0;
+      glideOffsetRef.current = 0; whipXRef.current = 0; pickupZoomRef.current = 0;
     }
 
     const zoomK = 1 - Math.exp(-pk.pickupZoomDamping * dt);
@@ -111,7 +115,9 @@ export function CameraOrbitRig({
     yawRef.current += (targetYawRef.current - yawRef.current) * orbitK;
     pitchRef.current += (targetPitchRef.current - pitchRef.current) * orbitK;
     glideOffsetRef.current *= 1 - glideK;
+    whipXRef.current *= 1 - glideK;
     if (glideOffsetRef.current < 0.002) glideOffsetRef.current = 0;
+    if (Math.abs(whipXRef.current) < 0.003) whipXRef.current = 0;
 
     const lx = focusMode === 'decorate' ? DEC_LX : LOOK_X;
     const ly = focusMode === 'decorate' ? DEC_LY : LOOK_Y;
@@ -119,10 +125,10 @@ export function CameraOrbitRig({
     const baseR = focusMode === 'decorate' ? DEC_RADIUS : ORBIT_RADIUS;
     const effPitch = focusMode === 'decorate' ? DEC_BASE_PITCH + (pitchRef.current - BASE_PITCH_RAD) : pitchRef.current;
     const r = baseR + pickupZoomRef.current + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideZ;
-    const cosP = Math.cos(effPitch);
+    const cosP = Math.cos(effPitch), wx = whipXRef.current;
     const rawY = ly + r * Math.sin(effPitch) + glideOffsetRef.current * PET_LAYOUT_CONFIG.roomTransition.glideY;
-    TARGET_POS.set(lx + r * cosP * Math.sin(yawRef.current), Math.max(PET_LAYOUT_CONFIG.cameraOrbit.minCamY, rawY), lz + r * cosP * Math.cos(yawRef.current));
-    TARGET_LOOK.set(lx, ly, lz);
+    TARGET_POS.set(lx + wx + r * cosP * Math.sin(yawRef.current), Math.max(PET_LAYOUT_CONFIG.cameraOrbit.minCamY, rawY), lz + r * cosP * Math.cos(yawRef.current));
+    TARGET_LOOK.set(lx + wx * 0.45, ly, lz);
 
     if (shouldCut) {
       camera.position.copy(TARGET_POS); lookVecRef.current.copy(TARGET_LOOK); camera.lookAt(TARGET_LOOK);

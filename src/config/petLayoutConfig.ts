@@ -55,7 +55,14 @@ export const PET_LAYOUT_CONFIG = {
     }
   },
 
-  roomTransition: { glideZ: 0.42, glideY: 0.08, damping: 7.5 },
+  roomTransition: {
+    glideZ: 0.34,
+    glideY: 0.06,
+    whipPanX: 1.15,
+    damping: 12.5,
+    dropHeightOffset: 0.85,
+    dropGravity: 17
+  },
   propHover: { lerpSpeed: 10, maxScale: 1.018, maxEmissive: 0.04, emissiveColor: '#FFE6B8', emissiveIntensity: 0.02 },
 
   cameraOrbit: {
@@ -100,7 +107,14 @@ export const PET_LAYOUT_CONFIG = {
     moveLerp: 6.5
   },
 
-  headTracking: { maxYaw: 0.42, maxPitch: 0.25, lerpSpeed: 7 },
+  headTracking: {
+    maxYaw: 0.42,
+    maxPitch: 0.25,
+    lerpSpeed: 7,
+    eyeMaxYaw: 0.244,
+    eyeMaxPitch: 0.175,
+    eyeLerpSpeed: 13.5
+  },
   root: { position: [0, 0, 0] as [number, number, number], scale: 1.05 },
   shadow: { position: [0, 0.005, 0] as [number, number, number], radiusX: 0.82, radiusZ: 0.64, opacity: 0.28 },
 

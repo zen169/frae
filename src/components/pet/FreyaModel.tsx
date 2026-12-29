@@ -51,7 +51,7 @@ export function FreyaModel({
   poseFlagsRef.current = { isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe };
 
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
-  const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
+  const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyeLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
   const eatingStartRef = useRef<number | null>(null), spinStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
   const hoverWeightRef = useRef(0), nextTwitchRef = useRef(3.8), prevCmdRef = useRef<FreyaPose | null>(commandedPose);
   const mouthMorphRef = useRef<MouthMorphRef | null>(null), eyelidStateRef = useRef(createEyelidAnimState()), mouthStateRef = useRef(createMouthAnimState());
@@ -159,10 +159,10 @@ export function FreyaModel({
       camera: state.camera, freyaRoot: customAsset?.scene ?? templateRef.current,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
       held: phys.held, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
-      hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landDip: phys.landDip,
+      hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landFlex: phys.landFlex,
       scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1, cmdWagActive: t < cmdWagUntilRef.current,
       rxKind, rxPaw, rxK, pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current,
-      mouthMorphRef, eyelidStateRef, mouthStateRef, footRefs, tailPhaseRef, headLookRef, eyebrowRef, nextTwitchRef
+      mouthMorphRef, eyelidStateRef, mouthStateRef, footRefs, tailPhaseRef, headLookRef, eyeLookRef, eyebrowRef, nextTwitchRef
     });
   });
 

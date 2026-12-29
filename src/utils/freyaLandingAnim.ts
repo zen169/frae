@@ -1,5 +1,3 @@
-import { Vector3, type Object3D } from 'three';
-
 export interface LandingCushionState {
   active: boolean;
   t: number;
@@ -7,8 +5,10 @@ export interface LandingCushionState {
   intensity: number;
 }
 
-const _rootUp = new Vector3();
-const _worldPos = new Vector3();
+export interface LandingFlexOutput {
+  spine: number;
+  head: number;
+}
 
 export function createLandingCushionState(): LandingCushionState {
   return { active: false, t: 0, duration: 0.36, intensity: 0 };
@@ -17,7 +17,7 @@ export function createLandingCushionState(): LandingCushionState {
 /**
  * Scales landing cushion intensity proportionally to peak fall height (meters):
  * - Low drop (< 0.25m): barely noticeable gentle settle (0..0.20)
- * - High drop (~1.0m+): smooth, deeper cushioned land-and-recover motion (up to 1.0)
+ * - High drop (~1.0m+): smooth, deeper upper-body cushioned flex & recover (up to 1.0)
  */
 export function computeLandingIntensity(fallHeight: number): number {
   if (fallHeight <= 0.04) return 0;
@@ -25,7 +25,7 @@ export function computeLandingIntensity(fallHeight: number): number {
   return Math.min(1, 0.2 + ((fallHeight - 0.25) / 0.75) * 0.8);
 }
 
-/** Starts a smooth non-oscillating downward cushion dip after touching down from `fallHeight` meters. */
+/** Starts a smooth non-oscillating floor-safe upper-body cushion dip after touching down. */
 export function triggerLandingCushion(st: LandingCushionState, fallHeight: number): void {
   const intensity = computeLandingIntensity(fallHeight);
   if (intensity <= 0.005) {
@@ -37,38 +37,32 @@ export function triggerLandingCushion(st: LandingCushionState, fallHeight: numbe
   st.active = true;
   st.t = 0;
   st.intensity = intensity;
-  st.duration = 0.28 + intensity * 0.2;
+  st.duration = 0.28 + intensity * 0.22;
 }
 
-/** Returns smooth [0..1] bone-cushion dip weight (0-slope ease-down + silky recover, zero rubbery bounce). */
-export function stepLandingCushion(st: LandingCushionState, dt: number): number {
-  if (!st.active) return 0;
+function cushionEnvelope(u: number, peakU: number): number {
+  if (u <= 0 || u >= 1) return 0;
+  return u < peakU
+    ? Math.sin((u / peakU) * Math.PI * 0.5)
+    : Math.pow(0.5 + 0.5 * Math.cos(((u - peakU) / (1 - peakU)) * Math.PI), 1.35);
+}
+
+/**
+ * Returns floor-safe upper-body cushion weights (`spine` leads, `head`/ears trail slightly for real weight).
+ * Never drops `Body` or bends `Leg_*` downward so paws stay firmly anchored at `y >= 0`.
+ */
+export function stepLandingCushion(st: LandingCushionState, dt: number): LandingFlexOutput {
+  if (!st.active) return { spine: 0, head: 0 };
   st.t += dt;
   const u = st.t / Math.max(0.05, st.duration);
   if (u >= 1) {
     st.active = false;
     st.intensity = 0;
-    return 0;
+    return { spine: 0, head: 0 };
   }
-  const peakU = 0.28;
-  const env = u < peakU
-    ? Math.sin((u / peakU) * Math.PI * 0.5)
-    : Math.pow(0.5 + 0.5 * Math.cos(((u - peakU) / (1 - peakU)) * Math.PI), 1.35);
-  return env * st.intensity;
+  const headU = Math.max(0, (u - 0.06) / 0.94);
+  return {
+    spine: cushionEnvelope(u, 0.26) * st.intensity,
+    head: cushionEnvelope(headU, 0.30) * st.intensity
+  };
 }
-
-/** Translates a bone along `-freyaRootUp` in parent-local space (immune to Blender bone roll & scale). */
-export function applyAdditiveWorldDrop(node: Object3D, freyaRoot: Object3D, dropY: number): void {
-  if (Math.abs(dropY) < 1e-5) return;
-  freyaRoot.updateWorldMatrix(true, false);
-  node.updateWorldMatrix(true, false);
-  _rootUp.set(0, 1, 0).transformDirection(freyaRoot.matrixWorld).normalize();
-  node.getWorldPosition(_worldPos);
-  _worldPos.addScaledVector(_rootUp, -dropY);
-  if (node.parent) {
-    node.parent.updateWorldMatrix(true, false);
-    node.parent.worldToLocal(_worldPos);
-  }
-  node.position.copy(_worldPos);
-}
-

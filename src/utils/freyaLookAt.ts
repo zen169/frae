@@ -24,8 +24,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 /**
  * Projects a 2D normalized pointer coordinate (-1..1) from the live camera onto a camera-facing
- * target plane in front of Freya's head, then converts it into signed yaw/pitch angles relative
- * to Freya's current root orientation so look-at stays accurate from any orbit angle or pose.
+ * plane in front of Freya's head, updating smooth damped Head and faster leading Eye gaze angles
+ * (eyes naturally lead toward the cursor without overshooting once Head catches up).
  */
 export function computeCameraAwareLookAngles(
   camera: Camera,
@@ -38,10 +38,10 @@ export function computeCameraAwareLookAngles(
   isSleeping: boolean,
   dt: number,
   dampSpeed: number,
-  state: { yaw: number; pitch: number }
+  state: { yaw: number; pitch: number },
+  eyeOpts?: { maxYaw: number; maxPitch: number; dampSpeed: number; state: { yaw: number; pitch: number } }
 ): void {
-  let goalYaw = 0;
-  let goalPitch = 0;
+  let rawYaw = 0, rawPitch = 0, goalYaw = 0, goalPitch = 0;
 
   if (!isSleeping) {
     freyaRoot.updateWorldMatrix(true, false);
@@ -51,7 +51,6 @@ export function computeCameraAwareLookAngles(
     _rootFwd.set(0, 0, 1).transformDirection(freyaRoot.matrixWorld).normalize();
     _rootRight.crossVectors(_rootUp, _rootFwd).normalize();
 
-    // Place a target plane in front of Freya facing the camera (so screen-space pointer maps naturally).
     camera.getWorldDirection(_camDir);
     _planeNormal.copy(_camDir).negate();
     _targetWorld.copy(_headWorld).addScaledVector(_rootFwd, 1.45);
@@ -66,13 +65,8 @@ export function computeCameraAwareLookAngles(
       const dist = _toTarget.length();
       if (dist > 0.05) {
         _toTarget.divideScalar(dist);
-        const fwdDot = _toTarget.dot(_rootFwd);
-        const rightDot = _toTarget.dot(_rootRight);
-        const upDot = _toTarget.dot(_rootUp);
-
-        // Compute yaw/pitch safely even when the camera orbits behind or ±45° to the side.
-        const rawYaw = Math.atan2(rightDot, Math.max(0.2, fwdDot));
-        const rawPitch = -Math.asin(clamp(upDot, -0.95, 0.95));
+        rawYaw = Math.atan2(_toTarget.dot(_rootRight), Math.max(0.2, _toTarget.dot(_rootFwd)));
+        rawPitch = -Math.asin(clamp(_toTarget.dot(_rootUp), -0.95, 0.95));
         goalYaw = clamp(rawYaw, -maxYaw, maxYaw);
         goalPitch = clamp(rawPitch, -maxPitch, maxPitch);
       }
@@ -81,6 +75,13 @@ export function computeCameraAwareLookAngles(
 
   state.yaw = MathUtils.damp(state.yaw, goalYaw, dampSpeed, dt);
   state.pitch = MathUtils.damp(state.pitch, goalPitch, dampSpeed, dt);
+
+  if (eyeOpts) {
+    const eyeGoalYaw = isSleeping ? 0 : clamp(rawYaw - state.yaw * 0.78, -eyeOpts.maxYaw, eyeOpts.maxYaw);
+    const eyeGoalPitch = isSleeping ? 0 : clamp(rawPitch - state.pitch * 0.78, -eyeOpts.maxPitch, eyeOpts.maxPitch);
+    eyeOpts.state.yaw = MathUtils.damp(eyeOpts.state.yaw, eyeGoalYaw, eyeOpts.dampSpeed, dt);
+    eyeOpts.state.pitch = MathUtils.damp(eyeOpts.state.pitch, eyeGoalPitch, eyeOpts.dampSpeed, dt);
+  }
 }
 
 /**

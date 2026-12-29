@@ -23,6 +23,12 @@ export const WARDROBE_CONFIG = {
   },
   doorOpenAngleRad: (110 * Math.PI) / 180,
   doorLerpSpeed: 6.2,
+  spin: {
+    sensitivity: 0.014,
+    friction: 5.5,
+    maxVel: 9.0,
+    returnDamping: 7.5
+  },
   categories: [
     { id: 'hat', label: 'Hat', emoji: '\uD83E\uDDE2', side: 'left', tint: '#F6C278' },
     { id: 'glasses', label: 'Shades', emoji: '\uD83D\uDE0E', side: 'left', tint: '#8EC6F0' },
