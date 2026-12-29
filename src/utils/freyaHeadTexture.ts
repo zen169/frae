@@ -1,65 +1,62 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 /**
- * Builds a smooth, softly feathered CanvasTexture for Freya's HeadMesh so the
- * creamy-white forehead blaze wraps flush over the head geometry with zero jagged edges.
- * On Three.js SphereGeometry, +Z (front face) lies at u = 0.25.
+ * Softly feathered CanvasTexture for Freya's HeadMesh matching all 4 turnaround views:
+ * creamy-white blaze runs from the muzzle, narrows gently between the eyes, sweeps over
+ * the crown, and extends down the nape of the neck framed by warm golden-tan cheeks/temples.
+ * On Three.js SphereGeometry, +Z (front face) is at u = 0.25 and -Z (back) is at u = 0.75.
  */
 export function createFreyaHeadTexture(furHex: string, blazeHex: string): CanvasTexture {
-  const width = 512;
-  const height = 512;
+  const w = 512, h = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
     ctx.fillStyle = furHex;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, w, h);
 
-    const cx = width * 0.25; // exact +Z front meridian on Three.js SphereGeometry
+    const frontX = w * 0.25;
+    const backX = w * 0.75;
 
-    // Softly blurred creamy-white forehead blaze that narrows near crown & widens smoothly into snout.
     ctx.save();
-    ctx.filter = 'blur(3.5px)';
+    ctx.filter = 'blur(8px)';
     ctx.fillStyle = blazeHex;
+
+    // Front forehead blaze (widens into crown at top & lower muzzle/cheeks at bottom)
     ctx.beginPath();
-    ctx.moveTo(cx, height * 0.14);
-    ctx.bezierCurveTo(
-      cx + width * 0.036,
-      height * 0.15,
-      cx + width * 0.032,
-      height * 0.36,
-      cx + width * 0.033,
-      height * 0.45
-    );
-    ctx.bezierCurveTo(
-      cx + width * 0.035,
-      height * 0.54,
-      cx + width * 0.078,
-      height * 0.58,
-      cx + width * 0.075,
-      height * 0.67
-    );
-    ctx.quadraticCurveTo(cx, height * 0.72, cx - width * 0.075, height * 0.67);
-    ctx.bezierCurveTo(
-      cx - width * 0.078,
-      height * 0.58,
-      cx - width * 0.035,
-      height * 0.54,
-      cx - width * 0.033,
-      height * 0.45
-    );
-    ctx.bezierCurveTo(
-      cx - width * 0.032,
-      height * 0.36,
-      cx - width * 0.036,
-      height * 0.15,
-      cx,
-      height * 0.14
-    );
+    ctx.moveTo(frontX - w * 0.068, 0);
+    ctx.lineTo(frontX + w * 0.068, 0);
+    ctx.bezierCurveTo(frontX + w * 0.052, h * 0.16, frontX + w * 0.036, h * 0.28, frontX + w * 0.032, h * 0.42);
+    ctx.bezierCurveTo(frontX + w * 0.035, h * 0.56, frontX + w * 0.125, h * 0.62, frontX + w * 0.145, h * 0.78);
+    ctx.lineTo(frontX + w * 0.145, h);
+    ctx.lineTo(frontX - w * 0.145, h);
+    ctx.lineTo(frontX - w * 0.145, h * 0.78);
+    ctx.bezierCurveTo(frontX - w * 0.125, h * 0.62, frontX - w * 0.035, h * 0.56, frontX - w * 0.032, h * 0.42);
+    ctx.bezierCurveTo(frontX - w * 0.036, h * 0.28, frontX - w * 0.052, h * 0.16, frontX - w * 0.068, 0);
     ctx.closePath();
     ctx.fill();
+
+    // Soft white crown cap so top-view & pole never show a pinched seam
+    ctx.fillRect(0, 0, w, h * 0.055);
+
+    // Back nape white stripe descending cleanly down back of head into white neck ruff
+    ctx.beginPath();
+    ctx.moveTo(backX - w * 0.085, 0);
+    ctx.lineTo(backX + w * 0.085, 0);
+    ctx.bezierCurveTo(backX + w * 0.072, h * 0.28, backX + w * 0.05, h * 0.52, backX + w * 0.062, h);
+    ctx.lineTo(backX - w * 0.062, h);
+    ctx.bezierCurveTo(backX - w * 0.05, h * 0.52, backX - w * 0.072, h * 0.28, backX - w * 0.085, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Light creamy-white chin/throat fade around the very bottom hemisphere
+    const throatGrad = ctx.createLinearGradient(0, h * 0.72, 0, h);
+    throatGrad.addColorStop(0, 'rgba(255,248,238,0)');
+    throatGrad.addColorStop(1, blazeHex);
+    ctx.fillStyle = throatGrad;
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
     ctx.restore();
   }
 
@@ -68,4 +65,3 @@ export function createFreyaHeadTexture(furHex: string, blazeHex: string): Canvas
   texture.needsUpdate = true;
   return texture;
 }
-

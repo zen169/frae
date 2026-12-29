@@ -18,17 +18,26 @@ export function applyMouthNodes(
   nodes: FreyaNodeMap,
   rest: Partial<Record<FreyaNodeName, PoseSnapshot>>,
   feed: FeedingAnimOutput,
-  baseTongueScale: number
+  baseTongueScale: number,
+  jawOpenAdd = 0,
+  isSleeping = false
 ) {
+  if (nodes.Jaw && rest.Jaw) {
+    const baseOpen = rest.Jaw.rot.x;
+    const targetOpen = isSleeping
+      ? Math.max(0.02, baseOpen + jawOpenAdd)
+      : Math.max(0.02, baseOpen + jawOpenAdd + feed.jawOpenDelta);
+    nodes.Jaw.rotation.x = targetOpen;
+  }
   if (nodes.Tongue && rest.Tongue) {
     const tScale = feed.forceTongueVisible ? feed.tongueScaleMult : baseTongueScale;
-    nodes.Tongue.visible = tScale > 0.04;
+    nodes.Tongue.visible = !isSleeping && tScale > 0.04;
     nodes.Tongue.position.y = rest.Tongue.pos.y + feed.tongueBobY;
     nodes.Tongue.rotation.z = rest.Tongue.rot.z + feed.tongueRotZ;
     nodes.Tongue.scale.set(rest.Tongue.scale.x * tScale, rest.Tongue.scale.y * tScale, rest.Tongue.scale.z * tScale);
   }
   if (nodes.Snout && rest.Snout) {
-    nodes.Snout.position.y = rest.Snout.pos.y + feed.snoutBobY;
+    nodes.Snout.position.y = rest.Snout.pos.y + (nodes.Jaw ? feed.snoutBobY * 0.25 : feed.snoutBobY);
     nodes.Snout.scale.set(rest.Snout.scale.x * feed.snoutScaleXZ, rest.Snout.scale.y * feed.snoutScaleY, rest.Snout.scale.z * feed.snoutScaleXZ);
   }
 }
@@ -45,6 +54,7 @@ export interface FeedingAnimOutput {
   snoutBobY: number;
   snoutScaleY: number;
   snoutScaleXZ: number;
+  jawOpenDelta: number;
   earPerkZ: number;
   earPerkX: number;
   earWiggleZ: number;
@@ -89,6 +99,7 @@ export function computeFeedingAnim(
     snoutBobY: hoverWeight * Math.abs(Math.sin(t * fc.hoverTongueBobSpeed)) * fc.hoverMouthBobAmp,
     snoutScaleY: 1 + hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.06,
     snoutScaleXZ: 1,
+    jawOpenDelta: hoverWeight * (0.18 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.08),
     earPerkZ: hoverWeight * fc.hoverEarPerkZ,
     earPerkX: hoverWeight * fc.hoverEarPerkX,
     earWiggleZ: 0,
@@ -123,6 +134,7 @@ export function computeFeedingAnim(
     out.snoutBobY = chompWave * fc.chompSnoutBobY;
     out.snoutScaleY = 1 - Math.abs(chompWave) * fc.chompSnoutSquash;
     out.snoutScaleXZ = 1 + Math.abs(chompWave) * (fc.chompSnoutSquash * 0.55);
+    out.jawOpenDelta = 0.08 + Math.abs(chompWave) * 0.28;
     out.tongueScaleMult = 1.15 + Math.sin(t * fc.tongueWiggleSpeed) * 0.28;
     out.tongueRotZ = Math.sin(t * fc.tongueWiggleSpeed * 0.7) * fc.tongueWiggleAmp;
     out.tongueBobY = Math.sin(t * fc.tongueWiggleSpeed) * 0.015;
@@ -138,6 +150,7 @@ export function computeFeedingAnim(
     out.headRollZ = Math.sin(blissU * Math.PI * 2) * 0.15;
     out.earWiggleZ = Math.sin(blissU * Math.PI * 4) * 0.22 * env;
     out.tongueScaleMult = 1.2 + 0.18 * blissEnv;
+    out.jawOpenDelta = 0.16 * blissEnv;
     out.tongueRotZ = Math.sin(blissU * Math.PI * 3) * 0.2;
   }
 

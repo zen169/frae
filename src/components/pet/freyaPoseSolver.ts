@@ -9,7 +9,10 @@ export interface PoseStepContext {
 interface NodeSnap { obj: Object3D; pos: Vector3; quat: Quaternion; scale: Vector3 }
 
 const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
-const ADDITIVE_NODES: readonly FreyaNodeName[] = ['Body', 'Head', 'Collar', 'Tail', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R', 'Nose', 'Snout', 'Tongue', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'];
+const ADDITIVE_NODES: readonly FreyaNodeName[] = [
+  'Body', 'Neck', 'Head', 'Jaw', 'Collar', 'Tail', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R',
+  'Nose', 'Snout', 'Tongue', 'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
+];
 const POSTURE_FIELDS = Object.keys(FREYA_POSES_CONFIG.postures.stand) as (keyof PosePostureOffsets)[];
 
 function randomIdleDelay(): number {

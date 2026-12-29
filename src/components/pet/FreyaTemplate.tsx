@@ -1,154 +1,169 @@
-import { forwardRef, useEffect, useMemo, type RefObject } from 'react';
+import { forwardRef, useEffect, useMemo, type MutableRefObject, type RefObject } from 'react';
 import type { Group, Mesh } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { FreyaNodeName } from '../../types/game';
-import { createFreyaHeadTexture } from '../../utils/freyaHeadTexture';
+import {
+  createBackThighGeo,
+  createFrontUpperLegGeo,
+  createLowerLegGeo,
+  createNeckGeometry,
+  createTailGeometry,
+  createTorsoGeometry
+} from '../../utils/freyaGeometry';
+import { FreyaHeadTemplate } from './FreyaHeadTemplate';
+
+export type PawKey = 'FL' | 'FR' | 'BL' | 'BR';
+
+interface FreyaTemplateProps {
+  jawRef?: RefObject<Group>;
+  smileRef?: RefObject<Mesh>;
+  footRefs?: MutableRefObject<Partial<Record<PawKey, Group | null>>>;
+}
+
+const CHEST_TUFTS: readonly { pos: [number, number, number]; rot: [number, number, number]; scale: [number, number, number] }[] = [
+  { pos: [0, 0.02, 0.075], rot: [0.35, 0, 0], scale: [0.11, 0.145, 0.075] },
+  { pos: [-0.078, 0.035, 0.048], rot: [0.25, -0.35, 0.38], scale: [0.072, 0.125, 0.06] },
+  { pos: [0.078, 0.035, 0.048], rot: [0.25, 0.35, -0.38], scale: [0.072, 0.125, 0.06] },
+  { pos: [0, -0.078, 0.04], rot: [0.72, 0, 0], scale: [0.085, 0.115, 0.062] },
+  { pos: [-0.058, -0.06, 0.035], rot: [0.65, -0.25, 0.3], scale: [0.056, 0.095, 0.05] },
+  { pos: [0.058, -0.06, 0.035], rot: [0.65, 0.25, -0.3], scale: [0.056, 0.095, 0.05] }
+];
 
 /**
- * Stylized 3D Freya matched to real puppy Freya (golden-biscuit/fawn + smooth creamy-white blaze,
- * tipped ears with clean inner-ear depth, aligned espresso eyes, happy smile + pink tongue).
- * Preserves all Blender node names: FreyaRoot, Body, Collar, Tail, Head, HeadMesh, Snout,
- * Nose, Tongue, Eye_L/R, Ear_L/R, Paw_FL/FR/BL/BR, Anchor_Hat, Anchor_Glasses.
+ * Stylized articulated 4-legged 3D Freya matched to the 4-view turnaround sheet.
+ * Preserves all Blender node names: FreyaRoot, Body, Neck, Head, HeadMesh, Snout, Jaw,
+ * Nose, Eye_L/R, Ear_L/R, Tongue, Tail, Leg_FL..BR, Paw_FL..BR, Collar, Anchor_Hat/Glasses/Outfit.
  */
-export const FreyaTemplate = forwardRef<Group, { smileRef?: RefObject<Mesh> }>(function FreyaTemplate({ smileRef }, ref) {
+export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function FreyaTemplate(
+  { jawRef, smileRef, footRefs },
+  ref
+) {
   const p = PET_LAYOUT_CONFIG.parts;
   const f = THEME_CONFIG.freya;
-  const headTexture = useMemo(() => createFreyaHeadTexture(f.furMain, f.chestCream), [f.furMain, f.chestCream]);
-  useEffect(() => () => headTexture.dispose(), [headTexture]);
+
+  const geos = useMemo(() => ({
+    torso: createTorsoGeometry(f.furMain, f.chestCream),
+    neck: createNeckGeometry(f.furMain, f.chestCream),
+    tail: createTailGeometry(f.furMain, f.chestCream),
+    frontUpper: createFrontUpperLegGeo(f.furMain, f.chestCream),
+    backThigh: createBackThighGeo(f.furMain, f.chestCream),
+    lowerLeg: createLowerLegGeo(f.chestCream)
+  }), [f.furMain, f.chestCream]);
+
+  useEffect(() => () => { Object.values(geos).forEach((g) => g.dispose()); }, [geos]);
 
   return (
     <group ref={ref} name="FreyaRoot">
       <group name="Body" position={p.body.position}>
-        <mesh scale={p.body.scale}>
-          <sphereGeometry args={[1, 28, 22]} />
-          <meshStandardMaterial color={f.furMain} roughness={0.78} metalness={0.02} />
-        </mesh>
-        <mesh position={p.body.chestOffset} scale={p.body.chestScale}>
-          <sphereGeometry args={[1, 24, 20]} />
-          <meshStandardMaterial color={f.chestCream} roughness={0.86} metalness={0} />
-        </mesh>
-      </group>
-
-      {/* Collar shifted forward so gold tag + bail ring hang cleanly in front of chest */}
-      <group name="Collar" position={p.collar.position} rotation={p.collar.rotation}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[p.collar.torusRadius, p.collar.torusTube, 16, 36]} />
-          <meshStandardMaterial color={f.collarStrap} roughness={0.48} metalness={0.05} />
-        </mesh>
-        <mesh position={p.collar.tagLoopOffset} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.022, 0.006, 10, 18]} />
-          <meshStandardMaterial color={f.collarTag} roughness={0.28} metalness={0.68} />
-        </mesh>
-        <mesh position={p.collar.tagOffset} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[p.collar.tagRadius, p.collar.tagRadius, 0.024, 24]} />
-          <meshStandardMaterial color={f.collarTag} roughness={0.26} metalness={0.68} />
-        </mesh>
-      </group>
-
-      <group name="Head" position={p.headPivot}>
-        {/* Textured HeadMesh carries a flush, softly feathered creamy-white forehead blaze */}
-        <mesh name="HeadMesh" position={p.headMesh.position} scale={p.headMesh.scale}>
-          <sphereGeometry args={[1, 36, 28]} />
-          <meshStandardMaterial map={headTexture} roughness={0.78} metalness={0.02} />
-        </mesh>
-        <mesh name="Snout" position={p.snout.position} scale={p.snout.scale}>
-          <sphereGeometry args={[1, 24, 20]} />
-          <meshStandardMaterial color={f.chestCream} roughness={0.84} metalness={0} />
-        </mesh>
-        <mesh ref={smileRef} position={[0, 0.14, 0.468]} rotation={[0.18, 0, Math.PI]}>
-          <torusGeometry args={[0.052, 0.009, 8, 18, Math.PI]} />
-          <meshBasicMaterial color={f.noseDark} />
-        </mesh>
-        <mesh name="Tongue" position={[0, 0.078, 0.458]} rotation={[0.35, 0, 0]} scale={[0.044, 0.058, 0.022]}>
-          <sphereGeometry args={[1, 16, 14]} />
-          <meshStandardMaterial color={f.tonguePink} roughness={0.55} metalness={0} />
-        </mesh>
-        <mesh name="Nose" position={p.nose.position} scale={p.nose.scale}>
-          <sphereGeometry args={[1, 20, 16]} />
-          <meshStandardMaterial color={f.noseDark} roughness={0.22} metalness={0.12} />
+        {/* Smooth sculpted horizontal puppy torso (vertex-colored golden back -> cream belly) */}
+        <mesh geometry={geos.torso}>
+          <meshStandardMaterial vertexColors roughness={0.82} metalness={0.01} />
         </mesh>
 
-        {/* Glossy espresso eyes with aligned primary + subtle secondary catchlights */}
-        {([['Eye_L', p.eyeL], ['Eye_R', p.eyeR]] as const).map(([name, cfg]) => (
-          <group key={name} name={name} position={cfg.position}>
-            <mesh scale={cfg.scale}>
-              <sphereGeometry args={[1, 24, 20]} />
-              <meshStandardMaterial color={f.eyeDark} roughness={0.08} metalness={0.08} />
+        {/* Sculpted multi-tuft creamy-white chest ruff */}
+        <group position={p.body.chestRuffPos}>
+          {CHEST_TUFTS.map((tuft, idx) => (
+            <mesh key={idx} position={tuft.pos} rotation={tuft.rot} scale={tuft.scale}>
+              <sphereGeometry args={[1, 16, 14]} />
+              <meshStandardMaterial color={f.chestCream} roughness={0.86} />
             </mesh>
-            <mesh position={[0.017, 0.023, 0.0445]} rotation={[-0.36, 0.28, 0]} scale={[0.016, 0.017, 0.008]}>
-              <sphereGeometry args={[1, 14, 10]} />
-              <meshBasicMaterial color={f.eyeHighlight} />
-            </mesh>
-            <mesh position={[-0.018, -0.02, 0.046]} scale={[0.007, 0.007, 0.005]}>
-              <sphereGeometry args={[1, 10, 8]} />
-              <meshBasicMaterial color={f.eyeHighlight} />
-            </mesh>
-          </group>
-        ))}
+          ))}
+        </group>
 
-        {[p.cheekL, p.cheekR].map((pos, i) => (
-          <mesh key={i} position={pos} scale={[0.068, 0.034, 0.025]}>
-            <sphereGeometry args={[1, 14, 10]} />
-            <meshBasicMaterial color={f.cheekBlush} transparent opacity={0.42} />
+        {/* Wardrobe outfit anchor centered cleanly around the torso */}
+        <group name="Anchor_Outfit" position={p.body.anchorOutfit} />
+
+        {/* Articulated Neck carrying Collar & Head */}
+        <group name="Neck" position={p.neck.pivot}>
+          <mesh geometry={geos.neck}>
+            <meshStandardMaterial vertexColors roughness={0.82} metalness={0.01} />
           </mesh>
-        ))}
+          {/* Cute neck back-ruff feather tuft */}
+          <mesh position={[0, 0.06, -0.095]} rotation={[-0.65, 0, 0]} scale={[0.088, 0.072, 0.048]}>
+            <sphereGeometry args={[1, 12, 10]} />
+            <meshStandardMaterial color={f.chestCream} roughness={0.86} />
+          </mesh>
 
-        {/* Semi-perky tipped puppy ears with clean Z separation (no z-fighting/clipping) */}
-        {([['Ear_L', p.earL, -1], ['Ear_R', p.earR, 1]] as const).map(([name, cfg, side]) => (
-          <group key={name} name={name} position={cfg.pivot} rotation={[0.05, side * -0.1, side * -0.95]}>
-            <mesh position={[side * 0.02, 0.105, 0]} scale={[0.135, 0.165, 0.055]}>
-              <sphereGeometry args={[1, 20, 16]} />
-              <meshStandardMaterial color={f.furMain} roughness={0.8} metalness={0.02} />
+          <group name="Collar" position={p.collar.position} rotation={p.collar.rotation}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[p.collar.torusRadius, p.collar.torusTube, 16, 36]} />
+              <meshStandardMaterial color={f.collarStrap} roughness={0.48} metalness={0.05} />
             </mesh>
-            <mesh position={[side * 0.02, 0.102, 0.039]} scale={[0.086, 0.108, 0.028]}>
-              <sphereGeometry args={[1, 18, 14]} />
-              <meshStandardMaterial color={f.earInner} roughness={0.88} metalness={0} />
+            <mesh position={p.collar.tagLoopOffset} rotation={[0, Math.PI / 2, 0]}>
+              <torusGeometry args={[0.016, 0.0045, 10, 18]} />
+              <meshStandardMaterial color={f.collarTag} roughness={0.28} metalness={0.68} />
             </mesh>
-            <mesh position={[side * 0.048, 0.228, 0.046]} rotation={[0.72, 0, side * -0.35]} scale={[0.112, 0.095, 0.05]}>
-              <sphereGeometry args={[1, 16, 14]} />
-              <meshStandardMaterial color={f.furShade} roughness={0.82} metalness={0.02} />
+            <mesh position={p.collar.tagOffset} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[p.collar.tagRadius, p.collar.tagRadius, 0.018, 22]} />
+              <meshStandardMaterial color={f.collarTag} roughness={0.26} metalness={0.68} />
             </mesh>
           </group>
-        ))}
 
-        <group name="Anchor_Hat" position={p.anchorHat} />
-        <group name="Anchor_Glasses" position={p.anchorGlasses} />
-      </group>
+          <FreyaHeadTemplate jawRef={jawRef} smileRef={smileRef} />
+        </group>
 
-      <group name="Tail" position={p.tail.pivot} rotation={p.tail.baseRotation}>
-        <mesh position={p.tail.meshOffset} scale={p.tail.meshScale}>
-          <sphereGeometry args={[1, 16, 14]} />
-          <meshStandardMaterial color={f.furShade} roughness={0.78} metalness={0.02} />
-        </mesh>
-        <mesh position={[0, 0.34, -0.02]} scale={[0.072, 0.085, 0.072]}>
-          <sphereGeometry args={[1, 12, 10]} />
-          <meshStandardMaterial color={f.chestCream} roughness={0.85} metalness={0} />
-        </mesh>
-      </group>
+        {/* Curved fluffy tapered tail pivoted at rump (golden base -> cream fluffy tip) */}
+        <group name="Tail" position={p.tail.pivot} rotation={p.tail.baseRotation}>
+          <mesh geometry={geos.tail}>
+            <meshStandardMaterial vertexColors roughness={0.84} metalness={0.01} />
+          </mesh>
+          <mesh position={[0, 0.16, -0.305]} rotation={[0.45, 0, 0]} scale={[0.046, 0.088, 0.045]}>
+            <sphereGeometry args={[1, 12, 10]} />
+            <meshStandardMaterial color={f.furMain} roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.305, -0.295]} rotation={[0.1, 0, 0]} scale={[0.05, 0.084, 0.046]}>
+            <sphereGeometry args={[1, 12, 10]} />
+            <meshStandardMaterial color={f.chestCream} roughness={0.88} />
+          </mesh>
+        </group>
 
-      {(['FL', 'FR', 'BL', 'BR'] as const).map((key) => {
-        const pawName = `Paw_${key}` as FreyaNodeName;
-        const isFront = key === 'FL' || key === 'FR';
-        return (
-          <group key={key} name={pawName} position={p.paws[key]}>
-            {isFront && (
-              <mesh position={[0, 0.12, -0.02]} scale={[0.085, 0.14, 0.085]}>
-                <sphereGeometry args={[1, 14, 12]} />
-                <meshStandardMaterial color={f.chestCream} roughness={0.84} metalness={0} />
+        {/* 4 Articulated 2-Segment Legs: Leg_* (shoulder/hip) -> Paw_* (elbow/hock + rounded toes) */}
+        {(['FL', 'FR', 'BL', 'BR'] as const).map((key) => {
+          const spec = p.legs[key];
+          return (
+            <group key={key} name={`Leg_${key}`} position={spec.pivot}>
+              <mesh geometry={spec.front ? geos.frontUpper : geos.backThigh}>
+                <meshStandardMaterial vertexColors roughness={0.82} metalness={0.01} />
               </mesh>
-            )}
-            <mesh scale={p.paws.scale}>
-              <sphereGeometry args={[1, 16, 14]} />
-              <meshStandardMaterial color={f.chestCream} roughness={0.82} metalness={0} />
-            </mesh>
-            <mesh position={[0, -0.055, 0.065]} scale={[0.058, 0.032, 0.045]}>
-              <sphereGeometry args={[1, 10, 8]} />
-              <meshStandardMaterial color={f.pawPad} roughness={0.7} metalness={0} />
-            </mesh>
-          </group>
-        );
-      })}
+              {/* Soft rear feathering tuft at elbow / back of thigh matching side turnaround */}
+              <mesh
+                position={spec.front ? [0, -0.18, -0.068] : [0, -0.15, -0.128]}
+                rotation={[spec.front ? -0.55 : -0.42, 0, 0]}
+                scale={spec.front ? [0.042, 0.068, 0.036] : [0.048, 0.09, 0.042]}
+              >
+                <sphereGeometry args={[1, 10, 8]} />
+                <meshStandardMaterial color={f.chestCream} roughness={0.86} />
+              </mesh>
+
+              <group name={`Paw_${key}`} position={spec.pawOffset}>
+                <mesh geometry={geos.lowerLeg}>
+                  <meshStandardMaterial color={f.chestCream} roughness={0.84} metalness={0.01} />
+                </mesh>
+                {/* Foot group counter-rotates smoothly during lay/sleep so toe pads stay flat on y = 0 */}
+                <group
+                  ref={(el) => { if (footRefs) footRefs.current[key] = el; }}
+                  position={p.footLocalOffset}
+                >
+                  <mesh position={[0, -0.003, 0.005]} scale={[0.056, 0.032, 0.072]}>
+                    <sphereGeometry args={[1, 14, 12]} />
+                    <meshStandardMaterial color={f.chestCream} roughness={0.84} />
+                  </mesh>
+                  {([-0.03, 0, 0.03] as const).map((tx, ti) => (
+                    <mesh key={ti} position={[tx, -0.009, ti === 1 ? 0.064 : 0.052]} scale={[0.02, 0.02, 0.026]}>
+                      <sphereGeometry args={[1, 10, 8]} />
+                      <meshStandardMaterial color={f.chestCream} roughness={0.82} />
+                    </mesh>
+                  ))}
+                  <mesh position={[0, -0.03, 0.01]} scale={[0.038, 0.006, 0.042]}>
+                    <sphereGeometry args={[1, 10, 8]} />
+                    <meshStandardMaterial color={f.pawPad} roughness={0.7} />
+                  </mesh>
+                </group>
+              </group>
+            </group>
+          );
+        })}
+      </group>
     </group>
   );
 });

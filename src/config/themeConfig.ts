@@ -156,19 +156,21 @@ export const THEME_CONFIG = {
     highThreshold: 70, midThreshold: 50, lowThreshold: 30,
     highColor: '#22C55E', midColor: '#EAB308', lowColor: '#F97316', criticalColor: '#EF4444'
   },
-  /** Matched to real puppy Freya: warm golden-biscuit/light fawn & creamy white. */
+  /** Matched to Freya 4-view turnaround sheet: warm golden-peach-tan & creamy white. */
   freya: {
-    furMain: '#E5C08D', // warm golden-biscuit/light fawn (ears, temples, back, tail)
-    furShade: '#D7AE76', // slightly deeper fawn shading for outer ears & tail base
-    chestCream: '#FFF8EE', // creamy-white (blaze, muzzle, chest, belly, socks/paws)
-    earInner: '#F4B6C2', // soft pink inner ears
-    noseDark: '#3A2622', // dark brown button nose
-    eyeDark: '#1F1918', // glossy dark espresso eyes
-    eyeHighlight: '#FFFFFF', // white catchlights
-    tonguePink: '#F08CA2', // cute soft pink tongue
-    cheekBlush: '#F4A9A8', // subtle rosy cheeks
+    furMain: '#EBC295', // warm golden-tan (back, sides, ears, outer thighs, upper tail)
+    furShade: '#DCA976', // slightly richer peach-tan shading (ear folds, tail base, back accent)
+    chestCream: '#FFF8EE', // creamy-white (blaze, muzzle, chest ruff, belly, white socks/paws, tail tip)
+    earInner: '#F4B8C4', // soft pink inner ears
+    noseDark: '#3E2924', // dark brown button nose
+    eyeDark: '#1F1512', // glossy dark espresso pupil/eye
+    eyeIris: '#5C3A28', // warm hazel-brown iris halo matching front view
+    eyeHighlight: '#FFFFFF', // crisp white catchlights
+    mouthInner: '#4A2426', // cozy dark mouth interior behind tongue
+    tonguePink: '#F08EA4', // happy soft pink tongue
+    cheekBlush: '#F4ABA8', // subtle rosy cheeks
     collarStrap: '#E86F5A', // default cozy coral collar
     collarTag: '#F5C451', // golden name tag
-    pawPad: '#F2B8B8' // soft pink toe accent
+    pawPad: '#F0B6B8' // soft pink paw pad accent
   }
 } as const;

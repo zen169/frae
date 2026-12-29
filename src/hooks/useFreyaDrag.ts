@@ -9,7 +9,7 @@ import { playSound } from '../utils/sound';
 
 interface PressState { pointerId: number; startX: number; startY: number; curX: number; curY: number; part: TouchPart; pawName: FreyaNodeName | null; pickedUp: boolean }
 
-const HEAD_NAMES = new Set(['Head', 'HeadMesh', 'Snout', 'Tongue', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R']), PAW_NAMES = new Set(['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR']);
+const HEAD_NAMES = new Set(['Head', 'HeadMesh', 'Snout', 'Jaw', 'Tongue', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R']), PAW_NAMES = new Set(['Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR']);
 const Z_PLANE = new Plane(new Vector3(0, 0, 1), 0), RAY = new Raycaster(), NDC = new Vector2(), HIT = new Vector3();
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 

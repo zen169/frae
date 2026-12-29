@@ -141,28 +141,28 @@ export const BATHROOM_CONFIG = {
     opacityHeavy: 0.88
   },
 
-  /** Flush organic mud/dirt smudge patches portaled straight onto Freya's Blender nodes. */
+  /** Flush organic mud/dirt smudge patches matched to the articulated 4-legged Freya nodes. */
   dirtSpots: [
     // Tier 1 (light spots when cleanliness < 75%)
-    { node: 'Head', pos: [-0.18, 0.42, 0.31], rot: [-0.36, -0.45, 0.25], scale: [0.068, 0.048, 0.02], tier: 1, color: '#6E4C32' },
-    { node: 'Body', pos: [0.14, 0.04, 0.38], rot: [0.05, 0.35, -0.2], scale: [0.088, 0.066, 0.022], tier: 1, color: '#6B482F' },
-    { node: 'Paw_FL', pos: [0.01, 0.01, 0.132], rot: [0, 0.1, 0.1], scale: [0.05, 0.036, 0.018], tier: 1, color: '#5E3F28' },
-    { node: 'Paw_FR', pos: [-0.02, 0.02, 0.13], rot: [0, -0.1, -0.1], scale: [0.046, 0.032, 0.018], tier: 1, color: '#6A4930' },
-    { node: 'Head', pos: [0.22, 0.26, 0.3], rot: [0.1, 0.56, -0.3], scale: [0.055, 0.042, 0.02], tier: 1, color: '#78553A' },
+    { node: 'Head', pos: [-0.11, 0.2, 0.16], rot: [-0.36, -0.45, 0.25], scale: [0.048, 0.034, 0.015], tier: 1, color: '#6E4C32' },
+    { node: 'Body', pos: [0.145, 0.04, 0.06], rot: [0, 1.32, 0], scale: [0.062, 0.044, 0.018], tier: 1, color: '#6B482F' },
+    { node: 'Paw_FL', pos: [0.0, -0.175, 0.065], rot: [0.2, 0, 0], scale: [0.038, 0.024, 0.02], tier: 1, color: '#5E3F28' },
+    { node: 'Paw_FR', pos: [0.0, -0.175, 0.065], rot: [0.2, 0, 0], scale: [0.038, 0.024, 0.02], tier: 1, color: '#6A4930' },
+    { node: 'Head', pos: [0.135, 0.09, 0.155], rot: [0.1, 0.58, -0.3], scale: [0.042, 0.03, 0.014], tier: 1, color: '#78553A' },
 
     // Tier 2 (noticeable muddy patches when cleanliness < 50%)
-    { node: 'Head', pos: [0.03, 0.48, 0.31], rot: [-0.55, 0.08, 0.12], scale: [0.082, 0.052, 0.022], tier: 2, color: '#5A3C26' },
-    { node: 'Head', pos: [-0.23, 0.24, 0.29], rot: [0.1, -0.62, 0.18], scale: [0.072, 0.048, 0.02], tier: 2, color: '#634229' },
-    { node: 'Body', pos: [-0.12, 0.14, 0.38], rot: [-0.2, -0.34, 0.3], scale: [0.098, 0.074, 0.024], tier: 2, color: '#5A3B24' },
-    { node: 'Body', pos: [-0.05, -0.16, 0.355], rot: [0.32, -0.15, 0.15], scale: [0.105, 0.068, 0.024], tier: 2, color: '#6A472E' },
-    { node: 'Paw_FL', pos: [-0.01, 0.13, 0.062], rot: [0, 0, 0.2], scale: [0.048, 0.042, 0.018], tier: 2, color: '#553822' },
+    { node: 'Head', pos: [0.02, 0.26, 0.145], rot: [-0.62, 0.08, 0.12], scale: [0.056, 0.036, 0.016], tier: 2, color: '#5A3C26' },
+    { node: 'Head', pos: [-0.14, 0.08, 0.145], rot: [0.1, -0.62, 0.18], scale: [0.048, 0.034, 0.015], tier: 2, color: '#634229' },
+    { node: 'Body', pos: [-0.142, 0.05, -0.04], rot: [0, -1.45, 0], scale: [0.068, 0.046, 0.018], tier: 2, color: '#5A3B24' },
+    { node: 'Body', pos: [0.03, 0.158, -0.02], rot: [-1.45, 0, 0], scale: [0.072, 0.052, 0.018], tier: 2, color: '#6A472E' },
+    { node: 'Paw_BL', pos: [0.0, -0.175, 0.06], rot: [0.2, 0, 0], scale: [0.038, 0.026, 0.018], tier: 2, color: '#553822' },
 
     // Tier 3 (heavily muddy patches when cleanliness < 25%)
-    { node: 'Head', pos: [0.16, 0.45, 0.29], rot: [-0.46, 0.42, -0.2], scale: [0.088, 0.058, 0.022], tier: 3, color: '#4E331F' },
-    { node: 'Head', pos: [-0.09, 0.56, 0.22], rot: [-0.95, -0.22, 0.1], scale: [0.092, 0.056, 0.022], tier: 3, color: '#5A3B25' },
-    { node: 'Body', pos: [0.24, -0.09, 0.34], rot: [0.18, 0.65, -0.25], scale: [0.102, 0.078, 0.024], tier: 3, color: '#4F3320' },
-    { node: 'Body', pos: [-0.26, -0.03, 0.31], rot: [0.06, -0.78, 0.2], scale: [0.095, 0.072, 0.024], tier: 3, color: '#5A3C26' },
-    { node: 'Paw_FR', pos: [0.01, 0.125, 0.064], rot: [0, 0, -0.15], scale: [0.052, 0.042, 0.018], tier: 3, color: '#4F3320' },
-    { node: 'Body', pos: [0.01, 0.23, 0.35], rot: [-0.4, 0.04, -0.12], scale: [0.078, 0.052, 0.022], tier: 3, color: '#63432A' }
+    { node: 'Head', pos: [0.1, 0.22, 0.15], rot: [-0.46, 0.42, -0.2], scale: [0.054, 0.038, 0.016], tier: 3, color: '#4E331F' },
+    { node: 'Head', pos: [-0.06, 0.295, 0.09], rot: [-0.95, -0.22, 0.1], scale: [0.056, 0.036, 0.015], tier: 3, color: '#5A3B25' },
+    { node: 'Body', pos: [0.152, 0.01, -0.18], rot: [0, 1.38, 0], scale: [0.068, 0.048, 0.018], tier: 3, color: '#4F3320' },
+    { node: 'Body', pos: [-0.152, 0.02, 0.16], rot: [0, -1.25, 0], scale: [0.066, 0.046, 0.018], tier: 3, color: '#5A3C26' },
+    { node: 'Paw_BR', pos: [0.0, -0.175, 0.06], rot: [0.2, 0, 0], scale: [0.038, 0.026, 0.018], tier: 3, color: '#4F3320' },
+    { node: 'Body', pos: [0.0, 0.16, 0.14], rot: [-1.42, 0, 0], scale: [0.058, 0.046, 0.018], tier: 3, color: '#63432A' }
   ] as readonly DirtSpotDef[]
 } as const;

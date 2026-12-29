@@ -14,7 +14,7 @@ import { FreyaAccessories } from './FreyaAccessories';
 import { FreyaDirtSpots } from './FreyaDirtSpots';
 import { FreyaPoseSolver, resolveTargetPose } from './freyaPoseSolver';
 import { applyFreyaRig } from './freyaRigApplier';
-import { FreyaTemplate } from './FreyaTemplate';
+import { FreyaTemplate, type PawKey } from './FreyaTemplate';
 
 interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 interface FreyaModelProps {
@@ -34,7 +34,8 @@ export function FreyaModel({
   activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId, onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
-  const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
+  const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), jawRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
+  const footRefs = useRef<Partial<Record<PawKey, Group | null>>>({});
   const [customAsset, setCustomAsset] = useState<{ scene: Object3D; animations: AnimationClip[] } | null>(null);
   const [activeNodes, setActiveNodes] = useState<FreyaNodeMap>({});
   const nodesRef = useRef<FreyaNodeMap>({}), restRef = useRef<Partial<Record<FreyaNodeName, PoseSnapshot>>>({});
@@ -124,14 +125,14 @@ export function FreyaModel({
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping,
       held: phys.held, squirming: !isSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
       hovering, scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1, rxKind, rxPaw, rxK,
-      pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current,
+      pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current, footRefs,
       tailPhaseRef, headLookRef, nextBlinkRef, nextTwitchRef
     });
   });
 
   return (
     <group ref={wrapperRef} visible={visible} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onPointerDown={(e) => { if (visible) handlePointerDown(e); }}>
-      {customAsset ? <primitive object={customAsset.scene} /> : <FreyaTemplate ref={templateRef} smileRef={smileRef} />}
+      {customAsset ? <primitive object={customAsset.scene} /> : <FreyaTemplate ref={templateRef} jawRef={jawRef} smileRef={smileRef} footRefs={footRefs} />}
       <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} />
       <FreyaDirtSpots nodes={activeNodes} cleanliness={needs.cleanliness} dirtFadeRef={dirtFadeRef} dirtMeshRefs={dirtMeshRefs} />
     </group>

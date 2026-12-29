@@ -41,7 +41,7 @@ Parent these `Empty` objects to `Head` or `Body` so Wardrobe hats, glasses, and 
 
 ### Additional Supported Nodes / Rig Bones
 Also auto-detected by `loadCustomGlb.ts` if present:
-- `FreyaRoot`, `Neck`, `HeadMesh`, `Snout`
+- `FreyaRoot`, `Neck`, `HeadMesh`, `Snout`, `Jaw` *(articulates open/closed during food hover & eating)*
 - `Paw_FL`, `Paw_FR`, `Paw_BL`, `Paw_BR`
 - `Leg_FL`, `Leg_FR`, `Leg_BL`, `Leg_BR`
 
@@ -123,4 +123,6 @@ All animation tuning lives in one file: **`src/config/freyaPosesConfig.ts`**
 - **Only one pose plays (doesn't switch):** Confirm every Action (`Stand`, `Sit`, `Lay`, `Sleep`) was pushed down onto its own NLA track and exported with **Animation** checked.
 - **Head doesn't track cursor / eyes don't blink:** Check exact spelling of `Head`, `Eye_L`, `Eye_R` (capitalized, underscore `_L` / `_R`, no trailing `.001`).
 - **PWA cached an older `.glb`:** Do a hard refresh (`Ctrl + Shift + R`) — the service worker uses `NetworkFirst` for `/models/.*`.
+
+> For full instructions on editing Freya's built-in 4-legged template, animations, or dropping optional **custom Blender rooms** (`public/models/room_house.glb`, `room_kitchen.glb`, `room_toilet.glb`, `room_bedroom.glb`), see **`CUSTOMIZATION_GUIDE.md`**.
 

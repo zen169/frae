@@ -21,7 +21,11 @@ interface BathFoam3DProps {
   onCompleteRinse: (soapName: string) => void;
 }
 
-const PORTAL_NODES: readonly FoamAttachNode[] = ['Head', 'Body', 'Ear_L', 'Ear_R', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'];
+const PORTAL_NODES: readonly FoamAttachNode[] = [
+  'Head', 'Neck', 'Body', 'Ear_L', 'Ear_R',
+  'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR',
+  'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
+];
 
 /** Renders localized multi-color foam bubbles portaled onto Freya's 3D nodes (each keeping its own spawn-time color). */
 export function BathFoam3D(props: BathFoam3DProps) {

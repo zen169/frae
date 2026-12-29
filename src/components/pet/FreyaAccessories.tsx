@@ -19,7 +19,7 @@ function getItem(id: string | null) {
 function HatMesh({ id, color, accent }: { id: string; color: string; accent: string }) {
   if (id === 'hat_crown') {
     return (
-      <group position={[0, 0.04, 0]}>
+      <group position={[0, 0.015, 0]} scale={0.72}>
         <mesh>
           <cylinderGeometry args={[0.17, 0.14, 0.13, 18, 1, true]} />
           <meshStandardMaterial color={color} metalness={0.65} roughness={0.25} side={2} />
@@ -42,7 +42,7 @@ function HatMesh({ id, color, accent }: { id: string; color: string; accent: str
   }
   if (id === 'hat_bow') {
     return (
-      <group position={[0.16, 0.0, 0.06]} rotation={[0.1, 0.25, -0.35]}>
+      <group position={[0.115, -0.015, 0.04]} rotation={[0.1, 0.25, -0.35]} scale={0.74}>
         <mesh position={[-0.08, 0, 0]} scale={[1.1, 0.72, 0.55]}>
           <sphereGeometry args={[0.075, 14, 12]} />
           <meshStandardMaterial color={color} roughness={0.5} />
@@ -60,7 +60,7 @@ function HatMesh({ id, color, accent }: { id: string; color: string; accent: str
   }
   // Default: party hat
   return (
-    <group position={[0, 0.11, -0.02]} rotation={[-0.08, 0, 0.08]}>
+    <group position={[0, 0.075, -0.01]} rotation={[-0.08, 0, 0.08]} scale={0.72}>
       <mesh>
         <coneGeometry args={[0.13, 0.28, 18]} />
         <meshStandardMaterial color={color} roughness={0.48} />
@@ -76,7 +76,7 @@ function HatMesh({ id, color, accent }: { id: string; color: string; accent: str
 function GlassesMesh({ id, color, accent }: { id: string; color: string; accent: string }) {
   const isShades = id === 'glasses_shades';
   return (
-    <group position={[0, 0, 0.055]}>
+    <group position={[0, 0, 0.025]} scale={0.73}>
       {[-0.145, 0.145].map((x, idx) => (
         <group key={idx} position={[x, 0, 0]}>
           <mesh>
@@ -140,10 +140,10 @@ export function FreyaAccessories({ nodes, equipped }: FreyaAccessoriesProps) {
           <GlassesMesh id={glasses.id} color={glasses.color} accent={glasses.accentColor ?? '#CBE8FF'} />,
           nodes.Anchor_Glasses
         )}
-      {outfit && nodes.Body &&
+      {outfit && (nodes.Anchor_Outfit ?? nodes.Body) &&
         createPortal(
           <FreyaOutfitMesh id={outfit.id} color={outfit.color} accent={outfit.accentColor ?? '#FFF3E2'} />,
-          nodes.Body
+          (nodes.Anchor_Outfit ?? nodes.Body)!
         )}
     </>
   );

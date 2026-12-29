@@ -2,7 +2,10 @@ import type { Mesh, Object3D } from 'three';
 import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import type { FreyaNodeMap } from './loadCustomGlb';
 
-export type FoamAttachNode = 'Head' | 'Body' | 'Ear_L' | 'Ear_R' | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR';
+export type FoamAttachNode =
+  | 'Head' | 'Neck' | 'Body' | 'Ear_L' | 'Ear_R'
+  | 'Leg_FL' | 'Leg_FR' | 'Leg_BL' | 'Leg_BR'
+  | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR';
 
 export interface FoamBubble {
   id: number;
@@ -14,8 +17,12 @@ export interface FoamBubble {
   phase: number;
 }
 
-const ATTACH_NODES = new Set<string>(['Head', 'Body', 'Ear_L', 'Ear_R', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR']);
-const SKIP_SUBTREES = new Set<string>(['Eye_L', 'Eye_R', 'Tongue', 'Collar', 'Anchor_Hat', 'Anchor_Glasses']);
+const ATTACH_NODES = new Set<string>([
+  'Head', 'Neck', 'Body', 'Ear_L', 'Ear_R',
+  'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR',
+  'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
+]);
+const SKIP_SUBTREES = new Set<string>(['Eye_L', 'Eye_R', 'Jaw', 'Tongue', 'Collar', 'Anchor_Hat', 'Anchor_Glasses', 'Anchor_Outfit']);
 
 export function resolveMaxDirtTier(cleanliness: number): 0 | 1 | 2 | 3 {
   const dt = BATHROOM_CONFIG.dirtTiers;

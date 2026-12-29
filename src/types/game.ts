@@ -29,7 +29,7 @@ export type FreyaPose = 'stand' | 'sit' | 'lay' | 'sleep';
 
 /** Named 3D Blender-compatible nodes/bones mapped on both template and custom .glb models. */
 export type FreyaNodeName =
-  | 'FreyaRoot' | 'Body' | 'Head' | 'HeadMesh' | 'Neck' | 'Snout' | 'Nose'
+  | 'FreyaRoot' | 'Body' | 'Head' | 'HeadMesh' | 'Neck' | 'Snout' | 'Jaw' | 'Nose'
   | 'Tongue' | 'Eye_L' | 'Eye_R' | 'Ear_L' | 'Ear_R'
   | 'Anchor_Hat' | 'Anchor_Glasses' | 'Anchor_Outfit' | 'Tail'
   | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'
