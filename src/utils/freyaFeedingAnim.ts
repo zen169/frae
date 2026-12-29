@@ -132,7 +132,7 @@ export function computeFeedingAnim(
     out.bodyPitchX += 0.12 * chewEnv;
     out.headPitchX += chompWave * fc.chompHeadPitchRad * (0.55 + 0.45 * chewEnv);
     out.headBobY = Math.abs(chompWave) * 0.045;
-    out.headRollZ = Math.sin(t * 11) * 0.11 * chewEnv;
+    out.headRollZ = Math.sin(t * 4.2) * 0.07 * chewEnv;
     out.snoutBobY = chompWave * fc.chompSnoutBobY;
     out.snoutScaleY = 1 - Math.abs(chompWave) * fc.chompSnoutSquash;
     out.snoutScaleXZ = 1 + Math.abs(chompWave) * (fc.chompSnoutSquash * 0.55);
@@ -140,7 +140,7 @@ export function computeFeedingAnim(
     out.tongueScaleMult = 1.15 + Math.sin(t * fc.tongueWiggleSpeed) * 0.28;
     out.tongueRotZ = Math.sin(t * fc.tongueWiggleSpeed * 0.7) * fc.tongueWiggleAmp;
     out.tongueBobY = Math.sin(t * fc.tongueWiggleSpeed) * 0.015;
-    out.earWiggleZ = Math.sin(t * 18) * fc.chompEarWiggleAmp * chewEnv;
+    out.earWiggleZ = Math.sin(t * 6.5) * (fc.chompEarWiggleAmp * 0.55) * chewEnv;
     out.bounceY = Math.abs(chompWave) * fc.joyBounceHeight * 0.55;
     out.mouthOpen = chewEnv * (0.28 + 0.68 * Math.abs(chompWave));
   } else {
@@ -151,7 +151,7 @@ export function computeFeedingAnim(
     out.bounceY = Math.abs(Math.sin(blissU * Math.PI * 2)) * fc.joyBounceHeight * (1 - blissU * 0.25);
     out.headPitchX = -0.1 * blissEnv;
     out.headRollZ = Math.sin(blissU * Math.PI * 2) * 0.15;
-    out.earWiggleZ = Math.sin(blissU * Math.PI * 4) * 0.22 * env;
+    out.earWiggleZ = Math.sin(blissU * Math.PI * 2) * 0.12 * env;
     out.tongueScaleMult = 1.2 + 0.18 * blissEnv;
     out.jawOpenDelta = 0.16 * blissEnv;
     out.tongueRotZ = Math.sin(blissU * Math.PI * 3) * 0.2;

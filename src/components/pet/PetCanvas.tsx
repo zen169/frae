@@ -59,6 +59,7 @@ interface PetCanvasProps {
   onClickBedroomBed: () => void;
   onClickBedroomLamp: () => void;
   onClickBedroomCabinet: () => void;
+  onClearPoseCommand?: () => void;
   onCustomModelStatus: (usingCustom: boolean) => void;
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
@@ -79,7 +80,7 @@ export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted,
   onSelectDecorSlot, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
-  onCustomModelStatus, onTouchPart
+  onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
   const [contextLost, setContextLost] = useState(false);
@@ -156,7 +157,7 @@ export function PetCanvas({
               foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} needs={needs} isSleeping={isSleeping}
               soundMuted={soundMuted} equippedWardrobe={equippedWardrobe} happyPulseId={happyPulseId}
               onSetOnBed={onSetOnBed} onDropBathroomTub={onClickBathroomTub} onDropBathroomBooth={onClickBathroomBooth} onDropBedroomCabinet={onClickBedroomCabinet}
-              onCustomModelStatus={onCustomModelStatus} onTouchPart={onTouchPart}
+              onClearPoseCommand={onClearPoseCommand} onCustomModelStatus={onCustomModelStatus} onTouchPart={onTouchPart}
             />
           </Canvas>
         )}

@@ -30,6 +30,7 @@ interface FreyaModelProps {
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>; eatingTrigger?: number;
   needs: PetNeeds; isSleeping: boolean; soundMuted: boolean; equippedWardrobe: EquippedWardrobe; happyPulseId: number;
   onSetOnBed: (onBed: boolean) => void; onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
+  onClearPoseCommand?: () => void;
   onCustomModelStatus: (usingCustom: boolean) => void; onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
@@ -37,7 +38,7 @@ export function FreyaModel({
   activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, commandedPose = null, spinTrigger = 0,
   scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId,
-  onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onCustomModelStatus, onTouchPart
+  onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
   const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), jawRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
   const footRefs = useRef<Partial<Record<PawKey, Group | null>>>({});
@@ -46,8 +47,8 @@ export function FreyaModel({
   const nodesRef = useRef<FreyaNodeMap>({}), restRef = useRef<Partial<Record<FreyaNodeName, PoseSnapshot>>>({});
   const solverRef = useRef<FreyaPoseSolver>(new FreyaPoseSolver());
   const needsRef = useRef(needs); needsRef.current = needs;
-  const poseFlagsRef = useRef({ isSleeping, commandedPose, isBath, toiletPhase, isWardrobe });
-  poseFlagsRef.current = { isSleeping, commandedPose, isBath, toiletPhase, isWardrobe };
+  const poseFlagsRef = useRef({ isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe });
+  poseFlagsRef.current = { isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe };
 
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
   const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
@@ -78,12 +79,9 @@ export function FreyaModel({
   }, [customAsset, onNodesReady, rootRefOut]);
 
   useEffect(() => {
-    if (commandedPose && commandedPose !== prevCmdRef.current) {
-      cmdWagUntilRef.current = animTimeRef.current + FREYA_POSES_CONFIG.commandTailWagSec;
-    }
+    if (commandedPose && commandedPose !== prevCmdRef.current) cmdWagUntilRef.current = animTimeRef.current + FREYA_POSES_CONFIG.commandTailWagSec;
     prevCmdRef.current = commandedPose;
   }, [commandedPose]);
-
   useEffect(() => {
     if (happyPulseId <= 0) return;
     reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 };
@@ -100,19 +98,22 @@ export function FreyaModel({
     eatingStartRef.current = animTimeRef.current;
     solverRef.current.triggerOneShot('eat');
   }, [eatingTrigger]);
-
   const handleTap = useCallback((part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => {
     reactionRef.current = { kind: part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part] };
-    // Play full-body joyful multi-bone clip on taps (spine + head + ears + tail + legs move together!)
-    if (!poseFlagsRef.current.isSleeping && solverRef.current.usesMixer()) {
-      solverRef.current.triggerOneShot('happy');
-    }
+    if (!poseFlagsRef.current.isSleeping && solverRef.current.usesMixer()) solverRef.current.triggerOneShot('happy');
     onTouchPart(part, clientX, clientY);
   }, [onTouchPart]);
-
+  const handlePickupStart = useCallback(() => {
+    reactionRef.current = null; spinStartRef.current = null; cmdWagUntilRef.current = 0;
+    onClearPoseCommand?.(); solverRef.current.interruptOnDrop('stand');
+  }, [onClearPoseCommand]);
+  const handleDropLanding = useCallback((onBedDrop: boolean) => {
+    reactionRef.current = null; spinStartRef.current = null; cmdWagUntilRef.current = 0;
+    onClearPoseCommand?.(); solverRef.current.interruptOnDrop(onBedDrop ? 'lay' : 'stand');
+  }, [onClearPoseCommand]);
   const { handlePointerDown, stepPhysics } = useFreyaDrag({
     activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, rootRef: rootRefOut, soundMuted,
-    onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onTap: handleTap
+    onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onPickupStart: handlePickupStart, onDropLanding: handleDropLanding, onTap: handleTap
   });
 
   useFrame((state, rawDelta) => {
@@ -124,7 +125,7 @@ export function FreyaModel({
 
     if (usingMixer) solver.restorePreMixer();
     if (mouthMorphRef.current?.mesh.morphTargetInfluences) mouthMorphRef.current.mesh.morphTargetInfluences[mouthMorphRef.current.index] = 0;
-    solver.update({ dt, isSleeping, commandedPose, isBath, toiletPhase, isWardrobe, isHeld: phys.held });
+    solver.update({ dt, isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe, isHeld: phys.held });
     if (usingMixer) solver.capturePostMixer(nodes);
 
     const hovering = Boolean(!poseSleeping && !isWardrobe && isFoodHoveringRef?.current);
@@ -141,11 +142,7 @@ export function FreyaModel({
     if (spinStartRef.current !== null) {
       const su = (t - spinStartRef.current) / FREYA_POSES_CONFIG.spinDurationSec;
       if (su >= 1 || phys.held) spinStartRef.current = null;
-      else {
-        const eased = su * su * (3 - 2 * su);
-        spinYawAdd = eased * Math.PI * 2;
-        spinHopY = Math.abs(Math.sin(su * Math.PI * 2)) * FREYA_POSES_CONFIG.spinHopHeight * (1 - su * 0.2);
-      }
+      else { const eased = su * su * (3 - 2 * su); spinYawAdd = eased * Math.PI * 2; spinHopY = Math.abs(Math.sin(su * Math.PI * 2)) * FREYA_POSES_CONFIG.spinHopHeight * (1 - su * 0.2); }
     }
 
     const baseS = PET_LAYOUT_CONFIG.root.scale, bm = BATHROOM_CONFIG.bathMode;
@@ -154,7 +151,7 @@ export function FreyaModel({
     const bounceY = phys.held || phys.dropping || usingMixer ? 0 : Math.max(spinHopY, rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.16 * rxK : 0, feed.bounceY);
     wrapperRef.current.position.set(phys.x, phys.y + bounceY, phys.z);
     wrapperRef.current.rotation.set(0, phys.yaw + spinYawAdd, phys.tiltZ + scrubWig * 0.45);
-    wrapperRef.current.scale.set(baseS * (1 + phys.squash * 0.65), baseS * (1 - phys.squash), baseS * (1 + phys.squash * 0.65));
+    wrapperRef.current.scale.setScalar(baseS);
     petPoseRef.current.x = phys.x; petPoseRef.current.y = phys.y + bounceY; petPoseRef.current.z = phys.z; petPoseRef.current.baseY = phys.baseY;
 
     const lookSrc = hovering && foodPointerRef ? foodPointerRef.current : state.pointer;
@@ -162,7 +159,7 @@ export function FreyaModel({
       camera: state.camera, freyaRoot: customAsset?.scene ?? templateRef.current,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
       held: phys.held, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
-      hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness,
+      hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landDip: phys.landDip,
       scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1, cmdWagActive: t < cmdWagUntilRef.current,
       rxKind, rxPaw, rxK, pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current,
       mouthMorphRef, eyelidStateRef, mouthStateRef, footRefs, tailPhaseRef, headLookRef, eyebrowRef, nextTwitchRef

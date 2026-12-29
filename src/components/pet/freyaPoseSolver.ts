@@ -4,15 +4,14 @@ import type { FreyaNodeName, FreyaPose, ToiletPhase } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 
 export interface PoseStepContext {
-  dt: number; isSleeping: boolean; commandedPose: FreyaPose | null; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean;
+  dt: number; isSleeping: boolean; isOnBed: boolean; commandedPose: FreyaPose | null; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean;
 }
 interface NodeSnap { obj: Object3D; pos: Vector3; quat: Quaternion; scale: Vector3 }
 
 const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
 const ADDITIVE_NODES: readonly FreyaNodeName[] = [
   'Body', 'Spine', 'Neck', 'Head', 'Jaw', 'Collar', 'Tail', 'Tail_Mid', 'Tail_Tip', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R',
-  'Eyelid_Upper_L', 'Eyelid_Upper_R', 'Eyelid_Lower_L', 'Eyelid_Lower_R',
-  'Eyebrow_L', 'Eyebrow_R', 'Nose', 'Snout', 'Tongue',
+  'Eyelid_Upper_L', 'Eyelid_Upper_R', 'Eyelid_Lower_L', 'Eyelid_Lower_R', 'Eyebrow_L', 'Eyebrow_R', 'Nose', 'Snout', 'Tongue',
   'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
 ];
 const LEG_FIELDS = new Set<keyof PosePostureOffsets>(['legFrontRotX', 'pawFrontRotX', 'legBackRotX', 'pawBackRotX', 'legBackSpreadZ', 'legFrontSpreadZ']);
@@ -39,7 +38,7 @@ function findMatchingClip(clips: AnimationClip[], key: FreyaClipKey): AnimationC
 
 /** Resolves Freya's target pose: room/care overrides take priority, then commandedPose, then random idle cycle. */
 export function resolveTargetPose(
-  ctx: Pick<PoseStepContext, 'isSleeping' | 'commandedPose' | 'isBath' | 'toiletPhase' | 'isWardrobe' | 'isHeld'>,
+  ctx: Pick<PoseStepContext, 'isSleeping' | 'isOnBed' | 'commandedPose' | 'isBath' | 'toiletPhase' | 'isWardrobe' | 'isHeld'>,
   idlePose: FreyaPose
 ): FreyaPose {
   const ov = FREYA_POSES_CONFIG.roomPoseOverrides;
@@ -48,6 +47,7 @@ export function resolveTargetPose(
   if (ctx.isBath) return ov.bath;
   if (ctx.toiletPhase === 'entering' || ctx.toiletPhase === 'privacy') return ov.toiletBooth;
   if (ctx.isWardrobe) return ov.wardrobe;
+  if (ctx.isOnBed) return ov.bedAwake;
   if (ctx.commandedPose) return ctx.commandedPose;
   return idlePose;
 }
@@ -75,23 +75,15 @@ export class FreyaPoseSolver {
     this.posture = { ...FREYA_POSES_CONFIG.postures[initialPose] };
     this.idleTimer = randomIdleDelay();
     if (!animations.length) return;
-    const mixer = new AnimationMixer(root);
-    this.mixer = mixer;
+    const mixer = new AnimationMixer(root); this.mixer = mixer;
     for (const key of [...POSE_KEYS, 'eat', 'happy'] as const) {
-      const clip = findMatchingClip(animations, key);
-      if (!clip) continue;
-      const action = mixer.clipAction(clip);
-      const once = key === 'eat' || key === 'happy';
-      action.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
-      action.clampWhenFinished = once;
-      this.actions[key] = action;
+      const clip = findMatchingClip(animations, key); if (!clip) continue;
+      const action = mixer.clipAction(clip), once = key === 'eat' || key === 'happy';
+      action.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity); action.clampWhenFinished = once; this.actions[key] = action;
     }
     this.hasPoseClips = POSE_KEYS.some((k) => Boolean(this.actions[k]));
     const first = this.pickPoseAction(initialPose);
-    if (first) {
-      first.action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      this.activeAction = first.action; this.activeClipPose = first.pose;
-    }
+    if (first) { first.action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play(); this.activeAction = first.action; this.activeClipPose = first.pose; }
   }
 
   usesMixer(): boolean { return Boolean(this.mixer && this.hasPoseClips); }
@@ -104,12 +96,17 @@ export class FreyaPoseSolver {
     if (!this.mixer || !action || !this.hasPoseClips) return;
     action.enabled = true; action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
     const fadeSec = Math.min(0.32, FREYA_POSES_CONFIG.crossfadeSeconds * 0.5);
-    if (this.activeAction && this.activeAction !== action) {
-      this.activeAction.crossFadeTo(action, fadeSec, false);
-    }
-    this.activeAction = action;
-    this.activeClipPose = null;
+    if (this.activeAction && this.activeAction !== action) this.activeAction.crossFadeTo(action, fadeSec, false);
+    this.activeAction = action; this.activeClipPose = null;
     this.oneShotRemaining = Math.max(0.25, action.getClip().duration - fadeSec);
+  }
+
+  /** Cancels in-flight one-shot clips & resets idle pose/timer so dropping never snaps back to a pre-pickup pose. */
+  interruptOnDrop(naturalPose: FreyaPose): void {
+    this.oneShotRemaining = 0;
+    this.idlePose = naturalPose === 'sleep' ? 'stand' : naturalPose;
+    this.idleTimer = randomIdleDelay();
+    if (this.mixer && this.hasPoseClips && this.activeClipPose === null) this.crossfadeToPose(naturalPose);
   }
 
   restorePreMixer(): void {
@@ -126,7 +123,7 @@ export class FreyaPoseSolver {
   }
 
   update(ctx: PoseStepContext): void {
-    const canCycle = !ctx.isSleeping && !ctx.commandedPose && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
+    const canCycle = !ctx.isSleeping && !ctx.isOnBed && !ctx.commandedPose && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
     this.idleTimer -= ctx.dt;
     if (this.idleTimer <= 0) {
       if (canCycle) this.idlePose = pickNextIdlePose(this.idlePose);
@@ -138,8 +135,8 @@ export class FreyaPoseSolver {
 
     if (this.mixer && this.hasPoseClips) {
       if (this.oneShotRemaining > 0) this.oneShotRemaining -= ctx.dt;
-      if (changed || (this.oneShotRemaining <= 0 && this.activeClipPose !== next)) {
-        if (this.oneShotRemaining <= 0 || changed) { this.oneShotRemaining = 0; this.crossfadeToPose(next); }
+      if ((changed || (this.oneShotRemaining <= 0 && this.activeClipPose !== next)) && (this.oneShotRemaining <= 0 || changed)) {
+        this.oneShotRemaining = 0; this.crossfadeToPose(next);
       }
       this.mixer.update(ctx.dt);
       return;

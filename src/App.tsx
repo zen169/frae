@@ -136,7 +136,7 @@ export function App() {
           foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} commandedPose={poseCmd.commandedPose} spinTrigger={poseCmd.spinTrigger} soundMuted={state.soundMuted}
           onSelectDecorSlot={handleSelectDecorSlot} onClickKitchenFridge={handleOpenFoodStore} onClickBathroomTub={handleClickBathroomTub} onClickBathroomBooth={() => { poseCmd.clearPoseCommand(); toilet.startToiletSequence(); }}
           onSetOnBed={handleSetOnBed} onClickBedroomBed={handleClickBedroomBed} onClickBedroomLamp={handleToggleLamp}
-          onClickBedroomCabinet={handleOpenWardrobe} onCustomModelStatus={setUsingCustomGlb}
+          onClickBedroomCabinet={handleOpenWardrobe} onClearPoseCommand={poseCmd.clearPoseCommand} onCustomModelStatus={setUsingCustomGlb}
           onTouchPart={(part, x, y) => { poseCmd.clearSleepCommand(); actions.handleTouchPart(part, x, y); }}
         />
         <RoomTransitionOverlay activeRoom={activeRoom} isSleeping={state.isSleeping} onSwapRoom={handleSwapRoom} />

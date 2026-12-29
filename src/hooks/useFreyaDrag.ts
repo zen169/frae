@@ -5,6 +5,7 @@ import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { PET_LAYOUT_CONFIG } from '../config/petLayoutConfig';
 import type { ActiveRoom, FreyaNodeName, ToiletPhase, TouchPart } from '../types/game';
 import { detectPropDropAction, resolveLocPose, resolveRoomLoc, type DropTarget, type RoomLoc } from '../utils/freyaDropTargets';
+import { createLandingCushionState, stepLandingCushion, triggerLandingCushion } from '../utils/freyaLandingAnim';
 import { resolveFreyaHitPart } from '../utils/freyaLookAt';
 import { playSound } from '../utils/sound';
 
@@ -19,20 +20,23 @@ interface UseFreyaDragParams {
   rootRef?: React.MutableRefObject<Object3D | null>;
   soundMuted: boolean; onSetOnBed: (onBed: boolean) => void;
   onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
+  onPickupStart?: () => void; onDropLanding?: (onBedDrop: boolean) => void;
   onTap: (part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => void;
 }
-/** Tap-vs-pickup drag physics w/ exact `grabOffset`, prop drop triggers (Tub/Booth/Cabinet/Bed), & snappy top-drops. */
+/** Tap-vs-pickup drag physics w/ `grabOffset`, peak-height landing cushion, pose interrupt, & prop drops. */
 export function useFreyaDrag({
   activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, rootRef, soundMuted,
-  onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onTap
+  onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onPickupStart, onDropLanding, onTap
 }: UseFreyaDragParams) {
   const { camera, gl, scene } = useThree(), pressRef = useRef<PressState | null>(null);
   const soundMutedRef = useRef(soundMuted), roomRef = useRef(activeRoom), onBedRef = useRef(isOnBed), sleepRef = useRef(isSleeping);
   const wardrobeRef = useRef(isWardrobe), bathRef = useRef(isBath), toiletRef = useRef<ToiletPhase>(toiletPhase), onSetOnBedRef = useRef(onSetOnBed);
   const onDropTubRef = useRef(onDropBathroomTub), onDropBoothRef = useRef(onDropBathroomBooth), onDropCabRef = useRef(onDropBedroomCabinet);
+  const onPickupStartRef = useRef(onPickupStart), onDropLandingRef = useRef(onDropLanding);
   soundMutedRef.current = soundMuted; roomRef.current = activeRoom; onBedRef.current = isOnBed; sleepRef.current = isSleeping;
   wardrobeRef.current = isWardrobe; bathRef.current = isBath; toiletRef.current = toiletPhase; onSetOnBedRef.current = onSetOnBed;
   onDropTubRef.current = onDropBathroomTub; onDropBoothRef.current = onDropBathroomBooth; onDropCabRef.current = onDropBedroomCabinet;
+  onPickupStartRef.current = onPickupStart; onDropLandingRef.current = onDropLanding;
 
   const initLoc = resolveRoomLoc(activeRoom, isOnBed, isWardrobe, isBath, toiletPhase);
   const initPose = resolveLocPose(initLoc, activeRoom === 'toilet', isSleeping);
@@ -40,7 +44,7 @@ export function useFreyaDrag({
   const yawRef = useRef<number>(initPose.yaw), freeFloorXRef = useRef<number | null>(null), prevRoomRef = useRef<ActiveRoom>(activeRoom);
   const prevLocRef = useRef<RoomLoc>(initLoc), dropTargetRef = useRef<DropTarget | null>(null);
   const grabOffsetRef = useRef<{ dx: number; dy: number } | null>(null), liftElapsedRef = useRef(0), smoothTiltRef = useRef(0), dropVelRef = useRef(0);
-  const isDroppingRef = useRef(false), bounceRef = useRef({ active: false, t: 0, amp: 0.16 });
+  const isDroppingRef = useRef(false), maxDropHeightRef = useRef(0), landRef = useRef(createLandingCushionState());
 
   useEffect(() => { if (isOnBed || isWardrobe || isBath || toiletPhase !== 'idle') freeFloorXRef.current = null; }, [isOnBed, isWardrobe, isBath, toiletPhase]);
 
@@ -58,6 +62,8 @@ export function useFreyaDrag({
       p.curX = e.clientX; p.curY = e.clientY;
       if (!wardrobeRef.current && !bathRef.current && toiletRef.current === 'idle' && !p.pickedUp && Math.hypot(p.curX - p.startX, p.curY - p.startY) > PET_LAYOUT_CONFIG.pickup.dragThresholdPx) {
         p.pickedUp = true; isPickedUpRef.current = true; isDroppingRef.current = false; dropTargetRef.current = null; dropVelRef.current = 0; liftElapsedRef.current = 0;
+        landRef.current.active = false; maxDropHeightRef.current = 0;
+        onPickupStartRef.current?.();
         const hit = mapPointerToPlane(p.curX, p.curY);
         grabOffsetRef.current = hit ? { dx: posXRef.current - hit.x, dy: posYRef.current - hit.y } : { dx: 0, dy: 0 };
         playSound('pickup', soundMutedRef.current);
@@ -81,7 +87,8 @@ export function useFreyaDrag({
         }
         if (action === 'bed') { freeFloorXRef.current = null; prevLocRef.current = 'bed'; onSetOnBedRef.current(true); }
         else { if (onBedRef.current) { prevLocRef.current = 'floor'; onSetOnBedRef.current(false); } freeFloorXRef.current = posXRef.current; }
-        if (posYRef.current > 0.005) { isDroppingRef.current = true; dropTargetRef.current = null; dropVelRef.current = 0; }
+        onDropLandingRef.current?.(action === 'bed');
+        if (posYRef.current > 0.005) { isDroppingRef.current = true; dropTargetRef.current = null; dropVelRef.current = 0; maxDropHeightRef.current = Math.max(maxDropHeightRef.current, posYRef.current); }
       } else { onTap(p.part, p.pawName, p.curX, p.curY); }
     };
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
@@ -112,7 +119,7 @@ export function useFreyaDrag({
       posXRef.current = target.x; posZRef.current = target.z; yawRef.current = target.yaw;
       posYRef.current = target.y + BATHROOM_CONFIG.bathDrop.heightOffset;
       dropTargetRef.current = target; dropVelRef.current = 0; isDroppingRef.current = true;
-      bounceRef.current = { active: false, t: 0, amp: 0 }; smoothTiltRef.current = 0;
+      maxDropHeightRef.current = BATHROOM_CONFIG.bathDrop.heightOffset; landRef.current.active = false; smoothTiltRef.current = 0;
     }
 
     const onBedTarget = roomRef.current === 'bedroom' && onBedRef.current && !wardrobeRef.current;
@@ -132,16 +139,18 @@ export function useFreyaDrag({
         targetTilt = clamp(-(dt > 0.0001 ? (posXRef.current - prevX) / dt : 0) * pk.tiltVelScale, -pk.maxTiltRad, pk.maxTiltRad);
       }
       yawRef.current += (0 - yawRef.current) * moveK;
+      maxDropHeightRef.current = Math.max(maxDropHeightRef.current, Math.max(0, posYRef.current - baseY));
     } else if (isDroppingRef.current) {
+      maxDropHeightRef.current = Math.max(maxDropHeightRef.current, Math.max(0, posYRef.current - baseY));
       const dtgt = dropTargetRef.current;
       dropVelRef.current -= (dtgt ? BATHROOM_CONFIG.bathDrop.gravity : pk.dropGravity) * dt;
       posYRef.current += dropVelRef.current * dt;
       if (dtgt) { posXRef.current = dtgt.x; posZRef.current = dtgt.z; yawRef.current = dtgt.yaw; }
       else if (onBedTarget) { posXRef.current += (bed.position[0] - posXRef.current) * moveK; posZRef.current += (bed.position[2] - posZRef.current) * moveK; }
       if (posYRef.current <= baseY) {
-        const impact = Math.min(1, Math.abs(dropVelRef.current) / 6.2);
-        posYRef.current = baseY; isDroppingRef.current = false; dropTargetRef.current = null; dropVelRef.current = 0;
-        bounceRef.current = { active: true, t: 0, amp: 0.06 + impact * 0.12 };
+        const fallHeight = Math.max(0, maxDropHeightRef.current);
+        posYRef.current = baseY; isDroppingRef.current = false; dropTargetRef.current = null; dropVelRef.current = 0; maxDropHeightRef.current = 0;
+        triggerLandingCushion(landRef.current, fallHeight);
         playSound('land', soundMutedRef.current);
       }
     } else {
@@ -152,12 +161,8 @@ export function useFreyaDrag({
     }
 
     smoothTiltRef.current += (targetTilt - smoothTiltRef.current) * (1 - Math.exp(-12 * dt));
-    let squash = 0;
-    if (bounceRef.current.active) {
-      bounceRef.current.t += dt; const u = bounceRef.current.t / 0.36;
-      if (u >= 1) bounceRef.current.active = false; else squash = Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 6.5) * bounceRef.current.amp;
-    }
-    return { held, dropping: isDroppingRef.current, x: posXRef.current, y: posYRef.current, z: posZRef.current, baseY, yaw: yawRef.current, tiltZ: smoothTiltRef.current, squash };
+    const landDip = stepLandingCushion(landRef.current, dt);
+    return { held, dropping: isDroppingRef.current, x: posXRef.current, y: posYRef.current, z: posZRef.current, baseY, yaw: yawRef.current, tiltZ: smoothTiltRef.current, landDip };
   };
 
   return { handlePointerDown, stepPhysics };

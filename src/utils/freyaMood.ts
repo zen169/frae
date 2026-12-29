@@ -64,7 +64,7 @@ export function stepMoodState(m: SmoothMoodState, needs: PetNeeds, t: number, dt
     }
     if (t < m.shakeEndAt) {
       const env = Math.sin(((m.shakeEndAt - t) / mc.hygiene.shakeDurationSec) * Math.PI);
-      dirtyShake = Math.sin(t * 38) * mc.hygiene.shakeAmp[dS] * env;
+      dirtyShake = Math.sin(t * 6.0) * (mc.hygiene.shakeAmp[dS] * 0.45) * env;
     }
   } else {
     m.shakeEndAt = 0;
@@ -79,7 +79,7 @@ export function stepMoodState(m: SmoothMoodState, needs: PetNeeds, t: number, dt
     }
     if (t < m.grumbleEndAt) {
       const env = Math.sin(((m.grumbleEndAt - t) / 0.55) * Math.PI);
-      grumbleWiggle = Math.sin(t * 26) * mc.hunger.grumbleWiggleAmp * env;
+      grumbleWiggle = Math.sin(t * 5.2) * (mc.hunger.grumbleWiggleAmp * 0.55) * env;
     }
   } else {
     m.grumbleEndAt = 0;

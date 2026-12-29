@@ -87,7 +87,8 @@ export const FREYA_POSES_CONFIG = {
   /** Forced target poses during specific care states / rooms. */
   roomPoseOverrides: {
     sleeping: 'sleep' as FreyaPose,
-    bath: 'sit' as FreyaPose,
+    bedAwake: 'lay' as FreyaPose,
+    bath: 'stand' as FreyaPose,
     toiletBooth: 'sit' as FreyaPose,
     wardrobe: 'stand' as FreyaPose
   },
