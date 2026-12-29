@@ -102,7 +102,6 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor, interactive, onClickK
                 </mesh>
               </group>
             ))}
-            <pointLight position={[0, 0.56, 0.08]} color="#FFD68A" intensity={1.15} distance={2.8} decay={2} />
           </group>
         )}
       </>
@@ -120,7 +119,6 @@ export function RoomDecorExtras3D({ activeRoom, roomDecor, interactive, onClickK
           <sphereGeometry args={[0.24, 14, 12]} />
           <meshBasicMaterial color="#FFE599" transparent opacity={0.22} depthWrite={false} toneMapped={false} />
         </mesh>
-        <pointLight position={[0, 0, 0.2]} color="#FFE5A3" intensity={2.2} distance={4.4} decay={2} />
       </group>
     );
   }

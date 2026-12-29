@@ -120,7 +120,7 @@ function Lamp3D({ isSleeping, interactive, onClick }: { isSleeping: boolean; int
         <sphereGeometry args={[0.26, 14, 12]} />
         <meshBasicMaterial ref={haloMatRef} color={isSleeping ? '#B8C6FF' : '#FFE394'} transparent opacity={isSleeping ? 0.1 : 0.18} depthWrite={false} toneMapped={false} />
       </mesh>
-      <pointLight position={[0, 1.0, 0.26]} color={isSleeping ? '#9BAEFF' : '#FFD88A'} intensity={isSleeping ? 0.9 : 2.8} distance={5.0} decay={2} />
+      {!isSleeping && <pointLight position={[0, 1.0, 0.26]} color="#FFD88A" intensity={2.6} distance={5.0} decay={2} />}
     </SmoothHoverGroup>
   );
 }

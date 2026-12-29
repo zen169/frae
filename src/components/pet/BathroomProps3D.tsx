@@ -59,7 +59,7 @@ function Bathtub3D({
         <mesh geometry={geos.walls} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#FFFFFF" roughness={0.18} metalness={0.04} /></mesh>
         <mesh geometry={geos.stripe} position={[0, tb.stripeY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#78DF7E" roughness={0.26} /></mesh>
         <mesh geometry={geos.rim} position={[0, tb.wallHeight - 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#F8FDFF" roughness={0.18} /></mesh>
-        <mesh geometry={geos.water} position={[0, tb.waterY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#87E2FF" roughness={0.12} metalness={0.06} transparent opacity={0.94} userData={{ noHoverGlow: true }} /></mesh>
+        <mesh geometry={geos.water} position={[0, tb.waterY, 0]} rotation={[-Math.PI / 2, 0, 0]}><meshStandardMaterial color="#87E2FF" roughness={0.14} metalness={0.05} userData={{ noHoverGlow: true }} /></mesh>
         {[[-0.64, tb.waterY + 0.05, 0.16], [0.58, tb.waterY + 0.05, 0.14], [0.42, tb.waterY + 0.05, -0.26], [-0.46, tb.waterY + 0.05, -0.22]].map(([bx, by, bz], i) => (
           <mesh key={i} position={[bx, by, bz]}><sphereGeometry args={[0.115, 10, 8]} /><meshStandardMaterial color="#FFFFFF" roughness={0.82} /></mesh>
         ))}

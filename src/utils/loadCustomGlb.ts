@@ -1,4 +1,4 @@
-import type { AnimationClip, Object3D } from 'three';
+import { MeshStandardMaterial, type AnimationClip, type Mesh, type MeshPhysicalMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { FreyaNodeName } from '../types/game';
 
@@ -61,6 +61,61 @@ function isValidGlbHeader(buffer: ArrayBuffer): boolean {
 }
 
 /**
+ * Strips heavy MeshPhysicalMaterial clearcoat/sheen double-pass PBR shaders (e.g. eye clearcoat / specular)
+ * by converting to clean MeshStandardMaterial while preserving maps, colors, roughness, and metalness.
+ */
+function stripPhysicalShaders(root: Object3D): void {
+  const replaced = new Map<MeshPhysicalMaterial, MeshStandardMaterial>();
+  const toDispose = new Set<MeshPhysicalMaterial>();
+
+  const simplify = (mat: unknown): unknown => {
+    const pm = mat as MeshPhysicalMaterial;
+    if (!pm || !pm.isMeshPhysicalMaterial) return mat;
+    const cached = replaced.get(pm);
+    if (cached) return cached;
+    pm.clearcoat = 0;
+    pm.sheen = 0;
+    const std = new MeshStandardMaterial({
+      name: pm.name,
+      color: pm.color.clone(),
+      map: pm.map,
+      emissive: pm.emissive.clone(),
+      emissiveIntensity: pm.emissiveIntensity,
+      emissiveMap: pm.emissiveMap,
+      roughness: pm.roughness,
+      roughnessMap: pm.roughnessMap,
+      metalness: pm.metalness,
+      metalnessMap: pm.metalnessMap,
+      normalMap: pm.normalMap,
+      normalScale: pm.normalScale.clone(),
+      aoMap: pm.aoMap,
+      aoMapIntensity: pm.aoMapIntensity,
+      alphaMap: pm.alphaMap,
+      transparent: pm.transparent,
+      opacity: pm.opacity,
+      depthWrite: pm.depthWrite,
+      side: pm.side,
+      vertexColors: pm.vertexColors
+    });
+    std.userData = { ...pm.userData };
+    replaced.set(pm, std);
+    toDispose.add(pm);
+    return std;
+  };
+
+  root.traverse((obj) => {
+    const mesh = obj as Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    if (Array.isArray(mesh.material)) {
+      mesh.material = mesh.material.map((m) => simplify(m) as MeshStandardMaterial);
+    } else {
+      mesh.material = simplify(mesh.material) as MeshStandardMaterial;
+    }
+  });
+  toDispose.forEach((m) => m.dispose());
+}
+
+/**
  * Safely fetches `/models/freya.glb`. Returns `{ scene, animations }` if valid, or null otherwise.
  */
 export async function loadCustomGlbIfPresent(url: string): Promise<LoadedCustomGlb | null> {
@@ -72,6 +127,7 @@ export async function loadCustomGlbIfPresent(url: string): Promise<LoadedCustomG
 
     const loader = new GLTFLoader();
     const gltf = await loader.parseAsync(buffer, '');
+    stripPhysicalShaders(gltf.scene);
     return {
       scene: gltf.scene,
       animations: gltf.animations ?? []

@@ -6,7 +6,7 @@ import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 export interface PoseStepContext {
   dt: number; isSleeping: boolean; isOnBed: boolean; commandedPose: FreyaPose | null; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean;
 }
-interface NodeSnap { obj: Object3D; pos: Vector3; quat: Quaternion; scale: Vector3 }
+interface NodeSnap { obj: Object3D | null; pos: Vector3; quat: Quaternion; scale: Vector3 }
 
 const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
 const ADDITIVE_NODES: readonly FreyaNodeName[] = [
@@ -65,7 +65,8 @@ export class FreyaPoseSolver {
   private idleTimer = randomIdleDelay();
   private targetPose: FreyaPose = 'stand';
   private posture: PosePostureOffsets = { ...FREYA_POSES_CONFIG.postures.stand };
-  private snaps: NodeSnap[] = [];
+  private snaps: NodeSnap[] = ADDITIVE_NODES.map(() => ({ obj: null, pos: new Vector3(), quat: new Quaternion(), scale: new Vector3(1, 1, 1) }));
+  private snapCount = 0;
 
   attach(root: Object3D, animations: AnimationClip[], initialPose: FreyaPose): void {
     this.dispose();
@@ -110,16 +111,19 @@ export class FreyaPoseSolver {
   }
 
   restorePreMixer(): void {
-    for (const s of this.snaps) { s.obj.position.copy(s.pos); s.obj.quaternion.copy(s.quat); s.obj.scale.copy(s.scale); }
-    this.snaps.length = 0;
+    for (let i = 0; i < this.snapCount; i++) {
+      const s = this.snaps[i]; if (s.obj) { s.obj.position.copy(s.pos); s.obj.quaternion.copy(s.quat); s.obj.scale.copy(s.scale); }
+    }
+    this.snapCount = 0;
   }
 
   capturePostMixer(nodes: FreyaNodeMap): void {
-    this.snaps.length = 0;
-    for (const key of ADDITIVE_NODES) {
-      const obj = nodes[key];
-      if (obj) this.snaps.push({ obj, pos: obj.position.clone(), quat: obj.quaternion.clone(), scale: obj.scale.clone() });
+    let count = 0;
+    for (let i = 0; i < ADDITIVE_NODES.length; i++) {
+      const obj = nodes[ADDITIVE_NODES[i]]; if (!obj) continue;
+      const slot = this.snaps[count++]; slot.obj = obj; slot.pos.copy(obj.position); slot.quat.copy(obj.quaternion); slot.scale.copy(obj.scale);
     }
+    this.snapCount = count;
   }
 
   update(ctx: PoseStepContext): void {
@@ -167,7 +171,8 @@ export class FreyaPoseSolver {
   }
 
   dispose(): void {
-    this.snaps.length = 0;
+    this.snapCount = 0;
+    for (let i = 0; i < this.snaps.length; i++) this.snaps[i].obj = null;
     if (this.mixer) { this.mixer.stopAllAction(); if (this.root) this.mixer.uncacheRoot(this.root); }
     this.mixer = null; this.root = null; this.actions = {}; this.activeAction = null; this.activeClipPose = null; this.oneShotRemaining = 0; this.hasPoseClips = false;
   }

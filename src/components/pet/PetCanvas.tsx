@@ -120,7 +120,6 @@ export function PetCanvas({
   const handlePointerUp = () => { isOrbitingRef.current = false; orbitStartRef.current = null; };
 
   const rig = isSleeping ? PET_LAYOUT_CONFIG.lighting.night : PET_LAYOUT_CONFIG.lighting.day;
-  const day = PET_LAYOUT_CONFIG.lighting.day;
 
   return (
     <CanvasErrorBoundary>
@@ -129,7 +128,7 @@ export function PetCanvas({
           <div className="flex h-full items-center justify-center p-6 text-center text-sm font-bold text-amber-900">WebGL paused — tap reload if Freya does not reappear.</div>
         ) : (
           <Canvas
-            dpr={[1, 2]}
+            dpr={[1, PET_LAYOUT_CONFIG.rendering.maxDpr]}
             frameloop={isHidden ? 'never' : 'always'}
             camera={{ position: PET_LAYOUT_CONFIG.camera.position, fov: PET_LAYOUT_CONFIG.camera.fov, near: 0.1, far: 40 }}
             gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: PET_LAYOUT_CONFIG.lighting.toneMappingExposureDay }}
@@ -143,9 +142,7 @@ export function PetCanvas({
             <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
             <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity]} />
             <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
-            <directionalLight position={rig.fillPosition} intensity={rig.fillIntensity} color={rig.fillColor} />
             <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
-            {!isSleeping && <pointLight position={day.windowGlowPosition} color={day.windowGlowColor} intensity={day.windowGlowIntensity} distance={day.windowGlowDistance} decay={2} />}
             <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
             <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath} hasToRinse={bathState.hasToRinse} soundMuted={soundMuted} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isDraggingBathControlRef={bathState.isDraggingBathControlRef} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}

@@ -12,45 +12,39 @@ export const PET_LAYOUT_CONFIG = {
     fov: 40
   },
 
+  rendering: {
+    maxDpr: 1.5
+  },
+
   lighting: {
     toneMappingExposureDay: 1.05,
     toneMappingExposureNight: 0.96,
     fogNear: 8.4,
     fogFar: 21.0,
     day: {
-      ambientIntensity: 0.36,
+      ambientIntensity: 0.42,
       ambientColor: '#FFF3E0',
       hemisphereSky: '#FFF5E2',
       hemisphereGround: '#C88D5E',
-      hemisphereIntensity: 0.56,
-      keyPosition: [-2.5, 3.6, 2.7] as [number, number, number], // Golden-hour from window side
-      keyIntensity: 1.85,
+      hemisphereIntensity: 0.72,
+      keyPosition: [-2.4, 3.6, 2.8] as [number, number, number],
+      keyIntensity: 2.05,
       keyColor: '#FFE1AD',
-      fillPosition: [3.1, 1.9, 2.1] as [number, number, number], // Soft cool-lavender shadow fill
-      fillIntensity: 0.62,
-      fillColor: '#CFC8FA',
-      rimPosition: [0.35, 2.7, -2.6] as [number, number, number], // Warm backlit fur & ear glow
-      rimIntensity: 1.05,
-      rimColor: '#FFD699',
-      windowGlowPosition: [-0.7, 1.95, -1.45] as [number, number, number],
-      windowGlowColor: '#FFE2A8',
-      windowGlowIntensity: 1.35,
-      windowGlowDistance: 5.8
+      rimPosition: [1.6, 2.4, -2.1] as [number, number, number],
+      rimIntensity: 1.08,
+      rimColor: '#EADCF8'
     },
     night: {
-      ambientIntensity: 0.28,
+      ambientIntensity: 0.32,
       ambientColor: '#C2CDFF',
       hemisphereSky: '#525E96',
       hemisphereGround: '#33242B',
-      hemisphereIntensity: 0.48,
+      hemisphereIntensity: 0.56,
       keyPosition: [-2.4, 3.5, 2.5] as [number, number, number],
-      keyIntensity: 0.86,
+      keyIntensity: 0.95,
       keyColor: '#A8BFFF',
-      fillPosition: [3.0, 1.8, 2.0] as [number, number, number],
-      fillIntensity: 0.34,
-      fillColor: '#B5A8E8',
-      rimPosition: [0.3, 2.5, -2.6] as [number, number, number],
-      rimIntensity: 0.78,
+      rimPosition: [1.4, 2.3, -2.2] as [number, number, number],
+      rimIntensity: 0.85,
       rimColor: '#B4BEFF'
     }
   },

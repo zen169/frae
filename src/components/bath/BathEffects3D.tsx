@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group, Mesh, MeshStandardMaterial } from 'three';
+import { CapsuleGeometry, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, SphereGeometry, type Group, type Mesh } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 
 interface BathEffects3DProps {
@@ -10,6 +10,24 @@ interface BathEffects3DProps {
   sparkleTrigger: number;
   wetShakeTrigger: number;
 }
+
+// Shared geometries & materials across all bath water/splash/shake/sparkle particles (zero per-particle allocs).
+const DROP_GEO = new CapsuleGeometry(0.5, 1, 4, 6);
+const DROP_MATS = [
+  new MeshBasicMaterial({ color: '#E0F2FE', transparent: true, opacity: 0.8, depthWrite: false }),
+  new MeshBasicMaterial({ color: '#7DD3FC', transparent: true, opacity: 0.8, depthWrite: false })
+] as const;
+const DROPLET_GEO = new SphereGeometry(1, 8, 6);
+const SPLASH_MAT = new MeshBasicMaterial({ color: '#E0F2FE', transparent: true, opacity: 0.75, depthWrite: false });
+const SHAKE_MATS = [
+  new MeshBasicMaterial({ color: '#E0F2FE', transparent: true, opacity: 0.88, depthWrite: false }),
+  new MeshBasicMaterial({ color: '#7DD3FC', transparent: true, opacity: 0.88, depthWrite: false })
+] as const;
+const SPARKLE_GEO = new OctahedronGeometry(1, 0);
+const SPARKLE_MATS = [
+  new MeshStandardMaterial({ color: '#FEF08A', emissive: '#FDE047', emissiveIntensity: 0.9, transparent: true, opacity: 1 }),
+  new MeshStandardMaterial({ color: '#FFFFFF', emissive: '#BAE6FD', emissiveIntensity: 0.9, transparent: true, opacity: 1 })
+] as const;
 
 /**
  * Water spray stream straight down from the movable Showerhead's current X position,
@@ -56,34 +74,34 @@ export function BathEffects3D({ visible, showerXLocalRef, isSprayingRef, sparkle
     const sx = showerXLocalRef.current;
     const dropSpan = rail.yLocal - tb.waterY - 0.06;
 
-    dropSeeds.forEach((d, idx) => {
-      const m = dropRefs.current[idx]; if (!m) return;
-      m.visible = spraying; if (!spraying) return;
-      const u = (t * d.speed + d.phase) % 1;
+    for (let i = 0; i < dropSeeds.length; i++) {
+      const m = dropRefs.current[i]; if (!m) continue;
+      m.visible = spraying; if (!spraying) continue;
+      const d = dropSeeds[i], u = (t * d.speed + d.phase) % 1;
       m.position.set(sx + d.rx * (0.72 + u * 0.36), rail.yLocal - 0.08 - u * dropSpan, rail.zLocal + d.rz * (0.72 + u * 0.36));
       m.scale.set(0.022, 0.15 + u * 0.04, 0.022);
-    });
-    splashSeeds.forEach((s, idx) => {
-      const m = splashRefs.current[idx]; if (!m) return;
-      m.visible = spraying; if (!spraying) return;
-      const u = (t * s.speed + s.phase) % 1;
+    }
+    for (let i = 0; i < splashSeeds.length; i++) {
+      const m = splashRefs.current[i]; if (!m) continue;
+      m.visible = spraying; if (!spraying) continue;
+      const s = splashSeeds[i], u = (t * s.speed + s.phase) % 1;
       m.position.set(sx + Math.cos(s.ang) * (0.08 + u * 0.26), tb.waterY + 0.06 + Math.sin(u * Math.PI) * 0.14, rail.zLocal + Math.sin(s.ang) * (0.08 + u * 0.22));
       m.scale.setScalar(0.032 * Math.sin(u * Math.PI));
-    });
+    }
     if (shakeGroupRef.current && shakeStartRef.current !== null) {
       const elapsed = t - shakeStartRef.current;
       if (elapsed >= ws.durationSec + 0.55) { shakeStartRef.current = null; shakeGroupRef.current.visible = false; }
       else {
         shakeGroupRef.current.visible = true;
-        shakeSeeds.forEach((sd, i) => {
-          const m = shakeRefs.current[i]; if (!m) return;
-          const age = elapsed - sd.delay;
-          if (age <= 0 || age >= 0.62) { m.visible = false; return; }
+        for (let i = 0; i < shakeSeeds.length; i++) {
+          const m = shakeRefs.current[i]; if (!m) continue;
+          const sd = shakeSeeds[i], age = elapsed - sd.delay;
+          if (age <= 0 || age >= 0.62) { m.visible = false; continue; }
           m.visible = true;
           const fade = 1 - age / 0.62;
           m.position.set(sd.vx * age, sd.y0 + sd.vy * age - 0.5 * ws.dropletGravity * age * age, sd.vz * age);
           m.scale.set(sd.r * fade, sd.r * fade * 1.35, sd.r * fade);
-        });
+        }
       }
     }
     if (sparkleGroupRef.current && sparkleStartRef.current !== null) {
@@ -92,12 +110,15 @@ export function BathEffects3D({ visible, showerXLocalRef, isSprayingRef, sparkle
       else {
         sparkleGroupRef.current.visible = true;
         const u = elapsed / dur;
-        sparkles.forEach((sp, i) => {
-          const m = sparkleRefs.current[i]; if (!m) return;
+        const op = Math.max(0, 1 - u * 0.9);
+        SPARKLE_MATS[0].opacity = op;
+        SPARKLE_MATS[1].opacity = op;
+        for (let i = 0; i < sparkles.length; i++) {
+          const m = sparkleRefs.current[i]; if (!m) continue;
+          const sp = sparkles[i];
           m.position.set(sp.vx * u, 1.18 + sp.vy * u - 0.35 * u * u, sp.vz * u);
           m.rotation.set(t * 5 + i, t * 4, 0); m.scale.setScalar(sp.r * Math.sin(u * Math.PI) * 1.6);
-          const mat = m.material as MeshStandardMaterial; if (mat) mat.opacity = Math.max(0, 1 - u * 0.9);
-        });
+        }
       }
     }
   });
@@ -106,31 +127,19 @@ export function BathEffects3D({ visible, showerXLocalRef, isSprayingRef, sparkle
   return (
     <group name="BathEffects3D" position={tb.position}>
       {dropSeeds.map((_, i) => (
-        <mesh key={`w-${i}`} ref={(el) => { dropRefs.current[i] = el; }} visible={false}>
-          <capsuleGeometry args={[0.5, 1, 4, 6]} />
-          <meshBasicMaterial color={i % 3 === 0 ? '#E0F2FE' : '#7DD3FC'} transparent opacity={0.8} depthWrite={false} />
-        </mesh>
+        <mesh key={`w-${i}`} ref={(el) => { dropRefs.current[i] = el; }} visible={false} geometry={DROP_GEO} material={DROP_MATS[i % 3 === 0 ? 0 : 1]} />
       ))}
       {splashSeeds.map((_, i) => (
-        <mesh key={`sp-${i}`} ref={(el) => { splashRefs.current[i] = el; }} visible={false}>
-          <sphereGeometry args={[1, 8, 6]} />
-          <meshBasicMaterial color="#E0F2FE" transparent opacity={0.75} depthWrite={false} />
-        </mesh>
+        <mesh key={`sp-${i}`} ref={(el) => { splashRefs.current[i] = el; }} visible={false} geometry={DROPLET_GEO} material={SPLASH_MAT} />
       ))}
       <group ref={shakeGroupRef} visible={false}>
         {shakeSeeds.map((_, i) => (
-          <mesh key={`sh-${i}`} ref={(el) => { shakeRefs.current[i] = el; }} visible={false}>
-            <sphereGeometry args={[1, 8, 6]} />
-            <meshBasicMaterial color={i % 2 === 0 ? '#E0F2FE' : '#7DD3FC'} transparent opacity={0.88} depthWrite={false} />
-          </mesh>
+          <mesh key={`sh-${i}`} ref={(el) => { shakeRefs.current[i] = el; }} visible={false} geometry={DROPLET_GEO} material={SHAKE_MATS[i % 2]} />
         ))}
       </group>
       <group ref={sparkleGroupRef} visible={false}>
         {sparkles.map((_, i) => (
-          <mesh key={`s-${i}`} ref={(el) => { sparkleRefs.current[i] = el; }}>
-            <octahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color={i % 2 === 0 ? '#FEF08A' : '#FFFFFF'} emissive={i % 2 === 0 ? '#FDE047' : '#BAE6FD'} emissiveIntensity={0.9} transparent opacity={1} />
-          </mesh>
+          <mesh key={`s-${i}`} ref={(el) => { sparkleRefs.current[i] = el; }} geometry={SPARKLE_GEO} material={SPARKLE_MATS[i % 2]} />
         ))}
       </group>
     </group>

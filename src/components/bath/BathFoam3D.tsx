@@ -1,7 +1,7 @@
 import { Fragment, useRef } from 'react';
 import { createPortal } from '@react-three/fiber';
-import type { Mesh } from 'three';
-import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
+import { MeshStandardMaterial, SphereGeometry, type Mesh } from 'three';
+import { BATHROOM_CONFIG, type SoapDef } from '../../config/bathroomConfig';
 import { useBathInteraction, type FoamAttachNode, type FoamBubble } from '../../hooks/useBathInteraction';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import { FOAM_ATTACH_NODES } from '../../utils/bathFoamHelpers';
@@ -26,19 +26,36 @@ interface BathFoam3DProps {
   onCompleteRinse: (soapName: string) => void;
 }
 
+// ONE shared low-poly sphere geometry + 4 shared opaque soap materials reused across ALL foam clusters.
+const SHARED_FOAM_GEO = new SphereGeometry(1, 10, 8);
+const SHARED_FOAM_MATS: Record<SoapDef['id'], MeshStandardMaterial> = Object.fromEntries(
+  BATHROOM_CONFIG.soaps.map((s) => [
+    s.id,
+    new MeshStandardMaterial({
+      color: s.color,
+      emissive: s.highlight,
+      emissiveIntensity: 0.14,
+      roughness: BATHROOM_CONFIG.foam.roughness,
+      metalness: BATHROOM_CONFIG.foam.metalness,
+      transparent: false
+    })
+  ])
+) as Record<SoapDef['id'], MeshStandardMaterial>;
+
 /**
- * Mounts invisible bone-parented proxy hit colliders (Bath Mode only) and portals
- * opaque connected multi-sphere cloud-foam clusters onto Freya's live bones.
+ * Mounts invisible face-only hit colliders (Bath Mode only) and portals opaque puffy
+ * multi-sphere cloud-foam clusters onto Freya's live `Head` / `Ear_L` / `Ear_R` bones
+ * using 1 shared low-poly sphere geometry and 4 shared materials.
  */
 export function BathFoam3D(props: BathFoam3DProps) {
   const colliderMapRef = useRef<Map<string, Mesh>>(new Map());
   const { bubbles, bubbleGroupRefs } = useBathInteraction({ ...props, colliderMapRef });
-  const fm = BATHROOM_CONFIG.foam;
 
   if (!props.visible) return null;
 
   const byNode = new Map<FoamAttachNode, FoamBubble[]>();
-  for (const b of bubbles) {
+  for (let i = 0; i < bubbles.length; i++) {
+    const b = bubbles[i];
     const arr = byNode.get(b.nodeName);
     if (arr) arr.push(b); else byNode.set(b.nodeName, [b]);
   }
@@ -55,6 +72,7 @@ export function BathFoam3D(props: BathFoam3DProps) {
         const target = props.nodes[nodeName];
         const list = byNode.get(nodeName);
         if (!target || !list || list.length === 0) return null;
+        const matTable = SHARED_FOAM_MATS;
         return (
           <Fragment key={nodeName}>
             {createPortal(
@@ -71,17 +89,14 @@ export function BathFoam3D(props: BathFoam3DProps) {
                     }}
                   >
                     {b.lobes.map((lobe, idx) => (
-                      <mesh key={idx} position={lobe.pos} userData={{ ignoreSoapRaycast: true }}>
-                        <sphereGeometry args={[lobe.r, 12, 10]} />
-                        <meshStandardMaterial
-                          color={b.color}
-                          emissive={b.highlight}
-                          emissiveIntensity={0.14}
-                          roughness={fm.roughness}
-                          metalness={fm.metalness}
-                          transparent={false}
-                        />
-                      </mesh>
+                      <mesh
+                        key={idx}
+                        position={lobe.pos}
+                        scale={lobe.r}
+                        geometry={SHARED_FOAM_GEO}
+                        material={matTable[b.soapId]}
+                        userData={{ ignoreSoapRaycast: true }}
+                      />
                     ))}
                   </group>
                 ))}

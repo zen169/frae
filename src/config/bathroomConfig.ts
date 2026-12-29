@@ -1,5 +1,11 @@
 import type { FreyaNodeName } from '../types/game';
 
+export interface FaceColliderShape {
+  key: string;
+  pos: readonly [number, number, number];
+  scale: readonly [number, number, number];
+}
+
 export interface DirtSpotDef {
   node: Extract<FreyaNodeName, 'Head' | 'Body' | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'>;
   pos: [number, number, number];
@@ -48,7 +54,7 @@ export const BATHROOM_CONFIG = {
 
   showerRail: {
     yLocal: 2.32,
-    zLocal: 0.04,
+    zLocal: 0.24,
     minXLocal: -0.78,
     maxXLocal: 0.78,
     railHalfWidth: 0.88,
@@ -58,12 +64,32 @@ export const BATHROOM_CONFIG = {
   },
 
   foam: {
-    eyeExclusionRadius: 0.118, maxBubbles: 110, spawnCooldownMs: 28, minMovePx: 3,
-    minRadius: 0.052, maxRadius: 0.082, clusterCount: 1,
-    spheresPerClusterMin: 3, spheresPerClusterMax: 5, popInDurationSec: 0.16,
-    duplicateCheckDist: 0.048, roughness: 0.28, metalness: 0.02,
+    eyeExclusionRadius: 0.088, eyeExclusionRadiusScale: 0.65, maxFoamClusters: 26, surfaceOffset: 0.01,
+    spawnCooldownMs: 24, minMovePx: 2, minRadius: 0.058, maxRadius: 0.082,
+    spheresPerClusterMin: 4, spheresPerClusterMax: 5, popInDurationSec: 0.16,
+    duplicateCheckDist: 0.062, roughness: 0.3, metalness: 0.02,
     fallSpeedWorldY: 0.92, rinseShrinkRate: 2.35
   },
+
+  /** Snug face/head/ear-only proxy ellipsoids matched to `freya.glb` & fallback template geometry. */
+  faceColliders: {
+    glb: {
+      Head: [
+        { key: 'Head-cranium', pos: [-0.01, 0.205, 0], scale: [0.18, 0.185, 0.195] },
+        { key: 'Head-snout', pos: [-0.14, 0.295, 0], scale: [0.11, 0.105, 0.112] }
+      ],
+      Ear_L: [{ key: 'Ear_L-0', pos: [-0.015, 0.048, 0.018], scale: [0.11, 0.115, 0.072] }],
+      Ear_R: [{ key: 'Ear_R-0', pos: [0.015, 0.048, 0.018], scale: [0.11, 0.115, 0.072] }]
+    },
+    template: {
+      Head: [
+        { key: 'Head-cranium', pos: [0, 0.115, 0.02], scale: [0.228, 0.206, 0.208] },
+        { key: 'Head-snout', pos: [0, 0.048, 0.178], scale: [0.12, 0.074, 0.112] }
+      ],
+      Ear_L: [{ key: 'Ear_L-0', pos: [-0.11, -0.02, 0.04], scale: [0.06, 0.09, 0.055] }],
+      Ear_R: [{ key: 'Ear_R-0', pos: [0.11, -0.02, 0.04], scale: [0.06, 0.09, 0.055] }]
+    }
+  } as const,
 
   wetShake: {
     durationSec: 1.0, waveFreqHz: 5.5,
@@ -86,8 +112,8 @@ export const BATHROOM_CONFIG = {
       position: [-1.22, 0, -1.2] as [number, number, number],
       width: 1.95, depth: 1.25, wallHeight: 0.78, wallThickness: 0.13, waterY: 0.71, stripeY: 0.56
     },
-    bathFreyaPos: [-1.22, 0.04, -1.18] as [number, number, number], bathFreyaYaw: 0,
-    bathCamera: { position: [-1.22, 1.62, 4.35] as [number, number, number], lookAt: [-1.22, 1.08, -1.2] as [number, number, number], damping: 5.5 },
+    bathFreyaPos: [-1.22, 0.06, -1.44] as [number, number, number], bathFreyaYaw: 0,
+    bathCamera: { position: [-1.22, 1.56, 4.42] as [number, number, number], lookAt: [-1.22, 1.06, -1.36] as [number, number, number], damping: 5.5 },
     toiletBooth: { position: [1.32, 0, -1.28] as [number, number, number], width: 1.6, height: 2.95, depth: 1.4 },
     boothFreyaPos: [1.32, 0.46, -1.34] as [number, number, number], boothFreyaYaw: 0,
     boothCamera: { position: [1.08, 1.72, 3.65] as [number, number, number], lookAt: [1.32, 1.38, -1.28] as [number, number, number], damping: 5.8 },

@@ -16,7 +16,9 @@ interface RoomTransitionOverlayProps {
  * Swaps the room at peak smudge so the camera snaps to the opposite incoming side and glides into place.
  */
 export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: RoomTransitionOverlayProps) {
-  const [swipe, setSwipe] = useState<{ seq: number; dir: 1 | -1; night: boolean } | null>(null);
+  const [swipe, setSwipe] = useState<{ phase: 'idle' | 'swiping'; seq: number; dir: 1 | -1; night: boolean }>({
+    phase: 'idle', seq: 0, dir: 1, night: false
+  });
   const prevRoomRef = useRef<ActiveRoom>(activeRoom);
   const seqRef = useRef(0);
   const onSwapRef = useRef(onSwapRoom);
@@ -32,14 +34,14 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
     const totalMs = exitWhipMs + entryWhipMs;
 
     seqRef.current += 1;
-    setSwipe({ seq: seqRef.current, dir, night: isSleeping });
+    setSwipe({ phase: 'swiping', seq: seqRef.current, dir, night: isSleeping });
 
     const swapTimer = window.setTimeout(() => {
       onSwapRef.current(activeRoom, dir);
     }, exitWhipMs);
 
     const endTimer = window.setTimeout(() => {
-      setSwipe(null);
+      setSwipe((prev) => ({ ...prev, phase: 'idle' }));
     }, totalMs + 30);
 
     return () => {
@@ -48,7 +50,8 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
     };
   }, [activeRoom, isSleeping]);
 
-  if (!swipe) return null;
+  // Completely unmount overlay (and its backdrop-filter) while idle so it never sits over WebGL.
+  if (swipe.phase === 'idle') return null;
   const rt = THEME_CONFIG.roomTransition;
   const totalMs = PET_LAYOUT_CONFIG.roomTransition.exitWhipMs + PET_LAYOUT_CONFIG.roomTransition.entryWhipMs;
   const veil = swipe.night ? rt.nightVeil : rt.dayVeil;

@@ -14,6 +14,9 @@ import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import type { PawKey } from './FreyaTemplate';
 
 const LEG_KEYS: readonly PawKey[] = ['FL', 'FR', 'BL', 'BR'];
+const BROW_SIDES = ['L', 'R'] as const;
+const REST_EYE_SCALE: Partial<Record<'Eye_L' | 'Eye_R', number>> = { Eye_L: undefined, Eye_R: undefined };
+const EYE_LOOK_OPTS = { maxYaw: 0, maxPitch: 0, dampSpeed: 0, state: { yaw: 0, pitch: 0 } };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export interface WetShakeOutput { active: boolean; env: number; phase: number }
@@ -87,7 +90,8 @@ export function applyFreyaRig(p: RigApplyParams): void {
   }
 
   // Real 3D eyelids: blink, sleepy droop (<70% energy), full sleep, or happy squint when soaped/showered/wet-shaking!
-  applyEyelidsOrEyeScale(nodes, { Eye_L: rest.Eye_L?.scale.y, Eye_R: rest.Eye_R?.scale.y }, usingMixer, p.eyelidStateRef.current, t, dt, energy, a.blinkIntervalSec, a.blinkJitterSec, a.blinkDurationSec, m.blinkIntervalMult, m.blinkDurationMult, isSleeping, rxKind === 'nose' || feed.eyeSquint || isBeingSoaped || isShowering || wetShake.active, hovering, m.eyeScaleY);
+  REST_EYE_SCALE.Eye_L = rest.Eye_L?.scale.y; REST_EYE_SCALE.Eye_R = rest.Eye_R?.scale.y;
+  applyEyelidsOrEyeScale(nodes, REST_EYE_SCALE, usingMixer, p.eyelidStateRef.current, t, dt, energy, a.blinkIntervalSec, a.blinkJitterSec, a.blinkDurationSec, m.blinkIntervalMult, m.blinkDurationMult, isSleeping, rxKind === 'nose' || feed.eyeSquint || isBeingSoaped || isShowering || wetShake.active, hovering, m.eyeScaleY);
 
   // Expressive eyebrows: lift gently when happy/excited/hovering food, droop smoothly when sad/sleepy.
   const happyBoost = !isSleeping && (hovering || feed.isEating || rxKind === 'joy' || rxKind === 'head' || rxKind === 'body' || cmdWagActive) ? 1 : 0;
@@ -97,11 +101,11 @@ export function applyFreyaRig(p: RigApplyParams): void {
   const ebTargetTilt = happyBoost * eb.happyTiltZ + sadFactor * eb.sadTiltZ + (isSleeping ? -0.1 : 0);
   const ebK = 1 - Math.exp(-eb.lerpSpeed * dt);
   p.eyebrowRef.current.y += (ebTargetY - p.eyebrowRef.current.y) * ebK; p.eyebrowRef.current.tilt += (ebTargetTilt - p.eyebrowRef.current.tilt) * ebK;
-  (['L', 'R'] as const).forEach((s) => {
-    const k = `Eyebrow_${s}` as const, n = nodes[k], rn = rest[k]; if (!n || !(usingMixer || rn)) return;
+  for (let i = 0; i < BROW_SIDES.length; i++) {
+    const s = BROW_SIDES[i], k = s === 'L' ? 'Eyebrow_L' : 'Eyebrow_R', n = nodes[k], rn = rest[k]; if (!n || !(usingMixer || rn)) continue;
     n.position.y = (usingMixer ? n.position.y : rn!.pos.y) + p.eyebrowRef.current.y;
     n.rotation.z = (usingMixer ? n.rotation.z : rn!.rot.z) + (s === 'L' ? -1 : 1) * p.eyebrowRef.current.tilt * 0.65;
-  });
+  }
 
   // Dynamic MouthOpen shape key (closed at rest; opens for hover, eat, taps/Happy, & happy pants).
   if (usingMixer) applyMouthOpenMorph(p.mouthMorphRef.current, p.mouthStateRef.current, t, dt, isSleeping, happiness, hovering, feed.isEating, feed.mouthOpen, rxKind !== null, rxK);
@@ -113,7 +117,8 @@ export function applyFreyaRig(p: RigApplyParams): void {
   }
 
   if (freyaRoot && nodes.Head) {
-    computeCameraAwareLookAngles(camera, freyaRoot, nodes.Head, p.pointerX, p.pointerY, ht.maxYaw, ht.maxPitch, isSleeping, dt, ht.lerpSpeed * (hovering ? 1.45 : 1), p.headLookRef.current, { maxYaw: ht.eyeMaxYaw, maxPitch: ht.eyeMaxPitch, dampSpeed: ht.eyeLerpSpeed * (hovering ? 1.35 : 1), state: p.eyeLookRef.current });
+    EYE_LOOK_OPTS.maxYaw = ht.eyeMaxYaw; EYE_LOOK_OPTS.maxPitch = ht.eyeMaxPitch; EYE_LOOK_OPTS.dampSpeed = ht.eyeLerpSpeed * (hovering ? 1.35 : 1); EYE_LOOK_OPTS.state = p.eyeLookRef.current;
+    computeCameraAwareLookAngles(camera, freyaRoot, nodes.Head, p.pointerX, p.pointerY, ht.maxYaw, ht.maxPitch, isSleeping, dt, ht.lerpSpeed * (hovering ? 1.45 : 1), p.headLookRef.current, EYE_LOOK_OPTS);
   }
   if (nodes.Head && (usingMixer || rest.Head)) {
     const h = nodes.Head, rh = rest.Head;
@@ -154,25 +159,15 @@ export function applyFreyaRig(p: RigApplyParams): void {
   }
 
   // Keep all 4 paws flat & planted on y = 0; pickup leg/paw dangle smoothly fades to 0 BEFORE touchdown!
-  LEG_KEYS.forEach((key, idx) => {
-    const legName = `Leg_${key}` as FreyaNodeName, pawName = `Paw_${key}` as FreyaNodeName;
+  for (let idx = 0; idx < LEG_KEYS.length; idx++) {
+    const key = LEG_KEYS[idx], legName = `Leg_${key}` as FreyaNodeName, pawName = `Paw_${key}` as FreyaNodeName;
     const leg = nodes[legName], rl = rest[legName], paw = nodes[pawName], rp = rest[pawName];
     const isFront = idx < 2, side = idx % 2 === 0 ? -1 : 1;
     const squirmLift = squirming ? Math.max(0, Math.sin(t * pq.pawSpeed + (idx % 2 === 0 ? 0 : Math.PI))) * (pq.pawLiftAmp * 6) : 0;
     const holdSwing = dangleWeight > 0.002 ? Math.sin(t * 13 + idx * 1.5) * 0.34 * dangleWeight : 0;
     const tapLift = !usingMixer && rxKind === 'paw' && rxPaw === pawName ? -0.52 * rxK : 0;
-    const legRotX = (isFront ? po.legFrontRotX : po.legBackRotX) + holdSwing + tapLift - squirmLift * 0.35;
-    const pawRotX = (isFront ? po.pawFrontRotX : po.pawBackRotX) + squirmLift * 0.7;
-    if (usingMixer && freyaRoot) {
-      if (dangleWeight > 0.002 || squirming) {
-        if (leg) applyAdditiveWorldRotation(leg, freyaRoot, 0, holdSwing - squirmLift * 0.25, 0);
-        if (paw && dangleWeight > 0.002) applyAdditiveWorldRotation(paw, freyaRoot, 0, holdSwing, 0);
-      }
-    } else {
-      if (leg && rl) { leg.rotation.x = rl.rot.x + legRotX; leg.rotation.z = rl.rot.z + side * (isFront ? po.legFrontSpreadZ : po.legBackSpreadZ); }
-      if (paw && rp) paw.rotation.x = rp.rot.x + pawRotX;
-      const foot = p.footRefs?.current[key];
-      if (foot) foot.rotation.x = dangleWeight * 0.18 - (po.bodyTiltX + legRotX + pawRotX);
-    }
-  });
+    const legRotX = (isFront ? po.legFrontRotX : po.legBackRotX) + holdSwing + tapLift - squirmLift * 0.35, pawRotX = (isFront ? po.pawFrontRotX : po.pawBackRotX) + squirmLift * 0.7;
+    if (usingMixer && freyaRoot) { if (dangleWeight > 0.002 || squirming) { if (leg) applyAdditiveWorldRotation(leg, freyaRoot, 0, holdSwing - squirmLift * 0.25, 0); if (paw && dangleWeight > 0.002) applyAdditiveWorldRotation(paw, freyaRoot, 0, holdSwing, 0); } }
+    else { if (leg && rl) { leg.rotation.x = rl.rot.x + legRotX; leg.rotation.z = rl.rot.z + side * (isFront ? po.legFrontSpreadZ : po.legBackSpreadZ); } if (paw && rp) paw.rotation.x = rp.rot.x + pawRotX; const foot = p.footRefs?.current[key]; if (foot) foot.rotation.x = dangleWeight * 0.18 - (po.bodyTiltX + legRotX + pawRotX); }
+  }
 }

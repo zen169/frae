@@ -30,6 +30,8 @@ export function createInitialMoodState(): SmoothMoodState {
   };
 }
 
+const MOOD_OUT = { dirtyShake: 0, grumbleWiggle: 0, sleepyNod: 0, hungerSway: 0, hungerTilt: 0 };
+
 /** Step smoothed mood targets + periodic scruffy-shake / hunger-grumble offsets. */
 export function stepMoodState(m: SmoothMoodState, needs: PetNeeds, t: number, dt: number, isSleeping: boolean) {
   const eS = isSleeping ? 0 : getNeedSeverity(needs.energy);
@@ -89,6 +91,11 @@ export function stepMoodState(m: SmoothMoodState, needs: PetNeeds, t: number, dt
   const hungerSway = Math.sin(t * mc.hunger.swaySpeed) * m.bodySwayZ;
   const hungerTilt = (0.65 + 0.35 * Math.sin(t * mc.hunger.swaySpeed - 0.6)) * m.headTiltZ;
 
-  return { dirtyShake, grumbleWiggle, sleepyNod, hungerSway, hungerTilt };
+  MOOD_OUT.dirtyShake = dirtyShake;
+  MOOD_OUT.grumbleWiggle = grumbleWiggle;
+  MOOD_OUT.sleepyNod = sleepyNod;
+  MOOD_OUT.hungerSway = hungerSway;
+  MOOD_OUT.hungerTilt = hungerTilt;
+  return MOOD_OUT;
 }
 

@@ -24,6 +24,7 @@ interface UseFreyaDragParams {
 }
 
 const Z_PLANE = new Plane(new Vector3(0, 0, 1), 0), RAY = new Raycaster(), NDC = new Vector2(), HIT = new Vector3();
+const STEP_OUT = { held: false, dropping: false, dangleWeight: 0, x: 0, y: 0, z: 0, baseY: 0, yaw: 0, tiltZ: 0, landFlex: { neck: 0, head: 0, tail: 0 } };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -169,10 +170,9 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
     else if (!held) { yawRef.current += (resolveLocPose(curLoc, inToiletRoom, L.isSleeping).yaw - yawRef.current) * (1 - Math.exp(-sc.returnDamping * dt)); }
 
     smoothTiltRef.current += (targetTilt - smoothTiltRef.current) * (1 - Math.exp(-(held ? 12 : 18) * dt));
-    const heightAboveBase = Math.max(0, posYRef.current - baseY);
-    const dangleWeight = held || isDroppingRef.current ? clamp((heightAboveBase - pk.dangleStartY) / pk.dangleSpanY, 0, 1) : 0;
-    const safeTiltZ = smoothTiltRef.current * dangleWeight;
-    return { held, dropping: isDroppingRef.current, dangleWeight, x: posXRef.current, y: posYRef.current, z: posZRef.current, baseY, yaw: yawRef.current, tiltZ: safeTiltZ, landFlex: stepLandingCushion(landRef.current, dt) };
+    const dangleWeight = held || isDroppingRef.current ? clamp((Math.max(0, posYRef.current - baseY) - pk.dangleStartY) / pk.dangleSpanY, 0, 1) : 0;
+    STEP_OUT.held = held; STEP_OUT.dropping = isDroppingRef.current; STEP_OUT.dangleWeight = dangleWeight; STEP_OUT.x = posXRef.current; STEP_OUT.y = posYRef.current; STEP_OUT.z = posZRef.current; STEP_OUT.baseY = baseY; STEP_OUT.yaw = yawRef.current; STEP_OUT.tiltZ = smoothTiltRef.current * dangleWeight; STEP_OUT.landFlex = stepLandingCushion(landRef.current, dt);
+    return STEP_OUT;
   };
 
   return { handlePointerDown, stepPhysics };

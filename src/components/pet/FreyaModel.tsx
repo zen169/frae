@@ -19,6 +19,9 @@ import { FreyaPoseSolver, resolveTargetPose } from './freyaPoseSolver';
 import { applyFreyaRig } from './freyaRigApplier';
 import { FreyaTemplate, type PawKey } from './FreyaTemplate';
 
+const LOOK_SRC = { x: 0, y: 0 };
+const WET_SHAKE_OUT = { active: false, env: 0, phase: 0 };
+
 interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 interface FreyaModelProps {
   activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; isBath: boolean; toiletPhase: ToiletPhase; visible?: boolean;
@@ -145,11 +148,10 @@ export function FreyaModel({
       if (wu >= 1 || phys.held) wetShakeStartRef.current = null;
       else { wsActive = true; wsPhase = wu * ws.waveFreqHz * Math.PI * 2; wsEnv = Math.sin(Math.min(1, wu / 0.14) * Math.PI * 0.5) * Math.pow(Math.cos(Math.max(0, (wu - 0.65) / 0.35) * Math.PI * 0.5), 2); }
     }
+    WET_SHAKE_OUT.active = wsActive; WET_SHAKE_OUT.env = wsEnv; WET_SHAKE_OUT.phase = wsPhase;
     const dragSoap = isBath && soapDragRef?.current?.active ? soapDragRef.current : null;
-    const rect = dragSoap ? state.gl.domElement.getBoundingClientRect() : null;
-    const lookSrc = dragSoap && rect
-      ? { x: ((dragSoap.clientX - rect.left) / rect.width) * 2 - 1, y: -((dragSoap.clientY - rect.top) / rect.height) * 2 + 1 }
-      : hovering && foodPointerRef ? foodPointerRef.current : state.pointer;
+    if (dragSoap) { const r = state.gl.domElement.getBoundingClientRect(); LOOK_SRC.x = ((dragSoap.clientX - r.left) / r.width) * 2 - 1; LOOK_SRC.y = -((dragSoap.clientY - r.top) / r.height) * 2 + 1; }
+    else { const src = hovering && foodPointerRef ? foodPointerRef.current : state.pointer; LOOK_SRC.x = src.x; LOOK_SRC.y = src.y; }
     applyFreyaRig({
       camera: state.camera, freyaRoot: customAsset?.scene ?? templateRef.current,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
@@ -157,8 +159,8 @@ export function FreyaModel({
       hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landFlex: phys.landFlex,
       scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1,
       isBeingSoaped: Boolean(isBath && isBeingSoapedRef?.current), isShowering: Boolean(isBath && isSprayingRef?.current),
-      wetShake: { active: wsActive, env: wsEnv, phase: wsPhase }, cmdWagActive: t < cmdWagUntilRef.current,
-      rxKind, rxPaw, rxK, pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current,
+      wetShake: WET_SHAKE_OUT, cmdWagActive: t < cmdWagUntilRef.current,
+      rxKind, rxPaw, rxK, pointerX: LOOK_SRC.x, pointerY: LOOK_SRC.y, smileMesh: customAsset ? null : smileRef.current,
       mouthMorphRef, eyelidStateRef, mouthStateRef, footRefs, tailPhaseRef, headLookRef, eyeLookRef, eyebrowRef, nextTwitchRef
     });
   });

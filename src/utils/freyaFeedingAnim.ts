@@ -70,6 +70,14 @@ export interface FeedingAnimOutput {
   mouthOpen: number;
 }
 
+const FEED_OUT: FeedingAnimOutput = {
+  isEating: false, isBlissPhase: false, hoverWeight: 0, bounceY: 0, bodyPitchX: 0, headPitchX: 0,
+  headBobY: 0, headRollZ: 0, snoutBobY: 0, snoutScaleY: 1, snoutScaleXZ: 1, jawOpenDelta: 0,
+  earPerkZ: 0, earPerkX: 0, earWiggleZ: 0, forceTongueVisible: false, tongueScaleMult: 1,
+  tongueRotZ: 0, tongueBobY: 0, excitedTail: false, tailWagSpeed: 0, tailWagAmp: 0,
+  smileOverride: null, eyeSquint: false, mouthOpen: 0
+};
+
 /**
  * Pure frame-by-frame motion math for excited food hover anticipation
  * and the joyful ~1.25s multi-stage eating celebration (works on Template & custom GLB).
@@ -92,29 +100,28 @@ export function computeFeedingAnim(
     }
   }
 
-  const out: FeedingAnimOutput = {
-    isEating, isBlissPhase, hoverWeight,
-    bounceY: 0, bodyPitchX: hoverWeight * fc.hoverLeanBodyPitchRad,
-    headPitchX: hoverWeight * fc.hoverHeadPitchRad,
-    headBobY: 0, headRollZ: 0,
-    snoutBobY: hoverWeight * Math.abs(Math.sin(t * fc.hoverTongueBobSpeed)) * fc.hoverMouthBobAmp,
-    snoutScaleY: 1 + hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.06,
-    snoutScaleXZ: 1,
-    jawOpenDelta: hoverWeight * (0.18 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.08),
-    earPerkZ: hoverWeight * fc.hoverEarPerkZ,
-    earPerkX: hoverWeight * fc.hoverEarPerkX,
-    earWiggleZ: 0,
-    forceTongueVisible: hoverWeight > 0.15,
-    tongueScaleMult: 1 + hoverWeight * (0.25 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.18),
-    tongueRotZ: hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed * 0.8) * 0.18,
-    tongueBobY: hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.012,
-    excitedTail: hoverWeight > 0.15,
-    tailWagSpeed: fc.hoverTailWagSpeed,
-    tailWagAmp: fc.hoverTailWagAmp,
-    smileOverride: hoverWeight > 0.2 ? 1.0 : null,
-    eyeSquint: false,
-    mouthOpen: hoverWeight * (0.56 + 0.12 * Math.sin(t * fc.hoverTongueBobSpeed))
-  };
+  const out = FEED_OUT;
+  out.isEating = isEating; out.isBlissPhase = isBlissPhase; out.hoverWeight = hoverWeight;
+  out.bounceY = 0; out.bodyPitchX = hoverWeight * fc.hoverLeanBodyPitchRad;
+  out.headPitchX = hoverWeight * fc.hoverHeadPitchRad;
+  out.headBobY = 0; out.headRollZ = 0;
+  out.snoutBobY = hoverWeight * Math.abs(Math.sin(t * fc.hoverTongueBobSpeed)) * fc.hoverMouthBobAmp;
+  out.snoutScaleY = 1 + hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.06;
+  out.snoutScaleXZ = 1;
+  out.jawOpenDelta = hoverWeight * (0.18 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.08);
+  out.earPerkZ = hoverWeight * fc.hoverEarPerkZ;
+  out.earPerkX = hoverWeight * fc.hoverEarPerkX;
+  out.earWiggleZ = 0;
+  out.forceTongueVisible = hoverWeight > 0.15;
+  out.tongueScaleMult = 1 + hoverWeight * (0.25 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.18);
+  out.tongueRotZ = hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed * 0.8) * 0.18;
+  out.tongueBobY = hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.012;
+  out.excitedTail = hoverWeight > 0.15;
+  out.tailWagSpeed = fc.hoverTailWagSpeed;
+  out.tailWagAmp = fc.hoverTailWagAmp;
+  out.smileOverride = hoverWeight > 0.2 ? 1.0 : null;
+  out.eyeSquint = false;
+  out.mouthOpen = hoverWeight * (0.56 + 0.12 * Math.sin(t * fc.hoverTongueBobSpeed));
 
   if (!isEating) return out;
 
