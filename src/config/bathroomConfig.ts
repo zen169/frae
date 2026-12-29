@@ -1,9 +1,12 @@
 import type { FreyaNodeName } from '../types/game';
 
-export interface FaceColliderShape {
-  key: string;
-  pos: readonly [number, number, number];
-  scale: readonly [number, number, number];
+export type FoamAttachNode = 'Head' | 'Ear_L' | 'Ear_R';
+
+export interface FoamSlotDef {
+  id: string;
+  node: FoamAttachNode;
+  localPos: readonly [number, number, number];
+  radius: number;
 }
 
 export interface DirtSpotDef {
@@ -27,86 +30,73 @@ export interface SoapDef {
 
 /**
  * Bathroom 3D prop proportions (collision-free alcove layout), rail bounds,
- * localized foam eye-exclusion radius, cut-drop heights, soap colors, and dirt spots.
+ * curated face-only foam slots measured from `public/models/freya.glb`, soap colors, and dirt spots.
  */
 export const BATHROOM_CONFIG = {
-  hygieneWeights: {
-    cleanliness: 0.7,
-    bladder: 0.3
-  },
-
+  hygieneWeights: { cleanliness: 0.7, bladder: 0.3 },
   rewards: {
     potty: { xp: 14, coins: 8, happiness: 4 },
     bathFinish: { xp: 18, coins: 12, happiness: 6 }
   },
-
   soaps: [
     { id: 'pink', name: 'Rose Pink', color: '#F472B6', foamColor: '#FBCFE8', highlight: '#FDE8F3', shadow: '#BE185D' },
     { id: 'blue', name: 'Sky Blue', color: '#38BDF8', foamColor: '#BAE6FD', highlight: '#E0F2FE', shadow: '#0369A1' },
     { id: 'mint', name: 'Mint Green', color: '#34D399', foamColor: '#A7F3D0', highlight: '#D1FAE5', shadow: '#047857' },
     { id: 'gold', name: 'Honey Gold', color: '#FBBF24', foamColor: '#FDE68A', highlight: '#FEF3C7', shadow: '#B45309' }
   ] as readonly SoapDef[],
-
-  bathDrop: {
-    heightOffset: 1.45,
-    gravity: 17
-  },
-
+  bathDrop: { heightOffset: 1.45, gravity: 17 },
   showerRail: {
-    yLocal: 2.32,
-    zLocal: 0.24,
-    minXLocal: -0.78,
-    maxXLocal: 0.78,
-    railHalfWidth: 0.88,
-    rinseRadius: 0.34,
-    foamWashRate: 3.6,
-    dirtWashRate: 2.4
+    yLocal: 2.32, zLocal: 0.24, minXLocal: -0.78, maxXLocal: 0.78, railHalfWidth: 0.88,
+    rinseRadius: 0.34, foamWashRate: 3.6, dirtWashRate: 2.4
   },
-
   foam: {
-    eyeExclusionRadius: 0.088, eyeExclusionRadiusScale: 0.65, maxFoamClusters: 26, surfaceOffset: 0.01,
-    spawnCooldownMs: 24, minMovePx: 2, minRadius: 0.058, maxRadius: 0.082,
-    spheresPerClusterMin: 4, spheresPerClusterMax: 5, popInDurationSec: 0.16,
-    duplicateCheckDist: 0.062, roughness: 0.3, metalness: 0.02,
-    fallSpeedWorldY: 0.92, rinseShrinkRate: 2.35
+    /** Reveal radius in aspect-corrected NDC units (circular on both portrait mobile & desktop). */
+    revealRadiusNdc: 0.105,
+    /** Slightly wider face hover radius for happy closed-eyelid `isBeingSoaped` detection. */
+    faceHoverRadiusNdc: 0.16,
+    popInDurationSec: 0.15,
+    roughness: 0.24,
+    metalness: 0.02,
+    emissiveIntensity: 0.14,
+    fallSpeedWorldY: 0.92,
+    rinseShrinkRate: 2.35
   },
-
-  /** Snug face/head/ear-only proxy ellipsoids matched to `freya.glb` & fallback template geometry. */
-  faceColliders: {
-    glb: {
-      Head: [
-        { key: 'Head-cranium', pos: [-0.01, 0.205, 0], scale: [0.18, 0.185, 0.195] },
-        { key: 'Head-snout', pos: [-0.14, 0.295, 0], scale: [0.11, 0.105, 0.112] }
-      ],
-      Ear_L: [{ key: 'Ear_L-0', pos: [-0.015, 0.048, 0.018], scale: [0.11, 0.115, 0.072] }],
-      Ear_R: [{ key: 'Ear_R-0', pos: [0.015, 0.048, 0.018], scale: [0.11, 0.115, 0.072] }]
-    },
-    template: {
-      Head: [
-        { key: 'Head-cranium', pos: [0, 0.115, 0.02], scale: [0.228, 0.206, 0.208] },
-        { key: 'Head-snout', pos: [0, 0.048, 0.178], scale: [0.12, 0.074, 0.112] }
-      ],
-      Ear_L: [{ key: 'Ear_L-0', pos: [-0.11, -0.02, 0.04], scale: [0.06, 0.09, 0.055] }],
-      Ear_R: [{ key: 'Ear_R-0', pos: [0.11, -0.02, 0.04], scale: [0.06, 0.09, 0.055] }]
-    }
-  } as const,
-
+  /** 20 pre-placed face-only cloud slots measured flush on `freya.glb` (clear gap around `Eye_L`/`Eye_R`). */
+  foamSlots: [
+    { id: 'crown_c', node: 'Head', localPos: [0.081, 0.411, 0.0], radius: 0.118 },
+    { id: 'forehead_l', node: 'Head', localPos: [0.064, 0.402, -0.094], radius: 0.106 },
+    { id: 'forehead_r', node: 'Head', localPos: [0.064, 0.402, 0.094], radius: 0.106 },
+    { id: 'temple_l', node: 'Head', localPos: [0.028, 0.368, -0.184], radius: 0.11 },
+    { id: 'temple_r', node: 'Head', localPos: [0.028, 0.368, 0.184], radius: 0.11 },
+    { id: 'cheek_hi_l', node: 'Head', localPos: [-0.069, 0.223, -0.205], radius: 0.114 },
+    { id: 'cheek_hi_r', node: 'Head', localPos: [-0.069, 0.223, 0.205], radius: 0.114 },
+    { id: 'cheek_lo_l', node: 'Head', localPos: [-0.16, 0.21, -0.152], radius: 0.122 },
+    { id: 'cheek_lo_r', node: 'Head', localPos: [-0.16, 0.21, 0.152], radius: 0.122 },
+    { id: 'muzzle_l', node: 'Head', localPos: [-0.263, 0.333, -0.086], radius: 0.098 },
+    { id: 'muzzle_r', node: 'Head', localPos: [-0.263, 0.333, 0.086], radius: 0.098 },
+    { id: 'chin_l', node: 'Head', localPos: [-0.224, 0.192, -0.087], radius: 0.106 },
+    { id: 'chin_r', node: 'Head', localPos: [-0.224, 0.192, 0.087], radius: 0.106 },
+    { id: 'chin_c', node: 'Head', localPos: [-0.257, 0.2, 0.0], radius: 0.118 },
+    { id: 'ear_l_top', node: 'Ear_L', localPos: [-0.026, 0.092, 0.134], radius: 0.124 },
+    { id: 'ear_r_top', node: 'Ear_R', localPos: [0.026, 0.092, 0.134], radius: 0.124 },
+    { id: 'ear_l_mid', node: 'Ear_L', localPos: [0.01, 0.175, 0.091], radius: 0.13 },
+    { id: 'ear_r_mid', node: 'Ear_R', localPos: [-0.01, 0.175, 0.091], radius: 0.13 },
+    { id: 'ear_l_low', node: 'Ear_L', localPos: [0.006, 0.166, 0.014], radius: 0.116 },
+    { id: 'ear_r_low', node: 'Ear_R', localPos: [-0.006, 0.166, 0.014], radius: 0.116 }
+  ] as readonly FoamSlotDef[],
   wetShake: {
     durationSec: 1.0, waveFreqHz: 5.5,
     headAmpRad: 0.34, earAmpRad: 0.44, neckAmpRad: 0.22, spineAmpRad: 0.065, tailAmpRad: 0.38,
     dropletCount: 28, dropletSpeed: 1.45, dropletGravity: 3.6
   },
-
   bathMode: {
     scrubSfxCooldownMs: 170, scrubWiggleDecay: 5.5, scrubWiggleAmpRad: 0.12,
     soapCloseHoldSec: 0.36, rinseSfxIntervalMs: 850, sparkleHoldMs: 1100, waterDropCount: 34
   },
-
   toiletSequence: {
     enterMs: 560, privacyMs: 2200, flushAtMs: 1450, exitMs: 560,
     doorOpenAngleRad: (106 * Math.PI) / 180, doorLerpSpeed: 7.2, wobbleSpeed: 21, wobbleAmpRad: 0.02
   },
-
   props: {
     bathtub: {
       position: [-1.22, 0, -1.2] as [number, number, number],
@@ -122,24 +112,11 @@ export const BATHROOM_CONFIG = {
     spaFern: { position: [-2.12, 0, -0.4] as [number, number, number] },
     candles: { position: [0.14, 0, -1.42] as [number, number, number] }
   },
-
-  pottySquirm: {
-    bladderThreshold: 45,
-    hipSpeed: 9.2,
-    hipAmpRad: 0.055,
-    pawSpeed: 10.6,
-    pawLiftAmp: 0.042
-  },
-
+  pottySquirm: { bladderThreshold: 45, hipSpeed: 9.2, hipAmpRad: 0.055, pawSpeed: 10.6, pawLiftAmp: 0.042 },
   dirtTiers: {
-    cleanThreshold: 75,
-    lightThreshold: 50,
-    noticeableThreshold: 25,
-    opacityLight: 0.42,
-    opacityNoticeable: 0.66,
-    opacityHeavy: 0.88
+    cleanThreshold: 75, lightThreshold: 50, noticeableThreshold: 25,
+    opacityLight: 0.42, opacityNoticeable: 0.66, opacityHeavy: 0.88
   },
-
   /** Flush organic mud/dirt smudge patches matched to the articulated 4-legged Freya nodes. */
   dirtSpots: [
     // Tier 1 (light spots when cleanliness < 75%)
@@ -148,14 +125,12 @@ export const BATHROOM_CONFIG = {
     { node: 'Paw_FL', pos: [0.0, -0.175, 0.065], rot: [0.2, 0, 0], scale: [0.038, 0.024, 0.02], tier: 1, color: '#5E3F28' },
     { node: 'Paw_FR', pos: [0.0, -0.175, 0.065], rot: [0.2, 0, 0], scale: [0.038, 0.024, 0.02], tier: 1, color: '#6A4930' },
     { node: 'Head', pos: [0.135, 0.09, 0.155], rot: [0.1, 0.58, -0.3], scale: [0.042, 0.03, 0.014], tier: 1, color: '#78553A' },
-
     // Tier 2 (noticeable muddy patches when cleanliness < 50%)
     { node: 'Head', pos: [0.02, 0.26, 0.145], rot: [-0.62, 0.08, 0.12], scale: [0.056, 0.036, 0.016], tier: 2, color: '#5A3C26' },
     { node: 'Head', pos: [-0.14, 0.08, 0.145], rot: [0.1, -0.62, 0.18], scale: [0.048, 0.034, 0.015], tier: 2, color: '#634229' },
     { node: 'Body', pos: [-0.142, 0.05, -0.04], rot: [0, -1.45, 0], scale: [0.068, 0.046, 0.018], tier: 2, color: '#5A3B24' },
     { node: 'Body', pos: [0.03, 0.158, -0.02], rot: [-1.45, 0, 0], scale: [0.072, 0.052, 0.018], tier: 2, color: '#6A472E' },
     { node: 'Paw_BL', pos: [0.0, -0.175, 0.06], rot: [0.2, 0, 0], scale: [0.038, 0.026, 0.018], tier: 2, color: '#553822' },
-
     // Tier 3 (heavily muddy patches when cleanliness < 25%)
     { node: 'Head', pos: [0.1, 0.22, 0.15], rot: [-0.46, 0.42, -0.2], scale: [0.054, 0.038, 0.016], tier: 3, color: '#4E331F' },
     { node: 'Head', pos: [-0.06, 0.295, 0.09], rot: [-0.95, -0.22, 0.1], scale: [0.056, 0.036, 0.015], tier: 3, color: '#5A3B25' },
