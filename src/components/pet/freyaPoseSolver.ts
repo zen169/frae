@@ -11,6 +11,7 @@ interface NodeSnap { obj: Object3D; pos: Vector3; quat: Quaternion; scale: Vecto
 const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
 const ADDITIVE_NODES: readonly FreyaNodeName[] = [
   'Body', 'Spine', 'Neck', 'Head', 'Jaw', 'Collar', 'Tail', 'Tail_Mid', 'Tail_Tip', 'Ear_L', 'Ear_R', 'Eye_L', 'Eye_R',
+  'Eyelid_Upper_L', 'Eyelid_Upper_R', 'Eyelid_Lower_L', 'Eyelid_Lower_R',
   'Eyebrow_L', 'Eyebrow_R', 'Nose', 'Snout', 'Tongue',
   'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
 ];

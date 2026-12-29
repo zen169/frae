@@ -67,6 +67,7 @@ export interface FeedingAnimOutput {
   tailWagAmp: number;
   smileOverride: number | null;
   eyeSquint: boolean;
+  mouthOpen: number;
 }
 
 /**
@@ -111,7 +112,8 @@ export function computeFeedingAnim(
     tailWagSpeed: fc.hoverTailWagSpeed,
     tailWagAmp: fc.hoverTailWagAmp,
     smileOverride: hoverWeight > 0.2 ? 1.0 : null,
-    eyeSquint: false
+    eyeSquint: false,
+    mouthOpen: hoverWeight * (0.56 + 0.12 * Math.sin(t * fc.hoverTongueBobSpeed))
   };
 
   if (!isEating) return out;
@@ -140,6 +142,7 @@ export function computeFeedingAnim(
     out.tongueBobY = Math.sin(t * fc.tongueWiggleSpeed) * 0.015;
     out.earWiggleZ = Math.sin(t * 18) * fc.chompEarWiggleAmp * chewEnv;
     out.bounceY = Math.abs(chompWave) * fc.joyBounceHeight * 0.55;
+    out.mouthOpen = chewEnv * (0.28 + 0.68 * Math.abs(chompWave));
   } else {
     // Stage 2: blissful gulp, happy squinty eyes, joyful hop bounce!
     const blissU = (eatU - fc.chewPhaseEnd) / (1 - fc.chewPhaseEnd);
@@ -152,6 +155,7 @@ export function computeFeedingAnim(
     out.tongueScaleMult = 1.2 + 0.18 * blissEnv;
     out.jawOpenDelta = 0.16 * blissEnv;
     out.tongueRotZ = Math.sin(blissU * Math.PI * 3) * 0.2;
+    out.mouthOpen = 0.35 * blissEnv;
   }
 
   return out;

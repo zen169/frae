@@ -47,7 +47,7 @@ export type FreyaClipKey = FreyaPose | 'eat' | 'happy';
  */
 export const FREYA_POSES_CONFIG = {
   /** Crossfade duration for THREE.AnimationMixer clip transitions (seconds). */
-  crossfadeSeconds: 0.7,
+  crossfadeSeconds: 0.75,
   /** Silky damped blend speed for core body/neck/head/tail angles. */
   proceduralBlendSpeed: 3.9,
   /** Slightly softer easing on vertical torso settle so landing feels plush. */

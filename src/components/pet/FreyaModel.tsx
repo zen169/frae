@@ -8,6 +8,7 @@ import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { useFreyaDrag } from '../../hooks/useFreyaDrag';
 import type { ActiveRoom, EquippedWardrobe, FreyaNodeName, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import { captureRestPoses, computeFeedingAnim, type PoseSnapshot } from '../../utils/freyaFeedingAnim';
+import { createEyelidAnimState, createMouthAnimState, findMouthMorphTarget, type MouthMorphRef } from '../../utils/freyaFaceAnim';
 import { createInitialMoodState, stepMoodState } from '../../utils/freyaMood';
 import { collectNamedNodes, loadCustomGlbIfPresent, type FreyaNodeMap } from '../../utils/loadCustomGlb';
 import type { PetPoseState } from './CameraRig';
@@ -51,7 +52,8 @@ export function FreyaModel({
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
   const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
   const eatingStartRef = useRef<number | null>(null), spinStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
-  const hoverWeightRef = useRef(0), nextBlinkRef = useRef(2.2), nextTwitchRef = useRef(3.8), prevCmdRef = useRef<FreyaPose | null>(commandedPose);
+  const hoverWeightRef = useRef(0), nextTwitchRef = useRef(3.8), prevCmdRef = useRef<FreyaPose | null>(commandedPose);
+  const mouthMorphRef = useRef<MouthMorphRef | null>(null), eyelidStateRef = useRef(createEyelidAnimState()), mouthStateRef = useRef(createMouthAnimState());
 
   useEffect(() => {
     let alive = true;
@@ -69,6 +71,7 @@ export function FreyaModel({
     rootRefOut.current = activeRoot;
     const nodes = collectNamedNodes(activeRoot);
     nodesRef.current = nodes; setActiveNodes(nodes); restRef.current = captureRestPoses(nodes);
+    mouthMorphRef.current = findMouthMorphTarget(activeRoot);
     solverRef.current.attach(activeRoot, customAsset?.animations ?? [], resolveTargetPose({ ...poseFlagsRef.current, isHeld: false }, 'stand'));
     onNodesReady?.(nodes);
     return () => { solverRef.current.dispose(); };
@@ -120,6 +123,7 @@ export function FreyaModel({
     const m = moodRef.current, mo = stepMoodState(m, needsRef.current, t, dt, poseSleeping);
 
     if (usingMixer) solver.restorePreMixer();
+    if (mouthMorphRef.current?.mesh.morphTargetInfluences) mouthMorphRef.current.mesh.morphTargetInfluences[mouthMorphRef.current.index] = 0;
     solver.update({ dt, isSleeping, commandedPose, isBath, toiletPhase, isWardrobe, isHeld: phys.held });
     if (usingMixer) solver.capturePostMixer(nodes);
 
@@ -147,7 +151,7 @@ export function FreyaModel({
     const baseS = PET_LAYOUT_CONFIG.root.scale, bm = BATHROOM_CONFIG.bathMode;
     let scrubWig = 0;
     if (scrubWiggleRef && scrubWiggleRef.current > 0.01) { scrubWiggleRef.current = Math.max(0, scrubWiggleRef.current - dt * bm.scrubWiggleDecay); scrubWig = Math.sin(t * 24) * bm.scrubWiggleAmpRad * scrubWiggleRef.current; }
-    const bounceY = phys.held || phys.dropping ? 0 : Math.max(spinHopY, rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.16 * rxK : 0, feed.bounceY);
+    const bounceY = phys.held || phys.dropping || usingMixer ? 0 : Math.max(spinHopY, rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.16 * rxK : 0, feed.bounceY);
     wrapperRef.current.position.set(phys.x, phys.y + bounceY, phys.z);
     wrapperRef.current.rotation.set(0, phys.yaw + spinYawAdd, phys.tiltZ + scrubWig * 0.45);
     wrapperRef.current.scale.set(baseS * (1 + phys.squash * 0.65), baseS * (1 - phys.squash), baseS * (1 + phys.squash * 0.65));
@@ -158,9 +162,10 @@ export function FreyaModel({
       camera: state.camera, freyaRoot: customAsset?.scene ?? templateRef.current,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
       held: phys.held, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
-      hovering, scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1, cmdWagActive: t < cmdWagUntilRef.current,
+      hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness,
+      scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1, cmdWagActive: t < cmdWagUntilRef.current,
       rxKind, rxPaw, rxK, pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current,
-      footRefs, tailPhaseRef, headLookRef, eyebrowRef, nextBlinkRef, nextTwitchRef
+      mouthMorphRef, eyelidStateRef, mouthStateRef, footRefs, tailPhaseRef, headLookRef, eyebrowRef, nextTwitchRef
     });
   });
 
