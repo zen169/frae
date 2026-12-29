@@ -145,11 +145,10 @@ export const THEME_CONFIG = {
     kitchenTint: 'rgba(255, 206, 146, 0.14)',
     toiletTint: 'rgba(138, 214, 248, 0.16)'
   },
-  /** Fast directional whip-swipe room-switch timings (ms) and motion-streak veil colors. */
+  /** Directional whip-swipe smudge veil colors (timings driven by PET_LAYOUT_CONFIG.roomTransition). */
   roomTransition: {
-    swapDelayMs: 95, totalDurationMs: 225,
-    dayVeil: 'rgba(255, 244, 224, 0.56)', nightVeil: 'rgba(35, 38, 66, 0.62)',
-    streakColorDay: 'rgba(255, 250, 238, 0.68)', streakColorNight: 'rgba(130, 148, 220, 0.48)'
+    dayVeil: 'rgba(255, 244, 224, 0.6)', nightVeil: 'rgba(35, 38, 66, 0.66)',
+    streakColorDay: 'rgba(255, 250, 238, 0.78)', streakColorNight: 'rgba(130, 148, 220, 0.56)'
   },
   /** Bottom-to-top liquid fill colors & percentage thresholds. */
   liquidNav: {

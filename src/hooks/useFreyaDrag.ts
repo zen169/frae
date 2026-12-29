@@ -168,8 +168,11 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
     if (L.isWardrobe) { if (!p) { spinVelRef.current *= Math.exp(-sc.friction * dt); spinYawRef.current += spinVelRef.current * dt; } yawRef.current = spinYawRef.current; }
     else if (!held) { yawRef.current += (resolveLocPose(curLoc, inToiletRoom, L.isSleeping).yaw - yawRef.current) * (1 - Math.exp(-sc.returnDamping * dt)); }
 
-    smoothTiltRef.current += (targetTilt - smoothTiltRef.current) * (1 - Math.exp(-12 * dt));
-    return { held, dropping: isDroppingRef.current, x: posXRef.current, y: posYRef.current, z: posZRef.current, baseY, yaw: yawRef.current, tiltZ: smoothTiltRef.current, landFlex: stepLandingCushion(landRef.current, dt) };
+    smoothTiltRef.current += (targetTilt - smoothTiltRef.current) * (1 - Math.exp(-(held ? 12 : 18) * dt));
+    const heightAboveBase = Math.max(0, posYRef.current - baseY);
+    const dangleWeight = held || isDroppingRef.current ? clamp((heightAboveBase - pk.dangleStartY) / pk.dangleSpanY, 0, 1) : 0;
+    const safeTiltZ = smoothTiltRef.current * dangleWeight;
+    return { held, dropping: isDroppingRef.current, dangleWeight, x: posXRef.current, y: posYRef.current, z: posZRef.current, baseY, yaw: yawRef.current, tiltZ: safeTiltZ, landFlex: stepLandingCushion(landRef.current, dt) };
   };
 
   return { handlePointerDown, stepPhysics };

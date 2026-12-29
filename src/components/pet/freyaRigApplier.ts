@@ -16,14 +16,16 @@ import type { PawKey } from './FreyaTemplate';
 const LEG_KEYS: readonly PawKey[] = ['FL', 'FR', 'BL', 'BR'];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+export interface WetShakeOutput { active: boolean; env: number; phase: number }
+
 export interface RigApplyParams {
   camera: Camera; freyaRoot: Object3D | null;
   nodes: FreyaNodeMap; rest: Partial<Record<FreyaNodeName, PoseSnapshot>>; usingMixer: boolean;
   po: PosePostureOffsets; m: SmoothMoodState; mo: ReturnType<typeof stepMoodState>; feed: FeedingAnimOutput;
-  t: number; dt: number; isSleeping: boolean; held: boolean; squirming: boolean; hovering: boolean;
+  t: number; dt: number; isSleeping: boolean; held: boolean; dangleWeight: number; squirming: boolean; hovering: boolean;
   energy: number; happiness: number; landFlex: LandingFlexOutput;
-  scrubWig: number; scrubActive: boolean; cmdWagActive: boolean;
-  rxKind: TouchPart | 'joy' | null; rxPaw: FreyaNodeName | null; rxK: number;
+  scrubWig: number; scrubActive: boolean; isBeingSoaped: boolean; isShowering: boolean; wetShake: WetShakeOutput;
+  cmdWagActive: boolean; rxKind: TouchPart | 'joy' | null; rxPaw: FreyaNodeName | null; rxK: number;
   pointerX: number; pointerY: number; smileMesh: Mesh | null;
   mouthMorphRef: React.MutableRefObject<MouthMorphRef | null>;
   eyelidStateRef: React.MutableRefObject<EyelidAnimState>;
@@ -34,35 +36,38 @@ export interface RigApplyParams {
   eyebrowRef: React.MutableRefObject<{ y: number; tilt: number }>; nextTwitchRef: React.MutableRefObject<number>;
 }
 
-/** Applies eye/head cursor tracking, floor-safe upper-body landing flex, blinking, `MouthOpen`, eyebrows & tail wag. */
+/** Applies eye/head look-at, floor-safe landing cushion, wet-shake wave, closed bath eyes, blinking & tail wag. */
 export function applyFreyaRig(p: RigApplyParams): void {
-  const { camera, freyaRoot, nodes, rest, usingMixer, po, m, mo, feed, t, dt, isSleeping, held, squirming, hovering, energy, happiness, landFlex, scrubWig, scrubActive, cmdWagActive, rxKind, rxPaw, rxK } = p;
-  const a = PET_LAYOUT_CONFIG.animations, ht = PET_LAYOUT_CONFIG.headTracking, pq = BATHROOM_CONFIG.pottySquirm, eb = FREYA_POSES_CONFIG.eyebrow;
+  const { camera, freyaRoot, nodes, rest, usingMixer, po, m, mo, feed, t, dt, isSleeping, held, dangleWeight, squirming, hovering, energy, happiness, landFlex, scrubWig, scrubActive, isBeingSoaped, isShowering, wetShake, cmdWagActive, rxKind, rxPaw, rxK } = p;
+  const a = PET_LAYOUT_CONFIG.animations, ht = PET_LAYOUT_CONFIG.headTracking, pq = BATHROOM_CONFIG.pottySquirm, eb = FREYA_POSES_CONFIG.eyebrow, ws = BATHROOM_CONFIG.wetShake;
   const squirmHip = squirming ? Math.sin(t * pq.hipSpeed) * pq.hipAmpRad : 0;
   const breathRate = (isSleeping ? a.breathSpeed * 0.58 : a.breathSpeed) * m.breathSpeedMult;
   const breath = Math.sin(t * breathRate) * (isSleeping ? a.breathAmount * 0.85 : a.breathAmount * 0.65);
   const idleSway = isSleeping || held ? 0 : Math.sin(t * breathRate * 0.44) * 0.014;
   const upperPitch = rxKind === 'body' ? Math.sin(t * 5.5) * 0.05 * rxK : rxKind === 'head' ? -0.04 * rxK : rxKind === 'nose' ? -0.06 * rxK : rxKind === 'paw' ? 0.03 * rxK : 0;
   const upperRoll = (rxKind === 'body' ? Math.sin(t * 6.0) * 0.06 * rxK : 0) + (rxKind === 'joy' ? Math.sin(t * 5.2) * 0.05 * rxK : 0) + mo.dirtyShake * 0.45 + mo.grumbleWiggle * 0.45 + scrubWig * 0.4 + idleSway;
-  const spFlex = landFlex.spine, hdFlex = landFlex.head;
+  const nkFlex = landFlex.neck, hdFlex = landFlex.head, tlFlex = landFlex.tail;
+  const sh = (off: number) => (wetShake.active ? Math.sin(wetShake.phase - off) * wetShake.env : 0);
+  const shHead = sh(0), shNeck = sh(0.35), shEar = sh(0.55), shSpine = sh(0.75);
 
-  // Floor-safe cushion: NEVER drop Body or bend Leg_* below y = 0; absorb impact through Spine/Neck/Head/Ears/Tail!
+  // Floor-safe cushion: NEVER drop Body or pitch Body/Spine/Leg_* downward (Leg_FL/FR are children of Spine/Body!).
   if (usingMixer && freyaRoot) {
-    if (nodes.Spine && spFlex > 0.001) applyAdditiveWorldRotation(nodes.Spine, freyaRoot, 0, spFlex * 0.16, 0);
+    if (nodes.Spine && wetShake.active) applyAdditiveWorldRotation(nodes.Spine, freyaRoot, 0, 0, shSpine * ws.spineAmpRad);
   } else if (nodes.Body && rest.Body) {
     const b = nodes.Body, rb = rest.Body;
     b.position.y = rb.pos.y + po.yOffset;
-    b.rotation.x = rb.rot.x + po.bodyTiltX + feed.bodyPitchX + upperPitch + spFlex * 0.12;
-    b.rotation.z = rb.rot.z + upperRoll + squirmHip + mo.hungerSway;
+    b.rotation.x = rb.rot.x + po.bodyTiltX + feed.bodyPitchX + upperPitch;
+    b.rotation.z = rb.rot.z + upperRoll + squirmHip + mo.hungerSway + shSpine * ws.spineAmpRad;
   }
 
   if (nodes.Neck && (usingMixer || rest.Neck)) {
     if (usingMixer && freyaRoot) {
-      const neckPitch = (isSleeping ? breath * 0.45 : p.headLookRef.current.pitch * 0.24 + upperPitch * 0.6 + breath * 0.42 + feed.bodyPitchX * 0.45) + hdFlex * 0.09;
+      const neckPitch = (isSleeping ? breath * 0.45 : p.headLookRef.current.pitch * 0.24 + upperPitch * 0.6 + breath * 0.42 + feed.bodyPitchX * 0.45) + nkFlex * 0.14 + hdFlex * 0.08;
       const neckYaw = isSleeping ? 0 : p.headLookRef.current.yaw * 0.24 + (rxKind === 'body' ? Math.sin(t * 5.0) * 0.05 * rxK : 0);
-      applyAdditiveWorldRotation(nodes.Neck, freyaRoot, neckYaw, neckPitch, isSleeping ? 0 : upperRoll * 0.5);
+      applyAdditiveWorldRotation(nodes.Neck, freyaRoot, neckYaw, neckPitch, (isSleeping ? 0 : upperRoll * 0.5) + shNeck * ws.neckAmpRad);
     } else if (rest.Neck) {
-      nodes.Neck.rotation.x = rest.Neck.rot.x + po.neckTiltX + Math.sin(t * breathRate - 0.3) * 0.015 + hdFlex * 0.09;
+      nodes.Neck.rotation.x = rest.Neck.rot.x + po.neckTiltX + Math.sin(t * breathRate - 0.3) * 0.015 + nkFlex * 0.14 + hdFlex * 0.08;
+      nodes.Neck.rotation.z = rest.Neck.rot.z + shNeck * ws.neckAmpRad;
     }
   }
 
@@ -72,17 +77,17 @@ export function applyFreyaRig(p: RigApplyParams): void {
     const wagAmp = isSleeping && !cmdWagActive ? a.tailWagAmp * 0.14 : feed.excitedTail ? feed.tailWagAmp * 0.72 : excited ? a.tailFastWagAmp * 0.58 : a.tailWagAmp * m.tailAmpMult * 0.42;
     const wag = Math.sin(p.tailPhaseRef.current) * wagAmp;
     if (usingMixer && freyaRoot) {
-      applyAdditiveWorldRotation(nodes.Tail, freyaRoot, wag * 0.55, -spFlex * 0.14, wag * 0.3);
-      if (nodes.Tail_Mid) applyAdditiveWorldRotation(nodes.Tail_Mid, freyaRoot, Math.sin(p.tailPhaseRef.current - 0.45) * wagAmp * 0.55, -hdFlex * 0.08, 0);
-      if (nodes.Tail_Tip) applyAdditiveWorldRotation(nodes.Tail_Tip, freyaRoot, Math.sin(p.tailPhaseRef.current - 0.9) * wagAmp * 0.65, 0, 0);
+      applyAdditiveWorldRotation(nodes.Tail, freyaRoot, wag * 0.55 + sh(1.2) * ws.tailAmpRad, -tlFlex * 0.16, wag * 0.3 + sh(1.2) * ws.tailAmpRad * 0.6);
+      if (nodes.Tail_Mid) applyAdditiveWorldRotation(nodes.Tail_Mid, freyaRoot, Math.sin(p.tailPhaseRef.current - 0.45) * wagAmp * 0.55 + sh(1.65) * ws.tailAmpRad * 0.85, -hdFlex * 0.1, sh(1.65) * ws.tailAmpRad * 0.5);
+      if (nodes.Tail_Tip) applyAdditiveWorldRotation(nodes.Tail_Tip, freyaRoot, Math.sin(p.tailPhaseRef.current - 0.9) * wagAmp * 0.65 + sh(2.1) * ws.tailAmpRad * 0.9, 0, sh(2.1) * ws.tailAmpRad * 0.45);
     } else if (rest.Tail) {
-      nodes.Tail.rotation.x = rest.Tail.rot.x + po.tailPitchX - spFlex * 0.12 + (isSleeping ? 0 : Math.abs(Math.sin(p.tailPhaseRef.current * 0.5)) * 0.04);
-      nodes.Tail.rotation.z = rest.Tail.rot.z + wag;
+      nodes.Tail.rotation.x = rest.Tail.rot.x + po.tailPitchX - tlFlex * 0.16 + (isSleeping ? 0 : Math.abs(Math.sin(p.tailPhaseRef.current * 0.5)) * 0.04);
+      nodes.Tail.rotation.z = rest.Tail.rot.z + wag + sh(1.2) * ws.tailAmpRad;
     }
   }
 
-  // Real 3D eyelids blinking + sleepy drooping (energy < 70%) + full closed sleep eyes.
-  applyEyelidsOrEyeScale(nodes, { Eye_L: rest.Eye_L?.scale.y, Eye_R: rest.Eye_R?.scale.y }, usingMixer, p.eyelidStateRef.current, t, dt, energy, a.blinkIntervalSec, a.blinkJitterSec, a.blinkDurationSec, m.blinkIntervalMult, m.blinkDurationMult, isSleeping, rxKind === 'nose' || feed.eyeSquint, hovering, m.eyeScaleY);
+  // Real 3D eyelids: blink, sleepy droop (<70% energy), full sleep, or happy squint when soaped/showered/wet-shaking!
+  applyEyelidsOrEyeScale(nodes, { Eye_L: rest.Eye_L?.scale.y, Eye_R: rest.Eye_R?.scale.y }, usingMixer, p.eyelidStateRef.current, t, dt, energy, a.blinkIntervalSec, a.blinkJitterSec, a.blinkDurationSec, m.blinkIntervalMult, m.blinkDurationMult, isSleeping, rxKind === 'nose' || feed.eyeSquint || isBeingSoaped || isShowering || wetShake.active, hovering, m.eyeScaleY);
 
   // Expressive eyebrows: lift gently when happy/excited/hovering food, droop smoothly when sad/sleepy.
   const happyBoost = !isSleeping && (hovering || feed.isEating || rxKind === 'joy' || rxKind === 'head' || rxKind === 'body' || cmdWagActive) ? 1 : 0;
@@ -91,16 +96,12 @@ export function applyFreyaRig(p: RigApplyParams): void {
   const ebTargetY = happyBoost * eb.happyLiftY + Math.max(sadFactor, sleepyFactor) * eb.sadDropY + Math.sin(t * breathRate * 0.6) * 0.0022;
   const ebTargetTilt = happyBoost * eb.happyTiltZ + sadFactor * eb.sadTiltZ + (isSleeping ? -0.1 : 0);
   const ebK = 1 - Math.exp(-eb.lerpSpeed * dt);
-  p.eyebrowRef.current.y += (ebTargetY - p.eyebrowRef.current.y) * ebK;
-  p.eyebrowRef.current.tilt += (ebTargetTilt - p.eyebrowRef.current.tilt) * ebK;
-  if (nodes.Eyebrow_L && (usingMixer || rest.Eyebrow_L)) {
-    nodes.Eyebrow_L.position.y = (usingMixer ? nodes.Eyebrow_L.position.y : rest.Eyebrow_L!.pos.y) + p.eyebrowRef.current.y;
-    nodes.Eyebrow_L.rotation.z = (usingMixer ? nodes.Eyebrow_L.rotation.z : rest.Eyebrow_L!.rot.z) - p.eyebrowRef.current.tilt * 0.65;
-  }
-  if (nodes.Eyebrow_R && (usingMixer || rest.Eyebrow_R)) {
-    nodes.Eyebrow_R.position.y = (usingMixer ? nodes.Eyebrow_R.position.y : rest.Eyebrow_R!.pos.y) + p.eyebrowRef.current.y;
-    nodes.Eyebrow_R.rotation.z = (usingMixer ? nodes.Eyebrow_R.rotation.z : rest.Eyebrow_R!.rot.z) + p.eyebrowRef.current.tilt * 0.65;
-  }
+  p.eyebrowRef.current.y += (ebTargetY - p.eyebrowRef.current.y) * ebK; p.eyebrowRef.current.tilt += (ebTargetTilt - p.eyebrowRef.current.tilt) * ebK;
+  (['L', 'R'] as const).forEach((s) => {
+    const k = `Eyebrow_${s}` as const, n = nodes[k], rn = rest[k]; if (!n || !(usingMixer || rn)) return;
+    n.position.y = (usingMixer ? n.position.y : rn!.pos.y) + p.eyebrowRef.current.y;
+    n.rotation.z = (usingMixer ? n.rotation.z : rn!.rot.z) + (s === 'L' ? -1 : 1) * p.eyebrowRef.current.tilt * 0.65;
+  });
 
   // Dynamic MouthOpen shape key (closed at rest; opens for hover, eat, taps/Happy, & happy pants).
   if (usingMixer) applyMouthOpenMorph(p.mouthMorphRef.current, p.mouthStateRef.current, t, dt, isSleeping, happiness, hovering, feed.isEating, feed.mouthOpen, rxKind !== null, rxK);
@@ -116,8 +117,8 @@ export function applyFreyaRig(p: RigApplyParams): void {
   }
   if (nodes.Head && (usingMixer || rest.Head)) {
     const h = nodes.Head, rh = rest.Head;
-    const hPitchAdd = p.headLookRef.current.pitch + (isSleeping ? breath * 0.35 : m.headNodPitch + mo.sleepyNod + breath * 0.3) + feed.headPitchX + (rxKind === 'nose' ? -0.14 * rxK : 0) + hdFlex * 0.08;
-    const hRollAdd = (isSleeping ? 0 : mo.hungerTilt + Math.sin(t * breathRate * 0.42) * 0.018) + feed.headRollZ + (rxKind === 'head' || rxKind === 'joy' ? 0.08 * rxK : 0) - scrubWig * 0.16;
+    const hPitchAdd = p.headLookRef.current.pitch + (isSleeping ? breath * 0.35 : m.headNodPitch + mo.sleepyNod + breath * 0.3) + feed.headPitchX + (rxKind === 'nose' ? -0.14 * rxK : 0) + hdFlex * 0.14;
+    const hRollAdd = (isSleeping ? 0 : mo.hungerTilt + Math.sin(t * breathRate * 0.42) * 0.018) + feed.headRollZ + (rxKind === 'head' || rxKind === 'joy' ? 0.08 * rxK : 0) - scrubWig * 0.16 + shHead * ws.headAmpRad;
     if (usingMixer && freyaRoot) applyAdditiveWorldRotation(h, freyaRoot, p.headLookRef.current.yaw, hPitchAdd, hRollAdd);
     else if (rh) {
       h.position.y = rh.pos.y + Math.sin(t * breathRate - 0.5) * (a.headBobAmount * 0.55) + (rxKind === 'head' || rxKind === 'joy' ? 0.03 * rxK : 0) + feed.headBobY * 0.4;
@@ -141,36 +142,37 @@ export function applyFreyaRig(p: RigApplyParams): void {
   const tw = inTwitch ? Math.sin(((t - p.nextTwitchRef.current) / a.earTwitchDurationSec) * Math.PI * 2) * a.earTwitchAmp : 0;
   const earBounce = Math.sin(t * breathRate - 0.8) * 0.024;
   const wig = (rxKind === 'head' || rxKind === 'nose' || rxKind === 'joy' || rxKind === 'body' ? Math.sin(t * 6.5) * 0.09 * rxK : 0) + mo.dirtyShake * 0.35 + feed.earWiggleZ;
-  const earDroop = (usingMixer ? (isSleeping ? 0 : m.earDroopZ) : po.earDroop + (isSleeping ? 0 : m.earDroopZ)) + hdFlex * 0.24;
+  const earDroop = (usingMixer ? (isSleeping ? 0 : m.earDroopZ) : po.earDroop + (isSleeping ? 0 : m.earDroopZ)) + hdFlex * 0.28;
+  const earSh = shEar * ws.earAmpRad;
   if (nodes.Ear_L && (usingMixer || rest.Ear_L)) {
-    if (usingMixer && freyaRoot) applyAdditiveWorldRotation(nodes.Ear_L, freyaRoot, 0, m.earDroopBackX + feed.earPerkX, earDroop + earBounce + feed.earPerkZ + tw + wig);
-    else if (rest.Ear_L) { nodes.Ear_L.rotation.z = rest.Ear_L.rot.z + earDroop + earBounce + feed.earPerkZ + tw + wig; nodes.Ear_L.rotation.x = rest.Ear_L.rot.x + m.earDroopBackX + feed.earPerkX; }
+    if (usingMixer && freyaRoot) applyAdditiveWorldRotation(nodes.Ear_L, freyaRoot, 0, m.earDroopBackX + feed.earPerkX, earDroop + earBounce + feed.earPerkZ + tw + wig + earSh);
+    else if (rest.Ear_L) { nodes.Ear_L.rotation.z = rest.Ear_L.rot.z + earDroop + earBounce + feed.earPerkZ + tw + wig + earSh; nodes.Ear_L.rotation.x = rest.Ear_L.rot.x + m.earDroopBackX + feed.earPerkX; }
   }
   if (nodes.Ear_R && (usingMixer || rest.Ear_R)) {
-    if (usingMixer && freyaRoot) applyAdditiveWorldRotation(nodes.Ear_R, freyaRoot, 0, m.earDroopBackX + feed.earPerkX, -(earDroop + earBounce + feed.earPerkZ + tw * 0.5 + wig));
-    else if (rest.Ear_R) { nodes.Ear_R.rotation.z = rest.Ear_R.rot.z - earDroop - earBounce - feed.earPerkZ - tw * 0.5 - wig; nodes.Ear_R.rotation.x = rest.Ear_R.rot.x + m.earDroopBackX + feed.earPerkX; }
+    if (usingMixer && freyaRoot) applyAdditiveWorldRotation(nodes.Ear_R, freyaRoot, 0, m.earDroopBackX + feed.earPerkX, -(earDroop + earBounce + feed.earPerkZ + tw * 0.5 + wig) + earSh);
+    else if (rest.Ear_R) { nodes.Ear_R.rotation.z = rest.Ear_R.rot.z - earDroop - earBounce - feed.earPerkZ - tw * 0.5 - wig + earSh; nodes.Ear_R.rotation.x = rest.Ear_R.rot.x + m.earDroopBackX + feed.earPerkX; }
   }
 
-  // Keep all 4 paws planted solidly on y = 0 when usingMixer; only swing legs when picked up (held) or potty squirming!
+  // Keep all 4 paws flat & planted on y = 0; pickup leg/paw dangle smoothly fades to 0 BEFORE touchdown!
   LEG_KEYS.forEach((key, idx) => {
     const legName = `Leg_${key}` as FreyaNodeName, pawName = `Paw_${key}` as FreyaNodeName;
     const leg = nodes[legName], rl = rest[legName], paw = nodes[pawName], rp = rest[pawName];
     const isFront = idx < 2, side = idx % 2 === 0 ? -1 : 1;
     const squirmLift = squirming ? Math.max(0, Math.sin(t * pq.pawSpeed + (idx % 2 === 0 ? 0 : Math.PI))) * (pq.pawLiftAmp * 6) : 0;
-    const holdSwing = held ? Math.sin(t * 13 + idx * 1.5) * 0.34 : 0;
+    const holdSwing = dangleWeight > 0.002 ? Math.sin(t * 13 + idx * 1.5) * 0.34 * dangleWeight : 0;
     const tapLift = !usingMixer && rxKind === 'paw' && rxPaw === pawName ? -0.52 * rxK : 0;
     const legRotX = (isFront ? po.legFrontRotX : po.legBackRotX) + holdSwing + tapLift - squirmLift * 0.35;
     const pawRotX = (isFront ? po.pawFrontRotX : po.pawBackRotX) + squirmLift * 0.7;
     if (usingMixer && freyaRoot) {
-      if (held || squirming) {
+      if (dangleWeight > 0.002 || squirming) {
         if (leg) applyAdditiveWorldRotation(leg, freyaRoot, 0, holdSwing - squirmLift * 0.25, 0);
-        if (paw && held) applyAdditiveWorldRotation(paw, freyaRoot, 0, holdSwing, 0);
+        if (paw && dangleWeight > 0.002) applyAdditiveWorldRotation(paw, freyaRoot, 0, holdSwing, 0);
       }
     } else {
       if (leg && rl) { leg.rotation.x = rl.rot.x + legRotX; leg.rotation.z = rl.rot.z + side * (isFront ? po.legFrontSpreadZ : po.legBackSpreadZ); }
       if (paw && rp) paw.rotation.x = rp.rot.x + pawRotX;
       const foot = p.footRefs?.current[key];
-      if (foot) foot.rotation.x = held ? 0.18 : -(po.bodyTiltX + legRotX + pawRotX);
+      if (foot) foot.rotation.x = dangleWeight * 0.18 - (po.bodyTiltX + legRotX + pawRotX);
     }
   });
 }

@@ -56,10 +56,12 @@ export const PET_LAYOUT_CONFIG = {
   },
 
   roomTransition: {
-    glideZ: 0.34,
-    glideY: 0.06,
-    whipPanX: 1.15,
-    damping: 12.5,
+    exitWhipMs: 105,
+    entryWhipMs: 145,
+    whipPanX: 2.35,
+    whipYawRad: 0.48,
+    glideZ: 0.28,
+    glideY: 0.05,
     dropHeightOffset: 0.85,
     dropGravity: 17
   },
@@ -87,7 +89,9 @@ export const PET_LAYOUT_CONFIG = {
     maxTiltRad: 0.22,
     tiltVelScale: 0.085,
     pickupZoomOffsetZ: 1.25,
-    pickupZoomDamping: 5.2
+    pickupZoomDamping: 5.2,
+    dangleStartY: 0.08,
+    dangleSpanY: 0.28
   },
 
   /** Interactive Kitchen 3D prop positions & dimensions (portrait-mobile safe). */

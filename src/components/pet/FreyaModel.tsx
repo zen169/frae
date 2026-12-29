@@ -5,6 +5,7 @@ import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import { FREYA_POSES_CONFIG } from '../../config/freyaPosesConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
+import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import { useFreyaDrag } from '../../hooks/useFreyaDrag';
 import type { ActiveRoom, EquippedWardrobe, FreyaNodeName, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import { captureRestPoses, computeFeedingAnim, type PoseSnapshot } from '../../utils/freyaFeedingAnim';
@@ -22,6 +23,8 @@ interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | nul
 interface FreyaModelProps {
   activeRoom: ActiveRoom; isOnBed: boolean; isWardrobe: boolean; isBath: boolean; toiletPhase: ToiletPhase; visible?: boolean;
   commandedPose?: FreyaPose | null; spinTrigger?: number;
+  soapDragRef?: React.MutableRefObject<ActiveSoapDragRef | null>; isBeingSoapedRef?: React.MutableRefObject<boolean>;
+  isSprayingRef?: React.MutableRefObject<boolean>; wetShakeTrigger?: number;
   scrubWiggleRef?: React.MutableRefObject<number>; dirtFadeRef?: React.MutableRefObject<number[]>;
   dirtMeshRefs?: React.MutableRefObject<(Mesh | null)[]>; onNodesReady?: (nodes: FreyaNodeMap) => void;
   isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
@@ -36,6 +39,7 @@ interface FreyaModelProps {
 
 export function FreyaModel({
   activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, commandedPose = null, spinTrigger = 0,
+  soapDragRef, isBeingSoapedRef, isSprayingRef, wetShakeTrigger = 0,
   scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
   isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId,
   onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onClearPoseCommand, onCustomModelStatus, onTouchPart
@@ -52,7 +56,7 @@ export function FreyaModel({
 
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
   const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyeLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
-  const eatingStartRef = useRef<number | null>(null), spinStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
+  const eatingStartRef = useRef<number | null>(null), spinStartRef = useRef<number | null>(null), wetShakeStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
   const hoverWeightRef = useRef(0), nextTwitchRef = useRef(3.8), prevCmdRef = useRef<FreyaPose | null>(commandedPose);
   const mouthMorphRef = useRef<MouthMorphRef | null>(null), eyelidStateRef = useRef(createEyelidAnimState()), mouthStateRef = useRef(createMouthAnimState());
 
@@ -60,15 +64,12 @@ export function FreyaModel({
     let alive = true;
     void loadCustomGlbIfPresent(PET_LAYOUT_CONFIG.modelUrl).then((loaded) => {
       if (!alive) return;
-      if (loaded) { loaded.scene.name = loaded.scene.name || 'FreyaRoot'; setCustomAsset(loaded); onCustomModelStatus(true); }
-      else onCustomModelStatus(false);
+      if (loaded) { loaded.scene.name = loaded.scene.name || 'FreyaRoot'; setCustomAsset(loaded); onCustomModelStatus(true); } else onCustomModelStatus(false);
     });
     return () => { alive = false; };
   }, [onCustomModelStatus]);
-
   useEffect(() => {
-    const activeRoot = customAsset?.scene ?? templateRef.current;
-    if (!activeRoot) return;
+    const activeRoot = customAsset?.scene ?? templateRef.current; if (!activeRoot) return;
     rootRefOut.current = activeRoot;
     const nodes = collectNamedNodes(activeRoot);
     nodesRef.current = nodes; setActiveNodes(nodes); restRef.current = captureRestPoses(nodes);
@@ -77,27 +78,11 @@ export function FreyaModel({
     onNodesReady?.(nodes);
     return () => { solverRef.current.dispose(); };
   }, [customAsset, onNodesReady, rootRefOut]);
-
-  useEffect(() => {
-    if (commandedPose && commandedPose !== prevCmdRef.current) cmdWagUntilRef.current = animTimeRef.current + FREYA_POSES_CONFIG.commandTailWagSec;
-    prevCmdRef.current = commandedPose;
-  }, [commandedPose]);
-  useEffect(() => {
-    if (happyPulseId <= 0) return;
-    reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 };
-    solverRef.current.triggerOneShot('happy');
-  }, [happyPulseId]);
-  useEffect(() => {
-    if (spinTrigger <= 0) return;
-    spinStartRef.current = animTimeRef.current;
-    reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: FREYA_POSES_CONFIG.spinDurationSec };
-    solverRef.current.triggerOneShot('happy');
-  }, [spinTrigger]);
-  useEffect(() => {
-    if (eatingTrigger <= 0) return;
-    eatingStartRef.current = animTimeRef.current;
-    solverRef.current.triggerOneShot('eat');
-  }, [eatingTrigger]);
+  useEffect(() => { if (commandedPose && commandedPose !== prevCmdRef.current) cmdWagUntilRef.current = animTimeRef.current + FREYA_POSES_CONFIG.commandTailWagSec; prevCmdRef.current = commandedPose; }, [commandedPose]);
+  useEffect(() => { if (happyPulseId > 0) { reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 }; solverRef.current.triggerOneShot('happy'); } }, [happyPulseId]);
+  useEffect(() => { if (spinTrigger > 0) { spinStartRef.current = animTimeRef.current; reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: FREYA_POSES_CONFIG.spinDurationSec }; solverRef.current.triggerOneShot('happy'); } }, [spinTrigger]);
+  useEffect(() => { if (eatingTrigger > 0) { eatingStartRef.current = animTimeRef.current; solverRef.current.triggerOneShot('eat'); } }, [eatingTrigger]);
+  useEffect(() => { if (wetShakeTrigger > 0) wetShakeStartRef.current = animTimeRef.current; }, [wetShakeTrigger]);
   const handleTap = useCallback((part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => {
     reactionRef.current = { kind: part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part] };
     if (!poseFlagsRef.current.isSleeping && solverRef.current.usesMixer()) solverRef.current.triggerOneShot('happy');
@@ -154,13 +139,25 @@ export function FreyaModel({
     wrapperRef.current.scale.setScalar(baseS);
     petPoseRef.current.x = phys.x; petPoseRef.current.y = phys.y + bounceY; petPoseRef.current.z = phys.z; petPoseRef.current.baseY = phys.baseY;
 
-    const lookSrc = hovering && foodPointerRef ? foodPointerRef.current : state.pointer;
+    let wsActive = false, wsEnv = 0, wsPhase = 0;
+    if (wetShakeStartRef.current !== null) {
+      const ws = BATHROOM_CONFIG.wetShake, wu = (t - wetShakeStartRef.current) / ws.durationSec;
+      if (wu >= 1 || phys.held) wetShakeStartRef.current = null;
+      else { wsActive = true; wsPhase = wu * ws.waveFreqHz * Math.PI * 2; wsEnv = Math.sin(Math.min(1, wu / 0.14) * Math.PI * 0.5) * Math.pow(Math.cos(Math.max(0, (wu - 0.65) / 0.35) * Math.PI * 0.5), 2); }
+    }
+    const dragSoap = isBath && soapDragRef?.current?.active ? soapDragRef.current : null;
+    const rect = dragSoap ? state.gl.domElement.getBoundingClientRect() : null;
+    const lookSrc = dragSoap && rect
+      ? { x: ((dragSoap.clientX - rect.left) / rect.width) * 2 - 1, y: -((dragSoap.clientY - rect.top) / rect.height) * 2 + 1 }
+      : hovering && foodPointerRef ? foodPointerRef.current : state.pointer;
     applyFreyaRig({
       camera: state.camera, freyaRoot: customAsset?.scene ?? templateRef.current,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
-      held: phys.held, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
+      held: phys.held, dangleWeight: phys.dangleWeight, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
       hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landFlex: phys.landFlex,
-      scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1, cmdWagActive: t < cmdWagUntilRef.current,
+      scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1,
+      isBeingSoaped: Boolean(isBath && isBeingSoapedRef?.current), isShowering: Boolean(isBath && isSprayingRef?.current),
+      wetShake: { active: wsActive, env: wsEnv, phase: wsPhase }, cmdWagActive: t < cmdWagUntilRef.current,
       rxKind, rxPaw, rxK, pointerX: lookSrc.x, pointerY: lookSrc.y, smileMesh: customAsset ? null : smileRef.current,
       mouthMorphRef, eyelidStateRef, mouthStateRef, footRefs, tailPhaseRef, headLookRef, eyeLookRef, eyebrowRef, nextTwitchRef
     });

@@ -6,8 +6,9 @@ export interface LandingCushionState {
 }
 
 export interface LandingFlexOutput {
-  spine: number;
+  neck: number;
   head: number;
+  tail: number;
 }
 
 export function createLandingCushionState(): LandingCushionState {
@@ -48,21 +49,23 @@ function cushionEnvelope(u: number, peakU: number): number {
 }
 
 /**
- * Returns floor-safe upper-body cushion weights (`spine` leads, `head`/ears trail slightly for real weight).
- * Never drops `Body` or bends `Leg_*` downward so paws stay firmly anchored at `y >= 0`.
+ * Returns floor-safe upper-body cushion weights strictly above the legs (`neck`, `head`/`ears`, `tail`).
+ * NEVER drops `Body` or pitches `Body`/`Spine`/`Leg_*` downward (since `Leg_FL/FR` are children of `Spine`/`Body`).
  */
 export function stepLandingCushion(st: LandingCushionState, dt: number): LandingFlexOutput {
-  if (!st.active) return { spine: 0, head: 0 };
+  if (!st.active) return { neck: 0, head: 0, tail: 0 };
   st.t += dt;
   const u = st.t / Math.max(0.05, st.duration);
   if (u >= 1) {
     st.active = false;
     st.intensity = 0;
-    return { spine: 0, head: 0 };
+    return { neck: 0, head: 0, tail: 0 };
   }
   const headU = Math.max(0, (u - 0.06) / 0.94);
+  const tailU = Math.max(0, (u - 0.03) / 0.97);
   return {
-    spine: cushionEnvelope(u, 0.26) * st.intensity,
-    head: cushionEnvelope(headU, 0.30) * st.intensity
+    neck: cushionEnvelope(u, 0.26) * st.intensity,
+    head: cushionEnvelope(headU, 0.30) * st.intensity,
+    tail: cushionEnvelope(tailU, 0.28) * st.intensity
   };
 }

@@ -90,7 +90,7 @@ export function applyEyelidsOrEyeScale(
     const closeK = clamp(Math.max(baseClose, blinkFactor), 0, 1);
     const goalUpper = UPPER_CLOSED_RAD * closeK;
     const goalLower = LOWER_CLOSED_RAD * (isSleeping || eyeSquint ? 1.0 : closeK * 0.72);
-    const speed = isSleeping ? 5.2 : blinkFactor > 0.05 ? 24 : 6.0;
+    const speed = isSleeping ? 5.2 : blinkFactor > 0.05 ? 24 : eyeSquint ? 11.5 : 6.0;
     st.upperAngle = MathUtils.damp(st.upperAngle, goalUpper, speed, dt);
     st.lowerAngle = MathUtils.damp(st.lowerAngle, goalLower, speed, dt);
 

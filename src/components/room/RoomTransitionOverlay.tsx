@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom } from '../../types/game';
 
@@ -7,12 +8,12 @@ const ROOM_ORDER: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroo
 interface RoomTransitionOverlayProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
-  onSwapRoom: (room: ActiveRoom) => void;
+  onSwapRoom: (room: ActiveRoom, dir: 1 | -1) => void;
 }
 
 /**
- * Snappy ~225ms directional whip-swipe room transition with horizontal motion-streak veil.
- * Order (`house -> kitchen -> toilet -> bedroom`): moving right swipes left; moving left swipes right.
+ * Fast ~250ms horizontal camera whip-swipe smudge synced with `CameraOrbitRig` (`105ms` exit + `145ms` entry).
+ * Swaps the room at peak smudge so the camera snaps to the opposite incoming side and glides into place.
  */
 export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: RoomTransitionOverlayProps) {
   const [swipe, setSwipe] = useState<{ seq: number; dir: 1 | -1; night: boolean } | null>(null);
@@ -27,18 +28,19 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
     const nextIdx = ROOM_ORDER.indexOf(activeRoom);
     const dir: 1 | -1 = nextIdx >= prevIdx ? 1 : -1;
     prevRoomRef.current = activeRoom;
-    const { swapDelayMs, totalDurationMs } = THEME_CONFIG.roomTransition;
+    const { exitWhipMs, entryWhipMs } = PET_LAYOUT_CONFIG.roomTransition;
+    const totalMs = exitWhipMs + entryWhipMs;
 
     seqRef.current += 1;
     setSwipe({ seq: seqRef.current, dir, night: isSleeping });
 
     const swapTimer = window.setTimeout(() => {
-      onSwapRef.current(activeRoom);
-    }, swapDelayMs);
+      onSwapRef.current(activeRoom, dir);
+    }, exitWhipMs);
 
     const endTimer = window.setTimeout(() => {
       setSwipe(null);
-    }, totalDurationMs + 30);
+    }, totalMs + 30);
 
     return () => {
       window.clearTimeout(swapTimer);
@@ -48,6 +50,7 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
 
   if (!swipe) return null;
   const rt = THEME_CONFIG.roomTransition;
+  const totalMs = PET_LAYOUT_CONFIG.roomTransition.exitWhipMs + PET_LAYOUT_CONFIG.roomTransition.entryWhipMs;
   const veil = swipe.night ? rt.nightVeil : rt.dayVeil;
   const streak = swipe.night ? rt.streakColorNight : rt.streakColorDay;
   const animClass = swipe.dir === 1 ? 'room-whip-left' : 'room-whip-right';
@@ -56,20 +59,27 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
     <div
       key={swipe.seq}
       aria-hidden="true"
-      className={`pointer-events-none absolute -inset-x-[25%] inset-y-0 z-[15] ${animClass}`}
+      className={`pointer-events-none absolute -inset-x-[35%] inset-y-0 z-[15] ${animClass}`}
       style={{
-        ['--whip-ms' as string]: `${rt.totalDurationMs}ms`,
-        background: `linear-gradient(90deg, transparent 0%, ${veil} 24%, ${streak} 50%, ${veil} 76%, transparent 100%)`,
-        filter: 'blur(6px)',
+        ['--whip-ms' as string]: `${totalMs}ms`,
+        background: `linear-gradient(90deg, transparent 0%, ${veil} 18%, ${streak} 48%, ${veil} 82%, transparent 100%)`,
+        backdropFilter: 'blur(3px)',
+        WebkitBackdropFilter: 'blur(3px)',
+        filter: 'blur(8px)',
         willChange: 'transform, opacity'
       }}
     >
       <div
-        className="absolute inset-y-0 left-[32%] right-[32%]"
-        style={{
-          background: `linear-gradient(180deg, transparent 0%, ${streak} 48%, transparent 100%)`,
-          opacity: 0.45
-        }}
+        className="absolute inset-x-0 top-[20%] h-[14%]"
+        style={{ background: `linear-gradient(90deg, transparent 0%, ${streak} 50%, transparent 100%)`, opacity: 0.52 }}
+      />
+      <div
+        className="absolute inset-x-0 top-[54%] h-[10%]"
+        style={{ background: `linear-gradient(90deg, transparent 0%, ${streak} 46%, transparent 100%)`, opacity: 0.44 }}
+      />
+      <div
+        className="absolute inset-x-0 top-[76%] h-[8%]"
+        style={{ background: `linear-gradient(90deg, transparent 0%, ${streak} 52%, transparent 100%)`, opacity: 0.35 }}
       />
     </div>
   );

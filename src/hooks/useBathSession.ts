@@ -18,11 +18,12 @@ interface UseBathSessionParams {
 
 /**
  * Manages Bath Mode session refs & state: active colored soap bar, pointer drag ref,
- * sideways shower rail X ref, water-spray ref, dirt fade array, wiggle ref, and completion reward.
+ * sideways shower rail X ref, water-spray & being-soaped refs, dirt fade array, wiggle & wet-shake trigger.
  */
 export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathSessionParams) {
   const [activeSoapId, setActiveSoapId] = useState<SoapDef['id']>(BATHROOM_CONFIG.soaps[0].id);
   const [sparkleTrigger, setSparkleTrigger] = useState(0);
+  const [wetShakeTrigger, setWetShakeTrigger] = useState(0);
   const [hasToRinse, setHasToRinse] = useState(false);
   const [bathFinished, setBathFinished] = useState(false);
   const [sessionEpoch, setSessionEpoch] = useState(0);
@@ -30,6 +31,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   const soapDragRef = useRef<ActiveSoapDragRef | null>(null);
   const showerXLocalRef = useRef(0);
   const isSprayingRef = useRef(false);
+  const isBeingSoapedRef = useRef(false);
   const isDraggingBathControlRef = useRef(false);
   const scrubWiggleRef = useRef(0);
   const dirtFadeRef = useRef<number[]>(BATHROOM_CONFIG.dirtSpots.map(() => 0));
@@ -43,6 +45,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   const resetBathState = useCallback(() => {
     soapDragRef.current = null;
     isSprayingRef.current = false;
+    isBeingSoapedRef.current = false;
     isDraggingBathControlRef.current = false;
     showerXLocalRef.current = 0;
     scrubWiggleRef.current = 0;
@@ -75,6 +78,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     setBathFinished(true);
     setHasToRinse(false);
     setSparkleTrigger((n) => n + 1);
+    setWetShakeTrigger((n) => n + 1);
     onFinishRef.current(soapName);
   }, [sessionEpoch]);
 
@@ -82,6 +86,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     activeSoapId,
     activeSoap,
     sparkleTrigger,
+    wetShakeTrigger,
     hasToRinse,
     setHasToRinse,
     bathFinished,
@@ -89,6 +94,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     soapDragRef,
     showerXLocalRef,
     isSprayingRef,
+    isBeingSoapedRef,
     isDraggingBathControlRef,
     scrubWiggleRef,
     dirtFadeRef,

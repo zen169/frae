@@ -151,21 +151,21 @@
 }
 
 @keyframes frae-whip-left {
-  0% { opacity: 0; transform: translate3d(105%, 0, 0) scaleX(1.18); }
-  38% { opacity: 1; transform: translate3d(0%, 0, 0) scaleX(1.06); }
-  100% { opacity: 0; transform: translate3d(-105%, 0, 0) scaleX(1.18); }
+  0% { opacity: 0; transform: translate3d(110%, 0, 0) scaleX(1.25); }
+  42% { opacity: 1; transform: translate3d(0%, 0, 0) scaleX(1.1); }
+  100% { opacity: 0; transform: translate3d(-110%, 0, 0) scaleX(1.25); }
 }
 
 @keyframes frae-whip-right {
-  0% { opacity: 0; transform: translate3d(-105%, 0, 0) scaleX(1.18); }
-  38% { opacity: 1; transform: translate3d(0%, 0, 0) scaleX(1.06); }
-  100% { opacity: 0; transform: translate3d(105%, 0, 0) scaleX(1.18); }
+  0% { opacity: 0; transform: translate3d(-110%, 0, 0) scaleX(1.25); }
+  42% { opacity: 1; transform: translate3d(0%, 0, 0) scaleX(1.1); }
+  100% { opacity: 0; transform: translate3d(110%, 0, 0) scaleX(1.25); }
 }
 
 .room-whip-left {
-  animation: frae-whip-left var(--whip-ms, 225ms) cubic-bezier(0.28, 0.08, 0.22, 1) forwards;
+  animation: frae-whip-left var(--whip-ms, 250ms) cubic-bezier(0.32, 0.04, 0.22, 1) forwards;
 }
 
 .room-whip-right {
-  animation: frae-whip-right var(--whip-ms, 225ms) cubic-bezier(0.28, 0.08, 0.22, 1) forwards;
+  animation: frae-whip-right var(--whip-ms, 250ms) cubic-bezier(0.32, 0.04, 0.22, 1) forwards;
 }

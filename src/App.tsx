@@ -14,6 +14,7 @@ import { PlayerGateModal } from './components/modals/PlayerGateModal';
 import { ReviveStreakModal } from './components/modals/ReviveStreakModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { StickyNoteModal } from './components/modals/StickyNoteModal';
+import type { RoomWhipState } from './components/pet/CameraRig';
 import { PetCanvas } from './components/pet/PetCanvas';
 import { RoomBackdrop } from './components/room/RoomBackdrop';
 import { RoomTransitionOverlay } from './components/room/RoomTransitionOverlay';
@@ -31,6 +32,7 @@ import { clearDeviceProfile, loadDevicePlayer, saveDevicePlayer } from './utils/
 import { playSound, unlockAudio } from './utils/sound';
 
 const READ_LOG_KEY = 'frae_last_read_log_at', READ_NOTE_KEY = 'frae_last_read_note_at';
+const ROOM_ORDER: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
 const readTs = (k: string) => { try { return Number(localStorage.getItem(k) ?? '0') || 0; } catch { return 0; } };
 const writeTs = (k: string, v: number) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
 
@@ -41,6 +43,7 @@ export function App() {
   const frameRef = useRef<HTMLDivElement>(null), fx = useRoomEffects(frameRef);
   const lastSeenAffectionRef = useRef<string | null>(state.lastAffection?.id ?? null);
   const isFoodHoveringRef = useRef(false), foodPointerRef = useRef({ x: 0, y: 0 });
+  const roomWhipRef = useRef<RoomWhipState>({ phase: 'idle', dir: 1, elapsedMs: 0 });
 
   const [activeRoom, setActiveRoom] = useState<ActiveRoom>(() => (state.isSleeping ? 'bedroom' : 'house'));
   const [visualRoom, setVisualRoom] = useState<ActiveRoom>(() => (state.isSleeping ? 'bedroom' : 'house'));
@@ -93,8 +96,8 @@ export function App() {
   }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
   const handleOpenFoodStore = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); poseCmd.clearSleepCommand(); setUiMode('foodStore'); }, [closeOverlays, poseCmd.clearSleepCommand, state.soundMuted]);
   const handleClickBathroomTub = useCallback(() => { closeOverlays(); toilet.cancelToiletSequence(); poseCmd.clearPoseCommand(); if (state.isSleeping) gs.toggleSleep(); bath.enterBath(); }, [bath.enterBath, closeOverlays, gs, poseCmd.clearPoseCommand, state.isSleeping, toilet.cancelToiletSequence]);
-  const handleSwapRoom = useCallback((room: ActiveRoom) => { setVisualRoom(room); if (room !== 'bedroom') setIsOnBed(false); }, []);
-  const handleSelectRoom = useCallback((room: ActiveRoom) => { playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); poseCmd.clearPoseCommand(); setActiveRoom(room); if (room !== 'bedroom' && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [closeOverlays, fx, gs, poseCmd.clearPoseCommand, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
+  const handleSwapRoom = useCallback((room: ActiveRoom, dir: 1 | -1) => { roomWhipRef.current = { phase: 'entry', dir, elapsedMs: 0 }; setVisualRoom(room); if (room !== 'bedroom') setIsOnBed(false); }, []);
+  const handleSelectRoom = useCallback((room: ActiveRoom) => { playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); poseCmd.clearPoseCommand(); if (room !== activeRoom) { roomWhipRef.current = { phase: 'exit', dir: ROOM_ORDER.indexOf(room) >= ROOM_ORDER.indexOf(activeRoom) ? 1 : -1, elapsedMs: 0 }; setActiveRoom(room); } if (room !== 'bedroom' && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [activeRoom, closeOverlays, fx, gs, poseCmd.clearPoseCommand, state.isSleeping, state.soundMuted, toilet.cancelToiletSequence]);
   const handleSetOnBed = useCallback((onBed: boolean) => { setIsOnBed(onBed); if (!onBed) poseCmd.clearSleepCommand(); if (!onBed && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [fx.showToast, gs.toggleSleep, poseCmd.clearSleepCommand, state.isSleeping]);
   const handleToggleLamp = useCallback(() => { playSound('tap', state.soundMuted); poseCmd.clearPoseCommand(); const sleeping = gs.toggleSleep(); if (sleeping) setIsOnBed(true); fx.showToast(sleeping ? 'Sweet dreams, Freya!' : 'Good morning, Freya!'); }, [fx.showToast, gs.toggleSleep, poseCmd.clearPoseCommand, state.soundMuted]);
   const handleClickBedroomBed = useCallback(() => { playSound('tap', state.soundMuted); poseCmd.clearSleepCommand(); setIsOnBed(true); setHappyPulseId((n) => n + 1); fx.showToast('Cozy on the bed!'); }, [fx.showToast, poseCmd.clearSleepCommand, state.soundMuted]);
@@ -130,7 +133,8 @@ export function App() {
         <RoomBackdrop isSleeping={state.isSleeping} activeRoom={visualRoom} equippedRoom={state.equippedRoom} />
         <PetCanvas
           activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath}
-          bathState={{ sessionEpoch: bath.sessionEpoch, hasToRinse: bath.hasToRinse, sparkleTrigger: bath.sparkleTrigger, soapDragRef: bath.soapDragRef, showerXLocalRef: bath.showerXLocalRef, isSprayingRef: bath.isSprayingRef, isDraggingBathControlRef: bath.isDraggingBathControlRef, scrubWiggleRef: bath.scrubWiggleRef, dirtFadeRef: bath.dirtFadeRef, onHasToRinseChange: bath.setHasToRinse, onCompleteRinse: bath.completeBathRinse }}
+          roomWhipRef={roomWhipRef}
+          bathState={{ sessionEpoch: bath.sessionEpoch, hasToRinse: bath.hasToRinse, sparkleTrigger: bath.sparkleTrigger, wetShakeTrigger: bath.wetShakeTrigger, soapDragRef: bath.soapDragRef, showerXLocalRef: bath.showerXLocalRef, isSprayingRef: bath.isSprayingRef, isBeingSoapedRef: bath.isBeingSoapedRef, isDraggingBathControlRef: bath.isDraggingBathControlRef, scrubWiggleRef: bath.scrubWiggleRef, dirtFadeRef: bath.dirtFadeRef, onHasToRinseChange: bath.setHasToRinse, onCompleteRinse: bath.completeBathRinse }}
           toiletPhase={toilet.toiletPhase} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
           equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={effectiveDecorByRoom} isFoodHoveringRef={isFoodHoveringRef}
           foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} commandedPose={poseCmd.commandedPose} spinTrigger={poseCmd.spinTrigger} soundMuted={state.soundMuted}
