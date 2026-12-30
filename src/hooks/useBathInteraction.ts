@@ -7,7 +7,7 @@ import {
   colorDistSq, createInitialFoamSlotStates, resetFoamSlotGroup, resolveMaxDirtTier,
   SOAP_COLORS, type FoamSlotRuntime
 } from '../utils/bathFoamHelpers';
-import { stepDirtRinse, stepFoamSlotRinseAndTransform } from '../utils/bathRinseHelpers';
+import { getSlotMaxRinseDrop, stepDirtRinse, stepFoamSlotRinseAndTransform } from '../utils/bathRinseHelpers';
 import type { FreyaNodeMap } from '../utils/loadCustomGlb';
 import { playSound } from '../utils/sound';
 import type { ActiveSoapDragRef } from './useBathSession';
@@ -32,8 +32,8 @@ interface UseBathInteractionParams {
 
 /**
  * Drives the 35 pre-placed foam slots with zero-GC NDC hover reveal, smooth color blending
- * + bouncy re-soap puff & bubble burst on soap switch, and progressive 2.0s water-exposure
- * rinsing (pausing cleanly if the showerhead moves away mid-rinse).
+ * + bouncy re-soap puff & bubble burst on soap switch, and ear-aware progressive rinsing
+ * (fast tight-drop ear rinse + gravity finish for half-detached bubbles so none freeze mid-air).
  */
 export function useBathInteraction({
   visible, sessionEpoch, cleanliness, soundMuted, nodes, slotMaterials, soapDragRef, bubbleBurstRef,
@@ -103,7 +103,7 @@ export function useBathInteraction({
             } else if (st.status === 'active' && st.targetColorKey !== drag.soap.id) {
               st.targetColorKey = drag.soap.id; st.reSoapRemaining = fm.reSoapPulseDurationSec;
               st.targetColor.copy(target.color); st.targetEmissive.copy(target.emissive); st.colorDirty = true;
-              const dropOffset = st.wetProgress > 0 ? st.wetProgress * st.wetProgress * fm.maxRinseDropWorldY : 0;
+              const dropOffset = st.wetProgress > 0 ? st.wetProgress * st.wetProgress * getSlotMaxRinseDrop(slot.node) : 0;
               CUR_W.set(SLOT_W.x, SLOT_W.y - dropOffset, SLOT_W.z);
               bubbleBurstRef.current?.(CUR_W, drag.soap.id, fb.reSoapBurstCount);
               reSoapedAny = true;

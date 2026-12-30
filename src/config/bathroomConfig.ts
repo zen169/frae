@@ -46,17 +46,12 @@ export const BATHROOM_CONFIG = {
     headScale: 0.75, streamSpreadRadius: 0.18, dropThickness: 0.018, rinseRadius: 0.3
   },
   foam: {
-    revealRadiusNdc: 0.115,
-    faceHoverRadiusNdc: 0.175,
-    popInDurationSec: 0.16,
-    reSoapPulseDurationSec: 0.28,
-    reSoapPulseAmp: 0.22,
-    colorBlendSpeed: 7,
-    roughness: 0.24,
-    metalness: 0.02,
-    emissiveIntensity: 0.14,
-    rinseDurationSec: 2.0,
-    maxRinseDropWorldY: 0.42
+    revealRadiusNdc: 0.115, faceHoverRadiusNdc: 0.175, popInDurationSec: 0.16,
+    reSoapPulseDurationSec: 0.28, reSoapPulseAmp: 0.22, colorBlendSpeed: 7,
+    roughness: 0.24, metalness: 0.02, emissiveIntensity: 0.14,
+    rinseDurationSec: 2.0, earRinseDurationSec: 0.75,
+    maxRinseDropWorldY: 0.1, earMaxRinseDropWorldY: 0.03,
+    detachWetThreshold: 0.45, earDetachWetThreshold: 0.25
   },
   floatingBubbles: {
     count: 20, minActiveFoamForAmbient: 8, reSoapBurstCount: 3,

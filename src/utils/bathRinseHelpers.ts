@@ -1,5 +1,5 @@
 import { Vector3, type Group, type Mesh } from 'three';
-import { BATHROOM_CONFIG } from '../config/bathroomConfig';
+import { BATHROOM_CONFIG, type FoamAttachNode } from '../config/bathroomConfig';
 import { resetFoamSlotGroup, type FoamSlotDef, type FoamSlotRuntime } from './bathFoamHelpers';
 
 // Pre-allocated scratch vectors to guarantee zero GC allocations inside useFrame.
@@ -8,6 +8,12 @@ const TARGET_W = new Vector3();
 
 const easeOutQuad = (u: number): number => 1 - (1 - u) * (1 - u);
 const easeInQuad = (u: number): number => u * u;
+
+export const isEarSlotNode = (node: FoamAttachNode): boolean => node === 'Ear_L' || node === 'Ear_R';
+
+/** Returns the per-slot world `-Y` max rinse drop distance (near zero on ears so bubbles stay on ear fur). */
+export const getSlotMaxRinseDrop = (node: FoamAttachNode): number =>
+  isEarSlotNode(node) ? BATHROOM_CONFIG.foam.earMaxRinseDropWorldY : BATHROOM_CONFIG.foam.maxRinseDropWorldY;
 
 /** Soft sinusoidal bounce `1.0 -> 1 + amp -> 1.0` with zero slope at both ends when re-soaped. */
 export function computeReSoapPuffScale(remaining: number, durationSec: number, amp: number): number {
@@ -18,9 +24,9 @@ export function computeReSoapPuffScale(remaining: number, durationSec: number, a
 }
 
 /**
- * Progressively rinses an active foam slot ONLY while directly underneath the shower stream.
- * If water moves away mid-rinse, `wetProgress`, shrunk scale, and vertical drop stay paused
- * until water returns to finish washing it down to `wetProgress >= 1`.
+ * Progressively rinses an active foam slot beneath the shower stream with faster ear timing
+ * and tight drop caps. Barely-damp bubbles cling when dry, while half-detached bubbles
+ * (`>= 0.45` face / `>= 0.25` ears) finish draining smoothly instead of freezing mid-air.
  */
 export function stepFoamSlotRinseAndTransform(
   slot: FoamSlotDef,
@@ -33,20 +39,25 @@ export function stepFoamSlotRinseAndTransform(
 ): { removed: boolean; rinsedNow: boolean } {
   const fm = BATHROOM_CONFIG.foam;
   const rail = BATHROOM_CONFIG.showerRail;
+  const isEar = isEarSlotNode(slot.node);
+  const duration = isEar ? fm.earRinseDurationSec : fm.rinseDurationSec;
+  const maxDrop = isEar ? fm.earMaxRinseDropWorldY : fm.maxRinseDropWorldY;
+  const detachThreshold = isEar ? fm.earDetachWetThreshold : fm.detachWetThreshold;
   const attachObj = g.parent;
   let rinsedNow = false;
 
   if (attachObj) {
     REST_W.set(slot.localPos[0], slot.localPos[1], slot.localPos[2]).applyMatrix4(attachObj.matrixWorld);
-    if (spraying && Math.abs(REST_W.x - showerWorldX) < rail.rinseRadius) {
-      st.wetProgress = Math.min(1, st.wetProgress + dt / fm.rinseDurationSec);
+    const isWet = spraying && Math.abs(REST_W.x - showerWorldX) < rail.rinseRadius;
+    if (isWet || st.wetProgress >= detachThreshold) {
+      st.wetProgress = Math.min(1, st.wetProgress + dt / duration);
       rinsedNow = true;
     }
     if (st.wetProgress >= 1) {
       resetFoamSlotGroup(slot, st, g);
       return { removed: true, rinsedNow };
     }
-    const dropWorldY = easeInQuad(st.wetProgress) * fm.maxRinseDropWorldY;
+    const dropWorldY = easeInQuad(st.wetProgress) * maxDrop;
     if (dropWorldY > 0.0001) {
       TARGET_W.set(REST_W.x, REST_W.y - dropWorldY, REST_W.z);
       attachObj.worldToLocal(TARGET_W);
@@ -54,9 +65,15 @@ export function stepFoamSlotRinseAndTransform(
     } else {
       g.position.set(slot.localPos[0], slot.localPos[1], slot.localPos[2]);
     }
-  } else if (st.wetProgress >= 1) {
-    resetFoamSlotGroup(slot, st, g);
-    return { removed: true, rinsedNow };
+  } else {
+    if (st.wetProgress >= detachThreshold) {
+      st.wetProgress = Math.min(1, st.wetProgress + dt / duration);
+      rinsedNow = true;
+    }
+    if (st.wetProgress >= 1) {
+      resetFoamSlotGroup(slot, st, g);
+      return { removed: true, rinsedNow };
+    }
   }
 
   if (st.reSoapRemaining > 0) st.reSoapRemaining = Math.max(0, st.reSoapRemaining - dt);
@@ -96,4 +113,3 @@ export function stepDirtRinse(
   }
   return { remaining, rinsedAny };
 }
-
