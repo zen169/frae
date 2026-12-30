@@ -11,6 +11,7 @@ interface TopHudProps {
   coins: number;
   streak: StreakState;
   hasUnreadLog: boolean;
+  onOpenLevelRoadmap: () => void;
   onOpenLog: () => void;
   onOpenSettings: () => void;
   onPressStreak: () => void;
@@ -22,7 +23,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 /** Cozy unified Top HUD: 80px Level ring, centered cocoa ₱ pill, right warm icon stack. */
 export function TopHud({
   level, xpProgress, coins, streak, hasUnreadLog,
-  onOpenLog, onOpenSettings, onPressStreak
+  onOpenLevelRoadmap, onOpenLog, onOpenSettings, onPressStreak
 }: TopHudProps) {
   const [showStreakPopover, setShowStreakPopover] = useState(false);
   const g = THEME_CONFIG.gameHud;
@@ -33,11 +34,13 @@ export function TopHud({
   return (
     <header className="safe-top pointer-events-none absolute inset-x-0 top-0 z-20 px-3">
       <div className="relative flex min-h-[82px] items-start justify-between">
-        {/* Top-Left: Enlarged 80px cozy honey Level badge wrapped by crisp cream XP ring */}
-        <div
-          className="pointer-events-auto relative flex h-[78px] w-[78px] shrink-0 items-center justify-center rounded-full sm:h-[82px] sm:w-[82px]"
+        {/* Top-Left: Clickable 80px cozy honey Level badge wrapped by crisp cream XP ring */}
+        <button
+          type="button"
+          onClick={() => { setShowStreakPopover(false); onOpenLevelRoadmap(); }}
+          className="pointer-events-auto relative flex h-[78px] w-[78px] shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.03] active:scale-95 sm:h-[82px] sm:w-[82px]"
           style={{ filter: 'drop-shadow(0 6px 12px rgba(74, 52, 40, 0.30))' }}
-          aria-label={`Level ${level}, ${Math.round(clampedXp * 100)}% XP`}
+          aria-label={`Level ${level}, ${Math.round(clampedXp * 100)}% XP. View level rewards`}
         >
           <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full -rotate-90">
             <circle cx="40" cy="40" r={RING_RADIUS} fill="rgba(51, 34, 25, 0.56)" stroke={g.xpTrack} strokeWidth="7.5" />
@@ -51,7 +54,7 @@ export function TopHud({
             <span className="glossy-sheen" />
             <span className="game-icon-shadow relative z-10 text-[28px] font-bold leading-none sm:text-[30px]" style={{ color: cozy.cream }}>{level}</span>
           </div>
-        </div>
+        </button>
 
         {/* Top-Center: Rich cocoa balance pill with overlapping golden ₱ coin */}
         <div

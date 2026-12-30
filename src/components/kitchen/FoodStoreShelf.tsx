@@ -1,8 +1,10 @@
+import { getFoodRequiredLevel } from '../../config/levelRewardsConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FoodItem } from '../../types/game';
 
 interface FoodStoreShelfProps {
   foods: FoodItem[];
+  level: number;
   coins: number;
   foodInventory: Record<string, number>;
   onTapFood: (food: FoodItem, e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -10,9 +12,9 @@ interface FoodStoreShelfProps {
 
 /**
  * Single 3D-styled wooden shelf row for `FoodStoreOverlay`:
- * food items rest cleanly on oval ceramic saucers with `xN` corner badge and `₱ Price` pill below.
+ * food items rest cleanly on oval ceramic saucers with `xN` corner badge and `₱ Price` (or `🔒 Lv.X`) pill below.
  */
-export function FoodStoreShelf({ foods, coins, foodInventory, onTapFood }: FoodStoreShelfProps) {
+export function FoodStoreShelf({ foods, level, coins, foodInventory, onTapFood }: FoodStoreShelfProps) {
   const cozy = THEME_CONFIG.cozyPalette;
 
   return (
@@ -21,19 +23,22 @@ export function FoodStoreShelf({ foods, coins, foodInventory, onTapFood }: FoodS
       <div className="relative z-10 flex w-full items-end justify-evenly px-4 pb-[3px]">
         {foods.map((food) => {
           const qty = foodInventory[food.id] ?? 0;
-          const canAfford = coins >= food.price;
+          const reqLv = getFoodRequiredLevel(food.id);
+          const isLocked = level < reqLv;
+          const canAfford = !isLocked && coins >= food.price;
           return (
             <button
               key={food.id}
               type="button"
-              onClick={(e) => onTapFood(food, e)}
-              aria-label={`Buy ${food.name} for ₱${food.price}`}
-              className={`group relative flex flex-col items-center focus:outline-none transition-transform duration-150 active:scale-90 ${
-                canAfford ? 'hover:-translate-y-0.5' : 'opacity-80'
+              disabled={isLocked}
+              onClick={(e) => { if (!isLocked) onTapFood(food, e); }}
+              aria-label={isLocked ? `${food.name} locked until level ${reqLv}` : `Buy ${food.name} for ₱${food.price}`}
+              className={`group relative flex flex-col items-center focus:outline-none transition-transform duration-150 ${
+                isLocked ? 'cursor-not-allowed opacity-75' : canAfford ? 'hover:-translate-y-0.5 active:scale-90' : 'opacity-80 active:scale-90'
               }`}
             >
               <div className="relative flex flex-col items-center">
-                {qty > 0 && (
+                {qty > 0 && !isLocked && (
                   <span
                     className="absolute -right-2 -top-1 z-20 rounded-full border border-white/80 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white shadow-md"
                     style={{ backgroundColor: '#5B3D2C' }}
@@ -41,7 +46,10 @@ export function FoodStoreShelf({ foods, coins, foodInventory, onTapFood }: FoodS
                     x{qty}
                   </span>
                 )}
-                <span className="relative z-10 -mb-2.5 text-[52px] leading-none drop-shadow-[0_6px_6px_rgba(68,36,8,0.28)]" aria-hidden="true">
+                <span
+                  className={`relative z-10 -mb-2.5 text-[52px] leading-none drop-shadow-[0_6px_6px_rgba(68,36,8,0.28)] ${isLocked ? 'grayscale-[35%] opacity-80' : ''}`}
+                  aria-hidden="true"
+                >
                   {food.emoji}
                 </span>
                 {/* White ceramic oval saucer/plate */}
@@ -55,16 +63,16 @@ export function FoodStoreShelf({ foods, coins, foodInventory, onTapFood }: FoodS
                 />
               </div>
 
-              {/* Crisp ₱ Price pill sitting below the shelf lip */}
+              {/* Crisp ₱ Price pill (or 🔒 Lv.X badge while locked) sitting below the shelf lip */}
               <span
                 className="mt-2 inline-flex min-w-[66px] items-center justify-center rounded-lg border px-2 py-0.5 text-[13px] font-extrabold leading-tight shadow-[0_3px_0_rgba(74,42,12,0.34)]"
                 style={{
-                  backgroundColor: canAfford ? '#FFFDF7' : '#F2E5D5',
-                  borderColor: '#9C7046',
-                  color: canAfford ? cozy.cocoaDeep : '#8A6A52'
+                  backgroundColor: isLocked ? '#EAE0D2' : canAfford ? '#FFFDF7' : '#F2E5D5',
+                  borderColor: isLocked ? '#A58E76' : '#9C7046',
+                  color: isLocked ? '#6E5846' : canAfford ? cozy.cocoaDeep : '#8A6A52'
                 }}
               >
-                ₱{food.price.toLocaleString()}
+                {isLocked ? `\uD83D\uDD12 Lv.${reqLv}` : `₱${food.price.toLocaleString()}`}
               </span>
             </button>
           );

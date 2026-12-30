@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COUPLE_CONFIG } from '../config/coupleConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
+import type { GrantedLevelReward } from '../config/levelRewardsConfig';
 import { FOOD_ITEMS, SHOP_ITEMS } from '../config/shopConfig';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { pushRoomState, subscribeToRoom } from '../lib/syncRoom';
@@ -22,9 +23,14 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   const [state, setState] = useState<GameState>(() => loadGameState());
   const [nowTs, setNowTs] = useState<number>(() => Date.now());
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
+  const [pendingLevelRewards, setPendingLevelRewards] = useState<GrantedLevelReward[]>([]);
   const stateRef = useRef<GameState>(state);
   const actor = activePlayer?.name ?? COUPLE_CONFIG.players[0].name;
   const isUnlocked = activePlayer !== null;
+  const emitLevelRewards = useCallback((rewards: GrantedLevelReward[]) => {
+    if (rewards.length > 0) setPendingLevelRewards((prev) => [...prev, ...rewards]);
+  }, []);
+  const clearLevelRewards = useCallback(() => setPendingLevelRewards([]), []);
 
   useEffect(() => { stateRef.current = state; }, [state]);
 
@@ -50,8 +56,9 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   }, [isUnlocked]);
 
   const rewardTouch = useCallback((part: TouchPart): RewardResult => {
-    const { next, result } = applyTouchAction(stateRef.current, part, actor, Date.now()); commit(next); return result;
-  }, [actor, commit]);
+    const { next, result } = applyTouchAction(stateRef.current, part, actor, Date.now());
+    commit(next); emitLevelRewards(result.gainedRewards); return result;
+  }, [actor, commit, emitLevelRewards]);
 
   const buyFood = useCallback((foodId: string): { quantity: number } | null => {
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
@@ -64,21 +71,25 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
     const res = food ? applyFeedFromInventoryAction(stateRef.current, food, actor, Date.now()) : null;
     if (!res) return null;
-    commit(res.next); return res.result;
-  }, [actor, commit]);
+    commit(res.next); emitLevelRewards(res.result.gainedRewards); return res.result;
+  }, [actor, commit, emitLevelRewards]);
 
   const popBathBubble = useCallback((): RewardResult => {
-    const { next, result } = applyBathAction(stateRef.current, actor, Date.now()); commit(next); return result;
-  }, [actor, commit]);
+    const { next, result } = applyBathAction(stateRef.current, actor, Date.now());
+    commit(next); emitLevelRewards(result.gainedRewards); return result;
+  }, [actor, commit, emitLevelRewards]);
   const toiletBooth = useCallback((): RewardResult => {
-    const { next, result } = applyUseToiletBoothAction(stateRef.current, actor, Date.now()); commit(next); return result;
-  }, [actor, commit]);
+    const { next, result } = applyUseToiletBoothAction(stateRef.current, actor, Date.now());
+    commit(next); emitLevelRewards(result.gainedRewards); return result;
+  }, [actor, commit, emitLevelRewards]);
   const finishBath = useCallback((soapUsed = ''): RewardResult => {
-    const { next, result } = applyFinishBathAction(stateRef.current, soapUsed, actor, Date.now()); commit(next); return result;
-  }, [actor, commit]);
+    const { next, result } = applyFinishBathAction(stateRef.current, soapUsed, actor, Date.now());
+    commit(next); emitLevelRewards(result.gainedRewards); return result;
+  }, [actor, commit, emitLevelRewards]);
   const toggleSleep = useCallback((): boolean => {
-    const { next, isSleeping } = applySleepAction(stateRef.current, actor, Date.now()); commit(next); return isSleeping;
-  }, [actor, commit]);
+    const { next, isSleeping, gainedRewards } = applySleepAction(stateRef.current, actor, Date.now());
+    commit(next); emitLevelRewards(gainedRewards); return isSleeping;
+  }, [actor, commit, emitLevelRewards]);
 
   const buyAndEquipRoomDecor = useCallback((room: ActiveRoom, slot: string, itemId: string) => {
     const item = SHOP_ITEMS.find((i) => i.id === itemId);
@@ -105,8 +116,8 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   }, [commit]);
   const finishMiniGame = useCallback((score: number, coins: number, xp: number) => {
     const { next, result } = applyMiniGameAction(stateRef.current, score, coins, xp, actor, Date.now());
-    commit(next); return result;
-  }, [actor, commit]);
+    commit(next); emitLevelRewards(result.gainedRewards); return result;
+  }, [actor, commit, emitLevelRewards]);
   const updateStickyNote = useCallback((text: string, color: StickyNoteColor) => {
     commit(applyStickyNoteAction(stateRef.current, text, color, actor, Date.now()));
   }, [actor, commit]);
@@ -147,6 +158,7 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   const xpNeeded = getXpForNextLevel(state.level);
   return {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
+    pendingLevelRewards, clearLevelRewards,
     rewardTouch, buyFood, feedFromInventory, popBathBubble, useToiletBooth: toiletBooth, finishBath, toggleSleep,
     buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, setRoomDecorSlot, finishMiniGame,
     updateStickyNote, sendAffection, reviveStreak, startFreshStreak,

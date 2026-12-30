@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Gamepad2, Moon } from 'lucide-react';
+import { Gamepad2, Lock, Moon } from 'lucide-react';
+import { getGameUnlockLevel, isGameUnlocked } from '../../config/levelRewardsConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import { useStatFeedback } from '../../hooks/useStatFeedback';
 import type { ActiveRoom, PetNeeds, SyncStatus } from '../../types/game';
@@ -7,6 +8,7 @@ import { LiquidNavButton } from './LiquidNavButton';
 import { ArmchairIcon, ForkSpoonIcon, HappyFaceIcon, ToiletIcon } from './NavIcons';
 
 interface ActionBarProps {
+  level: number;
   activeRoom: ActiveRoom;
   isDecorateOpen: boolean;
   needs: PetNeeds;
@@ -23,8 +25,10 @@ const LONG_PRESS_MS = 380;
  * Main House reveals the Mini-Game button above it on PC hover (seamless bridge) or touch long-press (~380ms).
  */
 export function ActionBar({
-  activeRoom, isDecorateOpen, needs, syncStatus = 'local', onOpenDecorate, onOpenMiniGame, onSelectRoom
+  level, activeRoom, isDecorateOpen, needs, syncStatus = 'local', onOpenDecorate, onOpenMiniGame, onSelectRoom
 }: ActionBarProps) {
+  const gameUnlockLv = getGameUnlockLevel();
+  const gameUnlocked = isGameUnlocked(level);
   const feedback = useStatFeedback(needs, syncStatus);
   const [showMiniGame, setShowMiniGame] = useState(false);
   const [pinnedByTouch, setPinnedByTouch] = useState(false);
@@ -35,48 +39,26 @@ export function ActionBar({
   const cozy = THEME_CONFIG.cozyPalette;
 
   const clearHoldTimer = () => {
-    if (holdTimerRef.current !== null) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
+    if (holdTimerRef.current !== null) { window.clearTimeout(holdTimerRef.current); holdTimerRef.current = null; }
     holdStartRef.current = null;
   };
   useEffect(() => clearHoldTimer, []);
-
   const closeMenu = () => { setShowMiniGame(false); setPinnedByTouch(false); };
-
   const handleHousePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse') return;
-    longPressedRef.current = false;
-    clearHoldTimer();
+    longPressedRef.current = false; clearHoldTimer();
     holdStartRef.current = { x: e.clientX, y: e.clientY };
     holdTimerRef.current = window.setTimeout(() => {
-      holdTimerRef.current = null;
-      longPressedRef.current = true;
-      setShowMiniGame(true);
-      setPinnedByTouch(true);
-      navigator.vibrate?.(18);
+      holdTimerRef.current = null; longPressedRef.current = true;
+      setShowMiniGame(true); setPinnedByTouch(true); navigator.vibrate?.(18);
     }, LONG_PRESS_MS);
   };
-
   const handleHousePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!holdStartRef.current) return;
     if (Math.hypot(e.clientX - holdStartRef.current.x, e.clientY - holdStartRef.current.y) > 12) clearHoldTimer();
   };
-
-  const handleRoomSelect = (room: ActiveRoom) => {
-    feedback.notifyRoomTap(room, activeRoom === room && !isDecorateOpen);
-    closeMenu();
-    onSelectRoom(room);
-  };
-
-  const handleHouseClick = () => {
-    if (longPressedRef.current) {
-      longPressedRef.current = false;
-      return;
-    }
-    handleRoomSelect('house');
-  };
+  const handleRoomSelect = (room: ActiveRoom) => { feedback.notifyRoomTap(room, activeRoom === room && !isDecorateOpen); closeMenu(); onSelectRoom(room); };
+  const handleHouseClick = () => { if (longPressedRef.current) { longPressedRef.current = false; return; } handleRoomSelect('house'); };
 
   return (
     <>
@@ -110,15 +92,23 @@ export function ActionBar({
               aria-hidden={!showMiniGame}
             >
               <button
-                type="button"
-                tabIndex={showMiniGame ? 0 : -1}
-                aria-label="Play mini-game"
-                onClick={() => { closeMenu(); onOpenMiniGame(); }}
-                className="glossy-circle flex h-[50px] w-[50px] items-center justify-center hover:brightness-105"
-                style={{ background: g.miniGameBg }}
+                type="button" disabled={!gameUnlocked} tabIndex={showMiniGame && gameUnlocked ? 0 : -1}
+                aria-label={gameUnlocked ? 'Play mini-game' : `Mini-game locked until level ${gameUnlockLv}`}
+                onClick={() => { if (!gameUnlocked) return; closeMenu(); onOpenMiniGame(); }}
+                className={`glossy-circle relative flex h-[50px] w-[50px] flex-col items-center justify-center ${
+                  gameUnlocked ? 'hover:brightness-105' : 'cursor-not-allowed opacity-90'
+                }`}
+                style={{ background: gameUnlocked ? g.miniGameBg : 'linear-gradient(180deg, #B8A99A 0%, #8E7D6E 65%, #6A5B4E 100%)' }}
               >
                 <span className="glossy-sheen" />
-                <Gamepad2 className="game-icon-shadow relative z-10 h-[25px] w-[25px]" style={{ color: cozy.cream }} strokeWidth={2.3} />
+                {gameUnlocked ? (
+                  <Gamepad2 className="game-icon-shadow relative z-10 h-[25px] w-[25px]" style={{ color: cozy.cream }} strokeWidth={2.3} />
+                ) : (
+                  <div className="relative z-10 flex flex-col items-center leading-none" style={{ color: cozy.cream }}>
+                    <Lock className="game-icon-shadow h-[15px] w-[15px]" strokeWidth={2.6} />
+                    <span className="mt-0.5 text-[9px] font-extrabold">Lv.{gameUnlockLv}</span>
+                  </div>
+                )}
               </button>
             </div>
 

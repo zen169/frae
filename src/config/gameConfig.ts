@@ -11,6 +11,9 @@ import { COUPLE_CONFIG } from './coupleConfig';
 import { DEFAULT_FOOD_INVENTORY } from './shopConfig';
 import { THEME_CONFIG } from './themeConfig';
 
+const STARTING_COINS = 50;
+const STARTING_LEVEL = 1;
+
 /**
  * Core gameplay text, starting values, decay rates, rewards, couple defaults, and action bar items.
  */
@@ -19,6 +22,8 @@ export const GAME_CONFIG = {
   petName: 'Freya',
   storageKey: 'frae_game_state_v2',
   stateVersion: 6,
+  startingCoins: STARTING_COINS,
+  startingLevel: STARTING_LEVEL,
 
   /** Couple gameplay tuning (editable identity/PIN/timezone live in coupleConfig.ts). */
   couple: {
@@ -60,9 +65,9 @@ export const GAME_CONFIG = {
 
   startingState: {
     version: 6,
-    coins: 160,
+    coins: STARTING_COINS,
     xp: 20,
-    level: 1,
+    level: STARTING_LEVEL,
     highScore: 0,
     needs: { hunger: 82, energy: 86, happiness: 88, hygiene: 90, cleanliness: 90, bladder: 90 },
     isSleeping: false,
@@ -102,7 +107,6 @@ export const GAME_CONFIG = {
   /** XP required to advance from `level` to `level + 1`. */
   baseXpPerLevel: 100,
   xpStepPerLevel: 40,
-  levelUpCoinBonus: 50,
 
   /** XP awarded per actual clamped stat point restored (0 when stat is already 100%). */
   xpPerStatPoint: { happiness: 2, hunger: 0.8, cleanliness: 0.5, bladder: 0.4, energy: 0.2 },
@@ -121,7 +125,7 @@ export const GAME_CONFIG = {
   sleepEnergyPerMinute: 4.5,
   sleepDecayMultiplier: 0.35,
 
-  bathBubbleReward: { hygiene: 8, coins: 2 },
+  bathBubbleReward: { hygiene: 8, coins: 0 },
 
   needMeta: [
     { key: 'hunger' as NeedKey, label: 'Food', emoji: '\uD83C\uDF57', color: '#F4A261' },
@@ -131,10 +135,10 @@ export const GAME_CONFIG = {
   ],
 
   touchRewards: {
-    head: { coins: 3, sound: 'bark', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
-    nose: { coins: 4, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
-    body: { coins: 2, sound: 'pet_purr', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
-    paw: { coins: 2, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
+    head: { coins: 0, sound: 'bark', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    nose: { coins: 0, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
+    body: { coins: 0, sound: 'pet_purr', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
+    paw: { coins: 0, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
   } satisfies Record<TouchPart, TouchRewardConfig>,
 
   touchToasts: {

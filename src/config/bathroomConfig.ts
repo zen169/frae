@@ -33,7 +33,7 @@ export interface SoapDef {
  */
 export const BATHROOM_CONFIG = {
   hygieneWeights: { cleanliness: 0.7, bladder: 0.3 },
-  rewards: { potty: { coins: 8 }, bathFinish: { coins: 12 } },
+  rewards: { potty: { coins: 0 }, bathFinish: { coins: 0 } },
   soaps: [
     { id: 'pink', name: 'Rose Pink', color: '#F472B6', foamColor: '#FBCFE8', highlight: '#FDE8F3', shadow: '#BE185D' },
     { id: 'blue', name: 'Sky Blue', color: '#38BDF8', foamColor: '#BAE6FD', highlight: '#E0F2FE', shadow: '#0369A1' },

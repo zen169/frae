@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { getFoodRequiredLevel, isGameUnlocked } from '../config/levelRewardsConfig';
 import { FOOD_ITEMS } from '../config/shopConfig';
 import { getFoodSoundKind } from '../config/soundConfig';
 import { THEME_CONFIG } from '../config/themeConfig';
@@ -32,10 +33,9 @@ export function useRoomActions({
   closeOverlays
 }: UseRoomActionsParams) {
   const announceLevelUp = useCallback((level: number, bonusCoins: number) => {
-    playSound('levelup', soundMuted);
     fx.spawnEmojis(['\uD83C\uDF89', '\u2B50', '\u2728'], THEME_CONFIG.hud.accentHoney, 8);
     fx.showToast(`Level ${level}! +₱${bonusCoins.toLocaleString()} bonus!`);
-  }, [fx.showToast, fx.spawnEmojis, soundMuted]);
+  }, [fx.showToast, fx.spawnEmojis]);
 
   const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx: Parameters<typeof playSound>[0]) => {
     if (res.leveledUp) {
@@ -59,15 +59,12 @@ export function useRoomActions({
 
   const handleBuyFood = useCallback((foodId: string): boolean => {
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
-    if (!food) return false;
+    if (!food || gs.state.level < getFoodRequiredLevel(foodId)) return false;
     const res = gs.buyFood(foodId);
-    if (!res) {
-      playSound('hazard', soundMuted);
-      return false;
-    }
+    if (!res) { playSound('hazard', soundMuted); return false; }
     playSound('buy_coin', soundMuted);
     return true;
-  }, [gs.buyFood, soundMuted]);
+  }, [gs.buyFood, gs.state.level, soundMuted]);
 
   const handleFeedFromInventory = useCallback((foodId: string, clientX?: number, clientY?: number) => {
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
@@ -90,14 +87,14 @@ export function useRoomActions({
     const res = gs.useToiletBooth();
     setHappyPulseId((n) => n + 1);
     fx.spawnEmojis(['\u2728', '\uD83D\uDCAB', '\uD83E\uDEE7'], THEME_CONFIG.hud.accentSky, 7);
-    showRewardToast(res, `All better! +₱${res.coinsEarned}`, 'yip');
+    showRewardToast(res, 'All better!', 'yip');
   }, [fx.spawnEmojis, gs.useToiletBooth, setHappyPulseId, showRewardToast]);
 
   const handleCompleteBath = useCallback((soapName: string) => {
     const res = gs.finishBath(soapName);
     setHappyPulseId((n) => n + 1);
     fx.spawnEmojis(['\u2728', '\uD83E\uDEE7', '\uD83D\uDCAB'], THEME_CONFIG.hud.accentSky, 9);
-    showRewardToast(res, `Sparkling clean! +₱${res.coinsEarned}`, 'catch');
+    showRewardToast(res, 'Sparkling clean!', 'catch');
   }, [fx.spawnEmojis, gs.finishBath, setHappyPulseId, showRewardToast]);
 
   const handleBuyOrEquip = useCallback((item: ShopItem) => {
@@ -141,7 +138,7 @@ export function useRoomActions({
     } else if (item.id === 'sleep') {
       closeOverlays();
       fx.showToast(gs.toggleSleep() ? 'Sweet dreams, Freya!' : 'Good morning, Freya!');
-    } else if (item.id === 'play') {
+    } else if (item.id === 'play' && isGameUnlocked(gs.state.level)) {
       closeOverlays(); setShowPlay(true);
     }
   }, [closeOverlays, fx, gs, setBathMode, setHappyPulseId, setShowPlay, showRewardToast, soundMuted]);

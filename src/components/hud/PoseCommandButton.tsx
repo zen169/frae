@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { FREYA_POSES_CONFIG } from '../../config/freyaPosesConfig';
+import { getCommandRequiredLevel } from '../../config/levelRewardsConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FreyaPose, PoseCommand } from '../../types/game';
 
 interface PoseCommandButtonProps {
+  level: number;
   commandedPose: FreyaPose | null;
   onCommandPose: (cmd: PoseCommand) => void;
   onMenuOpenChange?: (open: boolean) => void;
@@ -15,6 +17,7 @@ interface PoseCommandButtonProps {
  * Tapping pops out a compact floating pill menu with Stand, Sit, Lay, Sleep, Happy / Spin, & Auto.
  */
 export function PoseCommandButton({
+  level,
   commandedPose,
   onCommandPose,
   onMenuOpenChange
@@ -29,6 +32,7 @@ export function PoseCommandButton({
   };
 
   const handlePick = (cmd: PoseCommand) => {
+    if (level < getCommandRequiredLevel(cmd)) return;
     setMenuOpen(false);
     onCommandPose(cmd);
   };
@@ -57,27 +61,38 @@ export function PoseCommandButton({
           style={{ transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }}
         >
           {FREYA_POSES_CONFIG.poseCommands.map((opt, idx) => {
-            const isSelected = opt.id === 'auto' ? commandedPose === null : commandedPose === opt.id;
+            const reqLv = getCommandRequiredLevel(opt.id);
+            const isLocked = level < reqLv;
+            const isSelected = !isLocked && (opt.id === 'auto' ? commandedPose === null : commandedPose === opt.id);
             return (
               <button
                 key={opt.id}
                 type="button"
                 role="menuitem"
-                tabIndex={open ? 0 : -1}
+                disabled={isLocked}
+                tabIndex={open && !isLocked ? 0 : -1}
+                aria-label={isLocked ? `${opt.label} locked until level ${reqLv}` : opt.label}
                 onClick={() => handlePick(opt.id)}
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-bold shadow-md backdrop-blur-md transition-transform duration-150 hover:scale-105 active:scale-95"
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-bold shadow-md backdrop-blur-md transition-transform duration-150 ${
+                  isLocked ? 'cursor-not-allowed opacity-75' : 'hover:scale-105 active:scale-95'
+                }`}
                 style={{
                   transitionDelay: open ? `${idx * 24}ms` : '0ms',
-                  background: isSelected ? g.levelBg : 'rgba(255, 249, 238, 0.95)',
+                  background: isSelected ? g.levelBg : isLocked ? 'rgba(239, 229, 217, 0.94)' : 'rgba(255, 249, 238, 0.95)',
                   borderColor: isSelected ? cozy.cream : THEME_CONFIG.hud.border,
-                  color: isSelected ? cozy.creamLight : cozy.cocoa,
+                  color: isSelected ? cozy.creamLight : isLocked ? '#8A735E' : cozy.cocoa,
                   boxShadow: isSelected
                     ? `0 0 0 2px ${cozy.cream}C8, 0 6px 14px rgba(74, 52, 40, 0.25)`
                     : '0 4px 10px rgba(74, 52, 40, 0.16)'
                 }}
               >
-                <span aria-hidden="true" className="text-[13px] leading-none">{opt.emoji}</span>
+                <span aria-hidden="true" className="text-[13px] leading-none">{isLocked ? '\uD83D\uDD12' : opt.emoji}</span>
                 <span>{opt.label}</span>
+                {isLocked && (
+                  <span className="rounded-full bg-[#DFCFC0] px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-[#6C5440]">
+                    Lv.{reqLv}
+                  </span>
+                )}
               </button>
             );
           })}

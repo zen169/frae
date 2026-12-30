@@ -5,6 +5,7 @@ import type { AffectionType, FreyaPose, PoseCommand } from '../../types/game';
 import { PoseCommandButton } from './PoseCommandButton';
 
 interface SideFloatingButtonsProps {
+  level: number;
   hasUnreadNote: boolean;
   commandedPose: FreyaPose | null;
   onOpenNote: () => void;
@@ -26,6 +27,7 @@ const AFFECTION_OPTIONS: readonly { type: AffectionType; label: string; emoji: s
  *   (Kiss & Hug pop to the left on hover / long-press so menus never collide).
  */
 export function SideFloatingButtons({
+  level,
   hasUnreadNote,
   commandedPose,
   onOpenNote,
@@ -97,6 +99,7 @@ export function SideFloatingButtons({
       {/* Bottom-Right Stack: Chat Bubble Pose Commands cleanly above Heart */}
       <div className="safe-bottom pointer-events-auto absolute bottom-[86px] right-3 z-20 flex flex-col items-center gap-2.5">
         <PoseCommandButton
+          level={level}
           commandedPose={commandedPose}
           onCommandPose={onCommandPose}
           onMenuOpenChange={(isOpen) => { if (isOpen) closeMenu(); }}

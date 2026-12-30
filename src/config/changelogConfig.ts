@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.28.0';
+export const APP_VERSION = '0.29.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.29.0',
+    date: 'Dec 31, 2026',
+    title: 'Level Rewards & Fair Economy',
+    highlights: [
+      'Earn ₱ from mini-games & leveling up! Tap your Level badge to view unlocks, free gifts, and milestone bonuses!',
+      'Care actions (petting, feeding, bath & potty) award XP without free coins',
+      'New unlock progression for Mini-Game, pose commands, gourmet treats & free Wardrobe/Decor gifts'
+    ]
+  },
   {
     version: '0.28.0',
     date: 'Dec 31, 2026',
