@@ -140,6 +140,17 @@ export const GAME_CONFIG = {
   maxActiveParticles: 24,
   toastDurationMs: 1750,
 
+  /** Bottom nav stat gain count-up, glitter particles, and percentage badge timings. */
+  statFeedback: {
+    countUpStepMs: 40,
+    countUpMinStepMs: 16,
+    countUpMaxDurationMs: 1100,
+    percentShowDurationMs: 2600,
+    allPercentShowDurationMs: 3200,
+    percentHoldAfterGainMs: 1500,
+    glitterDurationMs: 1350
+  },
+
   actionBarItems: [
     { id: 'feed', label: 'Feed', accentBg: '#FFE8D4', accentText: '#C9672A', hint: 'Choose a treat for Freya!' },
     { id: 'pet', label: 'Pet', accentBg: '#FFE1DC', accentText: '#C95443', hint: 'Freya loves head pats!' },

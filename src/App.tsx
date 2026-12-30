@@ -165,7 +165,7 @@ export function App() {
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}
         {!activePlayer && <PlayerGateModal mode="gate" currentPlayer={null} onUnlock={handleUnlockPlayer} />}
-        {!isFullScreenOverlay && <ActionBar activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} onOpenDecorate={handleOpenDecorate} onOpenMiniGame={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
+        {!isFullScreenOverlay && <ActionBar activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} syncStatus={syncStatus} onOpenDecorate={handleOpenDecorate} onOpenMiniGame={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
       </main>
     </div>
   );

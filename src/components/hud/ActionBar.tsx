@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Gamepad2, Moon } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
-import type { ActiveRoom, PetNeeds } from '../../types/game';
+import { useStatFeedback } from '../../hooks/useStatFeedback';
+import type { ActiveRoom, PetNeeds, SyncStatus } from '../../types/game';
 import { LiquidNavButton } from './LiquidNavButton';
 import { ArmchairIcon, ForkSpoonIcon, HappyFaceIcon, ToiletIcon } from './NavIcons';
 
@@ -9,6 +10,7 @@ interface ActionBarProps {
   activeRoom: ActiveRoom;
   isDecorateOpen: boolean;
   needs: PetNeeds;
+  syncStatus?: SyncStatus;
   onOpenDecorate: () => void;
   onOpenMiniGame: () => void;
   onSelectRoom: (room: ActiveRoom) => void;
@@ -21,8 +23,9 @@ const LONG_PRESS_MS = 380;
  * Main House reveals the Mini-Game button above it on PC hover (seamless bridge) or touch long-press (~380ms).
  */
 export function ActionBar({
-  activeRoom, isDecorateOpen, needs, onOpenDecorate, onOpenMiniGame, onSelectRoom
+  activeRoom, isDecorateOpen, needs, syncStatus = 'local', onOpenDecorate, onOpenMiniGame, onSelectRoom
 }: ActionBarProps) {
+  const feedback = useStatFeedback(needs, syncStatus);
   const [showMiniGame, setShowMiniGame] = useState(false);
   const [pinnedByTouch, setPinnedByTouch] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
@@ -61,13 +64,18 @@ export function ActionBar({
     if (Math.hypot(e.clientX - holdStartRef.current.x, e.clientY - holdStartRef.current.y) > 12) clearHoldTimer();
   };
 
+  const handleRoomSelect = (room: ActiveRoom) => {
+    feedback.notifyRoomTap(room, activeRoom === room && !isDecorateOpen);
+    closeMenu();
+    onSelectRoom(room);
+  };
+
   const handleHouseClick = () => {
     if (longPressedRef.current) {
       longPressedRef.current = false;
       return;
     }
-    closeMenu();
-    onSelectRoom('house');
+    handleRoomSelect('house');
   };
 
   return (
@@ -96,7 +104,7 @@ export function ActionBar({
           >
             {/* Invisible pb-2.5 bridge keeps hover alive moving cursor upward */}
             <div
-              className={`absolute bottom-full left-1/2 -translate-x-1/2 pb-2.5 transition-all duration-200 ease-out ${
+              className={`absolute bottom-full left-1/2 z-30 -translate-x-1/2 pb-2.5 transition-all duration-200 ease-out ${
                 showMiniGame ? 'pointer-events-auto translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-3 scale-75 opacity-0'
               }`}
               aria-hidden={!showMiniGame}
@@ -123,7 +131,9 @@ export function ActionBar({
             >
               <LiquidNavButton
                 label="Main House"
-                value={needs.happiness}
+                value={feedback.displayPercent.house}
+                showPercent={feedback.showPercent.house && !showMiniGame}
+                isGlittering={feedback.isGlittering.house}
                 isActive={activeRoom === 'house' && !isDecorateOpen}
                 onClick={handleHouseClick}
                 icon={<HappyFaceIcon faceColor={cozy.cream} strokeColor={g.happyIconStroke} />}
@@ -132,26 +142,26 @@ export function ActionBar({
           </div>
 
           <LiquidNavButton
-            label="Kitchen"
-            value={needs.hunger}
+            label="Kitchen" value={feedback.displayPercent.kitchen}
+            showPercent={feedback.showPercent.kitchen} isGlittering={feedback.isGlittering.kitchen}
             isActive={activeRoom === 'kitchen' && !isDecorateOpen}
-            onClick={() => { closeMenu(); onSelectRoom('kitchen'); }}
+            onClick={() => handleRoomSelect('kitchen')}
             icon={<ForkSpoonIcon color={cozy.cream} />}
           />
 
           <LiquidNavButton
-            label="Toilet"
-            value={needs.hygiene}
+            label="Toilet" value={feedback.displayPercent.toilet}
+            showPercent={feedback.showPercent.toilet} isGlittering={feedback.isGlittering.toilet}
             isActive={activeRoom === 'toilet' && !isDecorateOpen}
-            onClick={() => { closeMenu(); onSelectRoom('toilet'); }}
+            onClick={() => handleRoomSelect('toilet')}
             icon={<ToiletIcon color={cozy.cream} />}
           />
 
           <LiquidNavButton
-            label="Bedroom"
-            value={needs.energy}
+            label="Bedroom" value={feedback.displayPercent.bedroom}
+            showPercent={feedback.showPercent.bedroom} isGlittering={feedback.isGlittering.bedroom}
             isActive={activeRoom === 'bedroom' && !isDecorateOpen}
-            onClick={() => { closeMenu(); onSelectRoom('bedroom'); }}
+            onClick={() => handleRoomSelect('bedroom')}
             icon={<Moon className="h-[26px] w-[26px]" style={{ fill: cozy.cream, color: cozy.cream }} />}
           />
         </div>

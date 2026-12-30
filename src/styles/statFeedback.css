@@ -1,0 +1,85 @@
+/* GPU-friendly sparkle particles & subtle rim shimmer for bottom nav stat gains */
+
+@keyframes frae-stat-sparkle {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.35) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--sx, 0px) * 0.35), calc(var(--sy, -28px) * 0.28))
+      scale(var(--sc, 1)) rotate(calc(var(--rot, 25deg) * 0.35));
+  }
+  58% {
+    opacity: 0.96;
+    transform: translate(calc(-50% + var(--sx, 0px) * 0.78), calc(var(--sy, -28px) * 0.74))
+      scale(calc(var(--sc, 1) * 1.16)) rotate(calc(var(--rot, 25deg) * 0.75));
+  }
+  80% {
+    opacity: 0.55;
+    transform: translate(calc(-50% + var(--sx, 0px) * 0.92), calc(var(--sy, -28px) * 0.9))
+      scale(calc(var(--sc, 1) * 0.8)) rotate(var(--rot, 25deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sx, 0px)), var(--sy, -28px))
+      scale(0.25) rotate(calc(var(--rot, 25deg) * 1.25));
+  }
+}
+
+.stat-sparkle-particle {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: frae-stat-sparkle var(--dur, 920ms) ease-out var(--delay, 0ms) infinite;
+}
+
+@keyframes frae-stat-glitter-dot {
+  0%, 100% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--sx, 0px) * 0.5), calc(var(--sy, -22px) * 0.45)) scale(1.1);
+  }
+  72% {
+    opacity: 0.7;
+    transform: translate(calc(-50% + var(--sx, 0px)), var(--sy, -22px)) scale(0.65);
+  }
+}
+
+.stat-glitter-dot {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: frae-stat-glitter-dot var(--dur, 840ms) ease-out var(--delay, 0ms) infinite;
+}
+
+@keyframes frae-btn-glitter-pulse {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.08);
+  }
+}
+
+.stat-btn-glitter {
+  animation: frae-btn-glitter-pulse 640ms ease-in-out infinite;
+}
+
+@keyframes frae-rim-shimmer {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+.stat-glitter-rim {
+  will-change: transform, opacity;
+  animation: frae-rim-shimmer 700ms ease-in-out infinite;
+}
+
