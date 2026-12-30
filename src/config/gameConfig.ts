@@ -94,6 +94,8 @@ export const GAME_CONFIG = {
     activityLog: [],
     soundMuted: false,
     bgmMuted: false,
+    bgmVolume: 0.75,
+    sfxVolume: 0.85,
     radioSpotifyUrl: null,
     radioUpdatedBy: null,
     totalTouches: 0

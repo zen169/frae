@@ -112,12 +112,21 @@ export function appendActivity(
   return [entry, ...log].slice(0, COUPLE_CONFIG.maxActivityLog);
 }
 
-/** Merge a partial persisted/remote document safely onto defaults, preserving device-local audio toggles. */
+export interface LocalAudioPrefs {
+  soundMuted: boolean;
+  bgmMuted: boolean;
+  bgmVolume: number;
+  sfxVolume: number;
+}
+
+const clampUnit = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+
+/** Merge a partial persisted/remote document safely onto defaults, preserving device-local audio prefs. */
 export function mergeGameState(
   parsed: Partial<GameState> | null | undefined,
   now: number = Date.now(),
-  localSoundMuted?: boolean,
-  localBgmMuted?: boolean
+  localAudio?: LocalAudioPrefs
 ): GameState {
   const base = structuredClone(GAME_CONFIG.startingState);
   const src = parsed ?? {};
@@ -137,8 +146,10 @@ export function mergeGameState(
     highScore: typeof src.highScore === 'number' ? src.highScore : 0,
     streak: normalizeStreak(src.streak, now),
     activityLog: Array.isArray(src.activityLog) ? src.activityLog.slice(0, COUPLE_CONFIG.maxActivityLog) : [],
-    soundMuted: localSoundMuted ?? Boolean(src.soundMuted),
-    bgmMuted: localBgmMuted ?? Boolean(src.bgmMuted),
+    soundMuted: localAudio ? localAudio.soundMuted : Boolean(src.soundMuted),
+    bgmMuted: localAudio ? localAudio.bgmMuted : Boolean(src.bgmMuted),
+    bgmVolume: localAudio ? clampUnit(localAudio.bgmVolume, base.bgmVolume) : clampUnit(src.bgmVolume, base.bgmVolume),
+    sfxVolume: localAudio ? clampUnit(localAudio.sfxVolume, base.sfxVolume) : clampUnit(src.sfxVolume, base.sfxVolume),
     radioSpotifyUrl: typeof src.radioSpotifyUrl === 'string' ? (parseSpotifyEmbed(src.radioSpotifyUrl)?.canonicalUrl ?? null) : null,
     radioUpdatedBy: typeof src.radioUpdatedBy === 'string' ? src.radioUpdatedBy : null
   };

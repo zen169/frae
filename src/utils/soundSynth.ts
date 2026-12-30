@@ -1,6 +1,7 @@
 import type { SoundKind } from '../types/game';
 
 let fallbackSprayBuf: AudioBuffer | null = null;
+let synthVolumeScale = 1;
 
 /** Seamless 2-second warm pink-ish shower noise loop fallback (zero envelope dips). */
 export function buildFallbackSprayBuffer(ctx: AudioContext): AudioBuffer {
@@ -19,31 +20,35 @@ export function buildFallbackSprayBuffer(ctx: AudioContext): AudioBuffer {
 }
 
 function tone(ctx: AudioContext, type: OscillatorType, f0: number, f1: number, t0: number, dur: number, peak: number): void {
+  const scaled = Math.max(0.0001, peak * synthVolumeScale);
   const osc = ctx.createOscillator(), g = ctx.createGain();
   osc.type = type; osc.frequency.setValueAtTime(f0, t0);
   osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.025, dur * 0.25));
+  g.gain.exponentialRampToValueAtTime(scaled, t0 + Math.min(0.025, dur * 0.25));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   osc.connect(g); g.connect(ctx.destination);
   osc.start(t0); osc.stop(t0 + dur + 0.02);
 }
 
 function noiseBurst(ctx: AudioContext, t0: number, dur: number, f0: number, f1: number, q: number, peak: number): void {
+  const scaled = Math.max(0.0001, peak * synthVolumeScale);
   const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
   const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   src.buffer = buf; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t0);
   if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
-  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.05, dur * 0.25));
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(scaled, t0 + Math.min(0.05, dur * 0.25));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(f); f.connect(g); g.connect(ctx.destination);
   src.start(t0); src.stop(t0 + dur + 0.02);
 }
 
 /** Synthesized Web Audio fallback for every one-shot SFX cue. */
-export function playSynthFallback(ctx: AudioContext, kind: SoundKind): void {
+export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScale = 1): void {
+  if (volumeScale <= 0) return;
+  synthVolumeScale = Math.max(0, Math.min(1, volumeScale));
   const now = ctx.currentTime;
   switch (kind) {
     case 'yip': case 'bark':

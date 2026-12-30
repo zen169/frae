@@ -1,0 +1,112 @@
+/**
+ * Single source of truth for app versioning & stacked "What's New" entries.
+ *
+ * To ship a new update:
+ * 1. Bump `APP_VERSION` (Vite automatically emits `dist/version.json` to match).
+ * 2. Prepend a new entry at the top of `CHANGELOG_ENTRIES`.
+ */
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  highlights: readonly string[];
+}
+
+export const APP_VERSION = '0.25.0';
+export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
+
+/**
+ * Fallback floor for existing devices that predate `frae_last_seen_version`:
+ * entries strictly newer than this version (0.24.0 & 0.25.0) are stacked on first open.
+ */
+const FIRST_RUN_AFTER_VERSION = '0.23.0';
+
+/** Ordered newest first. */
+export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.25.0',
+    date: 'Dec 30, 2026',
+    title: 'Auto-Update, What\u2019s New & Volume Bars',
+    highlights: [
+      'Automatic mobile PWA updates with a quick refresh notice when you reopen Frae',
+      'Stacked "What\u2019s New" modal so you never miss updates between visits',
+      'Smooth Music & Sound Effects volume sliders (0%\u2013100%) with quick-mute icons',
+      'Cleaner Settings menu with version info, Update History, and Check for Updates'
+    ]
+  },
+  {
+    version: '0.24.0',
+    date: 'Dec 29, 2026',
+    title: '3D Spotify Radio & Smooth Shower',
+    highlights: [
+      'Clickable 3D retro living room radio with a live-synced Spotify mini-player',
+      'Cozy game music smoothly fades out while Spotify plays and returns when stopped',
+      'Continuous looping shower spray audio during bath rinsing'
+    ]
+  },
+  {
+    version: '0.23.0',
+    date: 'Dec 28, 2026',
+    title: '18 Sound Effects, Cozy Music & Flies',
+    highlights: [
+      'Preloaded cozy background music loop with gentle sleep ducking',
+      '17 playful sound effects for eating, bath, potty, wardrobe, boops, and coins',
+      'Orbiting 3D buzzing flies appear when Freya needs a bath'
+    ]
+  },
+  {
+    version: '0.22.0',
+    date: 'Dec 27, 2026',
+    title: 'Live Stat Count-Up & Glitter Bars',
+    highlights: [
+      'Bottom room bars smoothly count up 1% at a time when stats increase',
+      'Rising golden sparkle glitter and soft rim glow celebrate every boost',
+      'Clean floating percentages with smart tap-to-reveal timing'
+    ]
+  },
+  {
+    version: '0.21.0',
+    date: 'Dec 26, 2026',
+    title: 'Cloud-Foam Face Bath & Smooth Rinsing',
+    highlights: [
+      '35 puffy full-coverage cloud-foam slots that blend smoothly between soaps',
+      'Bouncy re-soap pop animation with floating translucent bath bubbles',
+      'Progressive shower rinsing so foam and dirt clear cleanly together'
+    ]
+  }
+];
+
+/** Compare dotted numeric versions (`a > b` -> positive, `a < b` -> negative, equal -> `0`). */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const pb = b.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/** Collect every changelog entry newer than `lastSeenVersion`, newest first. */
+export function getMissedChangelogEntries(lastSeenVersion: string | null): ChangelogEntry[] {
+  const baseline = lastSeenVersion && lastSeenVersion.trim() ? lastSeenVersion.trim() : FIRST_RUN_AFTER_VERSION;
+  return CHANGELOG_ENTRIES.filter((entry) => compareVersions(entry.version, baseline) > 0);
+}
+
+export function loadLastSeenVersion(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_SEEN_VERSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastSeenVersion(version: string = APP_VERSION): void {
+  try {
+    window.localStorage.setItem(LAST_SEEN_VERSION_KEY, version);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+

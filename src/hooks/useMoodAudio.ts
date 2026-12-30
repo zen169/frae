@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { MOOD_AUDIO_CONFIG } from '../config/soundConfig';
 import type { PetNeeds, ToiletPhase, UiMode } from '../types/game';
-import { playSound, syncBgm } from '../utils/sound';
+import { playSound, syncBgm, syncSfx } from '../utils/sound';
 
 interface UseMoodAudioParams {
   bgmMuted: boolean;
+  bgmVolume: number;
   hasSpotifyRadio: boolean;
   soundMuted: boolean;
+  sfxVolume: number;
   isSleeping: boolean;
   isWardrobe: boolean;
   uiMode: UiMode;
@@ -18,20 +20,26 @@ interface UseMoodAudioParams {
 const randBetween = (minMs: number, maxMs: number) => minMs + Math.random() * (maxMs - minMs);
 
 /**
- * Coordinates cozy BGM loop/ducking, Wardrobe cabinet open/close cues,
+ * Coordinates cozy BGM loop/ducking, SFX volume scaling, Wardrobe cabinet cues,
  * sleeping snores, hungry tummy growls, and dirty buzzing fly audio.
  */
 export function useMoodAudio({
-  bgmMuted, hasSpotifyRadio, soundMuted, isSleeping, isWardrobe, uiMode, toiletPhase, anyModal, needs
+  bgmMuted, bgmVolume, hasSpotifyRadio, soundMuted, sfxVolume, isSleeping, isWardrobe, uiMode, toiletPhase, anyModal, needs
 }: UseMoodAudioParams): void {
   const prevWardrobeRef = useRef(isWardrobe);
-  const soundMutedRef = useRef(soundMuted);
-  soundMutedRef.current = soundMuted;
+  const effectiveSfxMuted = soundMuted || sfxVolume <= 0;
+  const soundMutedRef = useRef(effectiveSfxMuted);
+  soundMutedRef.current = effectiveSfxMuted;
 
   // Pause/fade out built-in cozy BGM automatically while Spotify Radio is active.
   useEffect(() => {
-    syncBgm(bgmMuted || hasSpotifyRadio, isSleeping);
-  }, [bgmMuted, hasSpotifyRadio, isSleeping]);
+    syncBgm(bgmMuted || hasSpotifyRadio, isSleeping, bgmVolume);
+  }, [bgmMuted, bgmVolume, hasSpotifyRadio, isSleeping]);
+
+  // Keep global SFX & continuous shower spray gain synchronized with device-local slider.
+  useEffect(() => {
+    syncSfx(soundMuted, sfxVolume);
+  }, [soundMuted, sfxVolume]);
 
   // Play cabinet open / close on every Wardrobe enter/exit transition.
   useEffect(() => {
@@ -47,7 +55,7 @@ export function useMoodAudio({
 
   // Gentle periodic snore while Freya sleeps.
   useEffect(() => {
-    if (!isSleeping || soundMuted) return;
+    if (!isSleeping || effectiveSfxMuted) return;
     let timer = 0;
     const schedule = (first: boolean) => {
       const wait = first
@@ -60,11 +68,11 @@ export function useMoodAudio({
     };
     schedule(true);
     return () => window.clearTimeout(timer);
-  }, [isSleeping, soundMuted]);
+  }, [isSleeping, effectiveSfxMuted]);
 
   // Hungry stomach rumble every ~18–26s when awake in normal room mode.
   useEffect(() => {
-    if (!isHungry || soundMuted) return;
+    if (!isHungry || effectiveSfxMuted) return;
     let timer = 0;
     const schedule = () => {
       timer = window.setTimeout(() => {
@@ -74,11 +82,11 @@ export function useMoodAudio({
     };
     schedule();
     return () => window.clearTimeout(timer);
-  }, [isHungry, soundMuted]);
+  }, [isHungry, effectiveSfxMuted]);
 
   // Periodic soft buzzing fly sound when dirty (<50%, slightly more frequent <30%).
   useEffect(() => {
-    if (!isDirty || soundMuted) return;
+    if (!isDirty || effectiveSfxMuted) return;
     let timer = 0;
     const schedule = (first: boolean) => {
       const minMs = isVeryDirty ? MOOD_AUDIO_CONFIG.fliesStrongMinMs : MOOD_AUDIO_CONFIG.fliesMinMs;
@@ -90,6 +98,6 @@ export function useMoodAudio({
     };
     schedule(true);
     return () => window.clearTimeout(timer);
-  }, [isDirty, isVeryDirty, soundMuted]);
+  }, [isDirty, isVeryDirty, effectiveSfxMuted]);
 }
 

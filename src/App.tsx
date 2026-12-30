@@ -16,13 +16,16 @@ import { RadioModal } from './components/modals/RadioModal';
 import { ReviveStreakModal } from './components/modals/ReviveStreakModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { StickyNoteModal } from './components/modals/StickyNoteModal';
+import { WhatsNewModal } from './components/modals/WhatsNewModal';
 import type { RoomWhipState } from './components/pet/CameraRig';
 import { PetCanvas } from './components/pet/PetCanvas';
 import { RoomBackdrop } from './components/room/RoomBackdrop';
 import { RoomTransitionOverlay } from './components/room/RoomTransitionOverlay';
 import { WardrobeOverlay } from './components/wardrobe/WardrobeOverlay';
+import { APP_VERSION } from './config/changelogConfig';
 import { GAME_CONFIG } from './config/gameConfig';
 import { THEME_CONFIG } from './config/themeConfig';
+import { useAppUpdates } from './hooks/useAppUpdates';
 import { useBathSession } from './hooks/useBathSession';
 import { useGameState } from './hooks/useGameState';
 import { useMoodAudio } from './hooks/useMoodAudio';
@@ -35,10 +38,10 @@ import { clearDeviceProfile, loadDevicePlayer, saveDevicePlayer } from './utils/
 import { playSound, unlockAudio } from './utils/sound';
 import { parseSpotifyEmbed } from './utils/spotifyEmbed';
 
-const READ_LOG_KEY = 'frae_last_read_log_at', READ_NOTE_KEY = 'frae_last_read_note_at';
-const ROOM_ORDER: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
+const READ_LOG_KEY = 'frae_last_read_log_at', READ_NOTE_KEY = 'frae_last_read_note_at', ROOM_ORDER: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
 const readTs = (k: string) => { try { return Number(localStorage.getItem(k) ?? '0') || 0; } catch { return 0; } };
 const writeTs = (k: string, v: number) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
+const noopModelStatus = () => {};
 
 export function App() {
   const [activePlayer, setActivePlayer] = useState<CouplePlayer | null>(() => loadDevicePlayer());
@@ -55,8 +58,8 @@ export function App() {
   const [decorSlot, setDecorSlot] = useState<string | null>(null), [decorPreviewItemId, setDecorPreviewItemId] = useState<string | null>(null);
   const [bathMode, setBathMode] = useState(false), [showPlay, setShowPlay] = useState(false), [showNote, setShowNote] = useState(false), [showRadio, setShowRadio] = useState(false);
   const [showLog, setShowLog] = useState(false), [showSettings, setShowSettings] = useState(false), [showSwitcher, setShowSwitcher] = useState(false);
-  const [lastReadLogAt, setLastReadLogAt] = useState(() => readTs(READ_LOG_KEY)), [lastReadNoteAt, setLastReadNoteAt] = useState(() => readTs(READ_NOTE_KEY));
-  const [affectionBanner, setAffectionBanner] = useState<string | null>(null), [happyPulseId, setHappyPulseId] = useState(0), [eatingTrigger, setEatingTrigger] = useState(0), [usingCustomGlb, setUsingCustomGlb] = useState(false);
+  const [lastReadLogAt, setLastReadLogAt] = useState(() => readTs(READ_LOG_KEY)), [lastReadNoteAt, setLastReadNoteAt] = useState(() => readTs(READ_NOTE_KEY)), [affectionBanner, setAffectionBanner] = useState<string | null>(null);
+  const [happyPulseId, setHappyPulseId] = useState(0), [eatingTrigger, setEatingTrigger] = useState(0), appUpdates = useAppUpdates(Boolean(activePlayer));
   const closeOverlays = useCallback(() => { setShowNote(false); setShowLog(false); setShowSettings(false); setShowRadio(false); setUiMode('room'); setDecorSlot(null); setDecorPreviewItemId(null); setBathMode(false); fx.clearBubbles(); }, [fx.clearBubbles]);
 
   const actions = useRoomActions({ gs, fx, soundMuted: state.soundMuted, setBathMode, setShowPlay, setHappyPulseId, setEatingTrigger, closeOverlays });
@@ -119,8 +122,8 @@ export function App() {
   const hasUnreadNote = Boolean(state.stickyNote.text.trim() && state.stickyNote.updatedAt > lastReadNoteAt && (!activePlayer || state.stickyNote.author !== activePlayer.name));
   const showRevive = Boolean(activePlayer && displayStreak.pendingBrokenCount && displayStreak.revivesLeft > 0);
   const spotifyParsed = state.radioSpotifyUrl ? parseSpotifyEmbed(state.radioSpotifyUrl) : null;
-  const anyModal = showPlay || showNote || showLog || showSettings || showRadio || showSwitcher || showRevive || !activePlayer;
-  useMoodAudio({ bgmMuted: state.bgmMuted, hasSpotifyRadio: Boolean(spotifyParsed), soundMuted: state.soundMuted, isSleeping: state.isSleeping, isWardrobe, uiMode, toiletPhase: toilet.toiletPhase, anyModal, needs: displayNeeds });
+  const anyModal = showPlay || showNote || showLog || showSettings || showRadio || showSwitcher || showRevive || Boolean(appUpdates.whatsNew) || !activePlayer;
+  useMoodAudio({ bgmMuted: state.bgmMuted, bgmVolume: state.bgmVolume, hasSpotifyRadio: Boolean(spotifyParsed), soundMuted: state.soundMuted, sfxVolume: state.sfxVolume, isSleeping: state.isSleeping, isWardrobe, uiMode, toiletPhase: toilet.toiletPhase, anyModal, needs: displayNeeds });
   const handleOpenRadio = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setShowRadio(true); }, [closeOverlays, state.soundMuted]);
   const handleSetRadio = useCallback((url: string | null) => { gs.setRadioTrack(url); playSound('tap', state.soundMuted); fx.showToast(url ? 'Spotify Radio updated!' : 'Playing cozy game music!'); }, [fx.showToast, gs.setRadioTrack, state.soundMuted]);
   const effectiveWardrobe = isWardrobe ? { ...state.equippedWardrobe, [wardrobeCategory]: previewItemId } : state.equippedWardrobe;
@@ -139,7 +142,7 @@ export function App() {
           foodPointerRef={foodPointerRef} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} commandedPose={poseCmd.commandedPose} spinTrigger={poseCmd.spinTrigger} soundMuted={state.soundMuted} isPlayingMusic={Boolean(spotifyParsed) || !state.bgmMuted} isSpotifyActive={Boolean(spotifyParsed)}
           onSelectDecorSlot={handleSelectDecorSlot} onClickHouseRadio={handleOpenRadio} onClickKitchenFridge={handleOpenFoodStore} onClickBathroomTub={handleClickBathroomTub} onClickBathroomBooth={() => { poseCmd.clearPoseCommand(); toilet.startToiletSequence(); }}
           onSetOnBed={handleSetOnBed} onClickBedroomBed={handleClickBedroomBed} onClickBedroomLamp={handleToggleLamp}
-          onClickBedroomCabinet={handleOpenWardrobe} onClearPoseCommand={poseCmd.clearPoseCommand} onCustomModelStatus={setUsingCustomGlb}
+          onClickBedroomCabinet={handleOpenWardrobe} onClearPoseCommand={poseCmd.clearPoseCommand} onCustomModelStatus={noopModelStatus}
           onTouchPart={(part, x, y) => { poseCmd.clearSleepCommand(); actions.handleTouchPart(part, x, y); }}
         />
         <RoomTransitionOverlay activeRoom={activeRoom} isSleeping={state.isSleeping} onSwapRoom={handleSwapRoom} />
@@ -147,6 +150,7 @@ export function App() {
         <ParticleLayer particles={fx.particles} />
         {affectionBanner && <div className="toast-pop pointer-events-none absolute left-1/2 top-[90px] z-30 whitespace-nowrap rounded-full border border-[#EBB0A3] bg-[#FBE6E0]/95 px-3.5 py-1 text-xs font-bold text-[#943B2E] shadow-md backdrop-blur-md">{affectionBanner}</div>}
         {fx.toast && <div key={fx.toast.id} className="toast-pop pointer-events-none absolute left-1/2 top-[118px] z-30 whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-bold shadow-md backdrop-blur-md" style={{ backgroundColor: hud.surface, borderColor: hud.border, color: hud.textPrimary }}>{fx.toast.text}</div>}
+        {appUpdates.updateToast && <div role="status" className="pointer-events-none absolute left-1/2 top-4 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#C9B9FA] bg-[#5F4EA3]/95 px-4 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md">{appUpdates.updateToast}</div>}
 
         {!isFullScreenOverlay && <TopHud level={state.level} xpProgress={xpProgress} coins={state.coins} streak={displayStreak} hasUnreadLog={hasUnreadLog} onOpenLog={handleOpenLog} onOpenSettings={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowSettings(true); }} onPressStreak={() => playSound('tap', state.soundMuted)} />}
         {spotifyParsed && activePlayer && <SpotifyMiniPlayer embedUrl={spotifyParsed.embedUrl} updatedBy={state.radioUpdatedBy} compactMode={isModeOverlay || anyModal} onOpenRadio={handleOpenRadio} onStop={() => handleSetRadio(null)} />}
@@ -159,7 +163,8 @@ export function App() {
         {showNote && <StickyNoteModal note={state.stickyNote} onSave={(text, color) => { const now = Date.now(); setLastReadNoteAt(now); writeTs(READ_NOTE_KEY, now); actions.handleSaveNote(text, color); }} onClose={() => setShowNote(false)} />}
         {showRadio && <RadioModal currentUrl={state.radioSpotifyUrl} updatedBy={state.radioUpdatedBy} onPlaySpotify={(url) => handleSetRadio(url)} onUseCozyMusic={() => handleSetRadio(null)} onClose={() => setShowRadio(false)} />}
         {showLog && <ActivityLogModal items={state.activityLog} onClose={() => setShowLog(false)} />}
-        {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} bgmMuted={state.bgmMuted} usingCustomGlb={usingCustomGlb} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onToggleBgmMute={gs.toggleBgmMute} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onClose={() => setShowSettings(false)} />}
+        {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} bgmMuted={state.bgmMuted} bgmVolume={state.bgmVolume} sfxVolume={state.sfxVolume} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onToggleBgmMute={gs.toggleBgmMute} onChangeBgmVolume={gs.setBgmVolume} onChangeSfxVolume={gs.setSfxVolume} onOpenWhatsNew={() => { playSound('tap', state.soundMuted); setShowSettings(false); appUpdates.openHistory(); }} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onClose={() => setShowSettings(false)} />}
+        {appUpdates.whatsNew && activePlayer && <WhatsNewModal entries={appUpdates.whatsNew.entries} mode={appUpdates.whatsNew.mode} currentVersion={APP_VERSION} onDismiss={() => { playSound('tap', state.soundMuted); appUpdates.dismissWhatsNew(); }} />}
         {showPlay && <MiniGameModal highScore={state.highScore} soundMuted={state.soundMuted} onComplete={actions.handleMiniGameComplete} onClose={() => setShowPlay(false)} />}
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}
