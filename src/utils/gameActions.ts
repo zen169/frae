@@ -161,3 +161,10 @@ export function applyStartFreshAction(prev: GameState, now: number): GameState {
   const base = applyElapsedDecay(prev, now);
   return { ...base, streak: dismissBrokenStreak(base.streak, now), lastUpdatedAt: now };
 }
+
+export function applySetRadioAction(prev: GameState, spotifyUrl: string | null, actor: string, now: number): GameState {
+  const base = applyElapsedDecay(prev, now);
+  const msg = spotifyUrl ? 'put a Spotify track on the radio' : 'switched back to cozy game music';
+  const log = appendActivity(base.activityLog, 'radio', actor, spotifyUrl ? '\uD83D\uDCFB' : '\uD83C\uDFB5', msg, now);
+  return { ...base, radioSpotifyUrl: spotifyUrl, radioUpdatedBy: spotifyUrl ? actor : null, activityLog: log, lastUpdatedAt: now };
+}

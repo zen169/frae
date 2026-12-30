@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Plane, Raycaster, Vector2, Vector3, type Group, type MeshStandardMaterial } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
-import { playSound } from '../../utils/sound';
+import { startWaterSpray, stopWaterSpray } from '../../utils/sound';
 
 interface ShowerRail3DProps {
   isBath: boolean;
@@ -34,15 +34,18 @@ export function ShowerRail3D({
   const faceRef = useRef<MeshStandardMaterial>(null);
   const ringRef = useRef<Group>(null);
   const pointerIdRef = useRef<number | null>(null);
-  const sprayTimerRef = useRef<number | null>(null);
   const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
   const [hovered, setHovered] = useState(false);
 
   const stopSpray = () => {
-    if (sprayTimerRef.current !== null) { window.clearInterval(sprayTimerRef.current); sprayTimerRef.current = null; }
+    stopWaterSpray();
     pointerIdRef.current = null; isSprayingRef.current = false; isDraggingBathControlRef.current = false;
   };
   useEffect(() => { if (!isBath) { stopSpray(); setHovered(false); } }, [isBath]);
+  useEffect(() => {
+    if (!isSprayingRef.current) return;
+    if (soundMuted) stopWaterSpray(); else startWaterSpray(false);
+  }, [soundMuted, isSprayingRef]);
   useEffect(() => {
     if (!isBath) return;
     document.body.style.cursor = pointerIdRef.current !== null ? 'grabbing' : hovered ? 'grab' : 'auto';
@@ -66,14 +69,17 @@ export function ShowerRail3D({
       stopSpray();
       document.body.style.cursor = 'auto';
     };
+    const onBlur = () => { stopSpray(); document.body.style.cursor = 'auto'; };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       stopSpray();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, [camera, gl, rail.maxXLocal, rail.minXLocal, rail.zLocal, tubPos]);
 
@@ -84,12 +90,7 @@ export function ShowerRail3D({
     isDraggingBathControlRef.current = true;
     isSprayingRef.current = true;
     document.body.style.cursor = 'grabbing';
-    playSound('waterSpray', soundMutedRef.current);
-    if (sprayTimerRef.current !== null) window.clearInterval(sprayTimerRef.current);
-    sprayTimerRef.current = window.setInterval(
-      () => playSound('waterSpray', soundMutedRef.current),
-      BATHROOM_CONFIG.bathMode.rinseSfxIntervalMs
-    );
+    startWaterSpray(soundMutedRef.current);
   };
 
   useFrame(({ clock }, rawDelta) => {

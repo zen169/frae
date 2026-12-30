@@ -44,6 +44,7 @@ export async function pushRoomState(state: GameState): Promise<void> {
   try {
     const clean = JSON.parse(JSON.stringify(state)) as Partial<GameState>;
     delete clean.soundMuted;
+    delete clean.bgmMuted;
     await setDoc(ref, clean, { merge: true });
   } catch (err) {
     console.warn('[Frae] Failed to push room state to Firestore:', err);

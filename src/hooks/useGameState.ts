@@ -11,7 +11,7 @@ import type {
 import {
   applyAffectionAction, applyBathAction, applyBuyAndEquipRoomDecorAction,
   applyBuyFoodAction, applyClothingShopAction, applyFeedFromInventoryAction,
-  applyFinishBathAction, applyMiniGameAction, applyReviveAction, applySetRoomDecorSlotAction,
+  applyFinishBathAction, applyMiniGameAction, applyReviveAction, applySetRadioAction, applySetRoomDecorSlotAction,
   applySetWardrobeSlotAction, applySleepAction, applyStartFreshAction,
   applyStickyNoteAction, applyTouchAction, applyUseToiletBoothAction, type RewardResult
 } from '../utils/gameActions';
@@ -162,6 +162,10 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     commit({ ...stateRef.current, bgmMuted: !stateRef.current.bgmMuted }, false);
   }, [commit]);
 
+  const setRadioTrack = useCallback((spotifyUrl: string | null) => {
+    commit(applySetRadioAction(stateRef.current, spotifyUrl, actor, Date.now()));
+  }, [actor, commit]);
+
   const displayNeeds = useMemo(() => computeDecayedNeeds(state, nowTs), [state, nowTs]);
   const displayStreak = useMemo(() => normalizeStreak(state.streak, nowTs), [state.streak, nowTs]);
   const xpNeeded = getXpForNextLevel(state.level);
@@ -169,6 +173,6 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: Math.min(1, Math.max(0, state.xp / xpNeeded)),
     rewardTouch, buyFood, feedFromInventory, popBathBubble, useToiletBooth: toiletBooth, finishBath, toggleSleep,
     buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, setRoomDecorSlot, finishMiniGame,
-    updateStickyNote, sendAffection, reviveStreak, startFreshStreak, toggleMute, toggleBgmMute
+    updateStickyNote, sendAffection, reviveStreak, startFreshStreak, toggleMute, toggleBgmMute, setRadioTrack
   };
 }

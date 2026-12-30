@@ -5,6 +5,7 @@ import { playSound, syncBgm } from '../utils/sound';
 
 interface UseMoodAudioParams {
   bgmMuted: boolean;
+  hasSpotifyRadio: boolean;
   soundMuted: boolean;
   isSleeping: boolean;
   isWardrobe: boolean;
@@ -21,16 +22,16 @@ const randBetween = (minMs: number, maxMs: number) => minMs + Math.random() * (m
  * sleeping snores, hungry tummy growls, and dirty buzzing fly audio.
  */
 export function useMoodAudio({
-  bgmMuted, soundMuted, isSleeping, isWardrobe, uiMode, toiletPhase, anyModal, needs
+  bgmMuted, hasSpotifyRadio, soundMuted, isSleeping, isWardrobe, uiMode, toiletPhase, anyModal, needs
 }: UseMoodAudioParams): void {
   const prevWardrobeRef = useRef(isWardrobe);
   const soundMutedRef = useRef(soundMuted);
   soundMutedRef.current = soundMuted;
 
-  // Keep cozy BGM volume smoothly faded for mute & sleep ducking.
+  // Pause/fade out built-in cozy BGM automatically while Spotify Radio is active.
   useEffect(() => {
-    syncBgm(bgmMuted, isSleeping);
-  }, [bgmMuted, isSleeping]);
+    syncBgm(bgmMuted || hasSpotifyRadio, isSleeping);
+  }, [bgmMuted, hasSpotifyRadio, isSleeping]);
 
   // Play cabinet open / close on every Wardrobe enter/exit transition.
   useEffect(() => {

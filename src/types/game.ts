@@ -135,5 +135,7 @@ export interface GameState {
   activityLog: ActivityItem[];
   soundMuted: boolean;
   bgmMuted: boolean;
+  radioSpotifyUrl: string | null;
+  radioUpdatedBy: string | null;
   totalTouches: number;
 }

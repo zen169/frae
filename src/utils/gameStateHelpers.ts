@@ -6,6 +6,7 @@ import type {
   ActiveRoom, ActivityItem, ActivityKind, EquippedDecorByRoom, EquippedRoom,
   GameState, PetNeeds, RoomDecorMap
 } from '../types/game';
+import { parseSpotifyEmbed } from './spotifyEmbed';
 import { normalizeStreak } from './streakHelpers';
 
 const ROOM_KEYS: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
@@ -137,7 +138,9 @@ export function mergeGameState(
     streak: normalizeStreak(src.streak, now),
     activityLog: Array.isArray(src.activityLog) ? src.activityLog.slice(0, COUPLE_CONFIG.maxActivityLog) : [],
     soundMuted: localSoundMuted ?? Boolean(src.soundMuted),
-    bgmMuted: localBgmMuted ?? Boolean(src.bgmMuted)
+    bgmMuted: localBgmMuted ?? Boolean(src.bgmMuted),
+    radioSpotifyUrl: typeof src.radioSpotifyUrl === 'string' ? (parseSpotifyEmbed(src.radioSpotifyUrl)?.canonicalUrl ?? null) : null,
+    radioUpdatedBy: typeof src.radioUpdatedBy === 'string' ? src.radioUpdatedBy : null
   };
 }
 

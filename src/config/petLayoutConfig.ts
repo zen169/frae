@@ -88,6 +88,11 @@ export const PET_LAYOUT_CONFIG = {
     dangleSpanY: 0.28
   },
 
+  /** Interactive Main Living Room 3D prop positions (portrait-mobile safe). */
+  houseProps: {
+    radio: { position: [-1.06, 0, -1.34] as [number, number, number], rotationY: 0.3 }
+  },
+
   /** Interactive Kitchen 3D prop positions & dimensions (portrait-mobile safe). */
   kitchenProps: {
     fridge: { position: [-1.02, 0, -1.58] as [number, number, number], width: 0.74, height: 1.72, depth: 0.54 },

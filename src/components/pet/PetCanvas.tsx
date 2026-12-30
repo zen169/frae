@@ -54,7 +54,10 @@ interface PetCanvasProps {
   commandedPose?: FreyaPose | null;
   spinTrigger?: number;
   soundMuted: boolean;
+  isPlayingMusic: boolean;
+  isSpotifyActive: boolean;
   onSelectDecorSlot: (slot: string) => void;
+  onClickHouseRadio: () => void;
   onClickKitchenFridge: () => void;
   onClickBathroomTub: () => void;
   onClickBathroomBooth: () => void;
@@ -81,8 +84,8 @@ function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNi
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, roomWhipRef, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted,
-  onSelectDecorSlot, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
+  isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
+  onSelectDecorSlot, onClickHouseRadio, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
   const [isHidden, setIsHidden] = useState(() => document.hidden);
@@ -142,7 +145,7 @@ export function PetCanvas({
             <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
             <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
             <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
-            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath} hasToRinse={bathState.hasToRinse} soundMuted={soundMuted} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isDraggingBathControlRef={bathState.isDraggingBathControlRef} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
+            <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath} hasToRinse={bathState.hasToRinse} soundMuted={soundMuted} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isDraggingBathControlRef={bathState.isDraggingBathControlRef} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} isPlayingMusic={isPlayingMusic} isSpotifyActive={isSpotifyActive} onClickHouseRadio={onClickHouseRadio} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy'} />
             <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && !isBath && toiletPhase === 'idle'} />

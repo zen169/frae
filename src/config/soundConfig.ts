@@ -15,6 +15,14 @@ export const BGM_CONFIG = {
   fadeSec: 0.65
 } as const;
 
+/** Continuous looping shower spray settings (real MP3 loop with seamless noise fallback). */
+export const SPRAY_CONFIG = {
+  file: '/sounds/water_spray.mp3',
+  volume: 0.52,
+  fadeInSec: 0.08,
+  fadeOutSec: 0.14
+} as const;
+
 /** Real MP3 sound mappings; missing or failed files gracefully fall back to Web Audio synth. */
 export const SOUND_FILES: Partial<Record<SoundKind, SoundFileEntry>> = {
   splash: { file: '/sounds/splash.mp3', volume: 0.6 },
@@ -29,6 +37,7 @@ export const SOUND_FILES: Partial<Record<SoundKind, SoundFileEntry>> = {
   water_shake: { file: '/sounds/water_shake.mp3', volume: 0.58 },
   toilet: { file: '/sounds/toilet.mp3', volume: 0.52 },
   flush: { file: '/sounds/toilet.mp3', volume: 0.52 },
+  waterSpray: { file: '/sounds/water_spray.mp3', volume: 0.52 },
   eat_crunch: { file: '/sounds/eat_crunch.mp3', volume: 0.58, rateJitter: 0.05 },
   drink_slurp: { file: '/sounds/drink_slurp.mp3', volume: 0.56, rateJitter: 0.05 },
   buy_coin: { file: '/sounds/buy_coin.mp3', volume: 0.5 },

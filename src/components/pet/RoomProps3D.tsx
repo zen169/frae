@@ -6,6 +6,7 @@ import { BathroomAlcoves3D } from './BathroomAlcoves3D';
 import { BedroomProps3D } from './BedroomProps3D';
 import { BathroomProps3D } from './BathroomProps3D';
 import { Fridge3D } from './Fridge3D';
+import { Radio3D } from './Radio3D';
 import { RoomDecorExtras3D } from './RoomDecorExtras3D';
 import { SmoothHoverGroup } from './SmoothHoverGroup';
 import type { ToiletPhase } from '../../types/game';
@@ -24,27 +25,15 @@ interface RoomProps3DProps {
   isDraggingBathControlRef: React.MutableRefObject<boolean>;
   toiletPhase: ToiletPhase;
   equippedDecorByRoom: EquippedDecorByRoom;
+  isPlayingMusic: boolean;
+  isSpotifyActive: boolean;
+  onClickHouseRadio: () => void;
   onClickKitchenFridge: () => void;
   onClickBathroomTub: () => void;
   onClickBathroomBooth: () => void;
   onClickBedroomBed: () => void;
   onClickBedroomLamp: () => void;
   onClickBedroomCabinet: () => void;
-}
-
-function PottedPlant({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.22, 0]}><cylinderGeometry args={[0.2, 0.15, 0.44, 16]} /><meshStandardMaterial color="#D47B56" roughness={0.78} /></mesh>
-      <mesh position={[0, 0.44, 0]}><cylinderGeometry args={[0.225, 0.215, 0.08, 16]} /><meshStandardMaterial color="#BE6844" roughness={0.74} /></mesh>
-      {[[-0.12, 0.66, 0.06, 0.38], [0.13, 0.72, -0.04, -0.35], [0, 0.78, 0.02, 0.05], [-0.04, 0.62, -0.13, 0.5]].map(([x, y, z, rz], i) => (
-        <mesh key={i} position={[x, y, z]} rotation={[0.15, i * 1.1, rz]} scale={[0.15, 0.28, 0.09]}>
-          <sphereGeometry args={[1, 12, 10]} />
-          <meshStandardMaterial color={i % 2 === 0 ? '#5C966E' : '#78B584'} roughness={0.76} />
-        </mesh>
-      ))}
-    </group>
-  );
 }
 
 function CozyPetBed({ position, upgraded, velvet }: { position: [number, number, number]; upgraded: boolean; velvet?: boolean }) {
@@ -72,6 +61,7 @@ function CozyPetBed({ position, upgraded, velvet }: { position: [number, number,
 export function RoomProps3D({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, hasToRinse, soundMuted,
   showerXLocalRef, isSprayingRef, isDraggingBathControlRef, toiletPhase, equippedDecorByRoom,
+  isPlayingMusic, isSpotifyActive, onClickHouseRadio,
   onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
 }: RoomProps3DProps) {
   const canInteractProps = !isDecorate && !isWardrobe && !isFoodStore;
@@ -96,7 +86,13 @@ export function RoomProps3D({
 
       {activeRoom === 'house' && (
         <>
-          <PottedPlant position={[-1.06, 0, -1.36]} />
+          <Radio3D
+            interactive={canInteractProps}
+            isPlayingMusic={isPlayingMusic}
+            isSpotifyActive={isSpotifyActive}
+            isSleeping={isSleeping}
+            onClick={onClickHouseRadio}
+          />
           {hasBed ? (
             <CozyPetBed position={[1.04, 0, -1.24]} upgraded />
           ) : (
