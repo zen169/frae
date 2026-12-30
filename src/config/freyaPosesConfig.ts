@@ -39,15 +39,37 @@ export interface PoseCommandOption {
   toast: string;
 }
 
-export type FreyaClipKey = FreyaPose | 'eat' | 'happy';
+export type FreyaTransitionKey =
+  | 'standToSit'
+  | 'sitToStand'
+  | 'standToLay'
+  | 'layToStand'
+  | 'sitToLay'
+  | 'layToSit';
+
+export type FreyaClipKey = FreyaPose | FreyaTransitionKey | 'eat' | 'happy';
 
 /**
  * Easy-to-edit pose state machine timings, Chat Bubble pose commands, transition easing speeds,
  * room overrides, clip names, and articulated quadruped joint angles for Freya.
  */
 export const FREYA_POSES_CONFIG = {
-  /** Crossfade duration for THREE.AnimationMixer clip transitions (seconds). */
+  /** Crossfade duration for direct looping clip swaps (e.g. Lay <-> Sleep) (seconds). */
   crossfadeSeconds: 0.75,
+  /** Short smooth entry blend into one-shot in-between transition clips (seconds). */
+  transitionEntryFadeSec: 0.12,
+  /** Clean crossfade out of a finishing transition clip into its target loop (seconds). */
+  transitionExitFadeSec: 0.14,
+  /** Quick crossfade when interrupting mid-transition or lifting Freya into held pose (seconds). */
+  interruptFadeSec: 0.18,
+  /** Calibrated bone-space paw floor minimums (meters in model space) for runtime safety guard. */
+  pawFloorGuard: {
+    headMinY: 0.112,
+    tipMinY: 0.012,
+    maxLiftY: 0.14,
+    settleDampSpeed: 16,
+    boneLengths: { FL: 0.2388, FR: 0.2388, BL: 0.2153, BR: 0.2162 }
+  },
   /** Silky damped blend speed for core body/neck/head/tail angles. */
   proceduralBlendSpeed: 3.9,
   /** Slightly softer easing on vertical torso settle so landing feels plush. */
@@ -99,6 +121,12 @@ export const FREYA_POSES_CONFIG = {
     sit: ['sit', 'sitting'],
     lay: ['lay', 'lie', 'laying', 'down'],
     sleep: ['sleep', 'sleeping', 'nap'],
+    standToSit: ['standtosit', 'stand_to_sit'],
+    sitToStand: ['sittostand', 'sit_to_stand'],
+    standToLay: ['standtolay', 'stand_to_lay'],
+    layToStand: ['laytostand', 'lay_to_stand'],
+    sitToLay: ['sittolay', 'sit_to_lay'],
+    layToSit: ['laytosit', 'lay_to_sit'],
     eat: ['eat', 'eating', 'chomp'],
     happy: ['happy', 'joy', 'excited']
   } as Record<FreyaClipKey, readonly string[]>,

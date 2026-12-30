@@ -16,6 +16,7 @@ import type { PetPoseState } from './CameraRig';
 import { FreyaAccessories } from './FreyaAccessories';
 import { FreyaDirtSpots } from './FreyaDirtSpots';
 import { FreyaPoseSolver, resolveTargetPose } from './freyaPoseSolver';
+import { createPawFloorGuard } from './freyaPoseTransitions';
 import { applyFreyaRig } from './freyaRigApplier';
 import { FreyaTemplate, type PawKey } from './FreyaTemplate';
 
@@ -52,7 +53,7 @@ export function FreyaModel({
   const [customAsset, setCustomAsset] = useState<{ scene: Object3D; animations: AnimationClip[] } | null>(null);
   const [activeNodes, setActiveNodes] = useState<FreyaNodeMap>({});
   const nodesRef = useRef<FreyaNodeMap>({}), restRef = useRef<Partial<Record<FreyaNodeName, PoseSnapshot>>>({});
-  const solverRef = useRef<FreyaPoseSolver>(new FreyaPoseSolver());
+  const solverRef = useRef<FreyaPoseSolver>(new FreyaPoseSolver()), pawGuardRef = useRef(createPawFloorGuard());
   const needsRef = useRef(needs); needsRef.current = needs;
   const poseFlagsRef = useRef({ isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe });
   poseFlagsRef.current = { isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe };
@@ -79,7 +80,7 @@ export function FreyaModel({
     mouthMorphRef.current = findMouthMorphTarget(activeRoot);
     solverRef.current.attach(activeRoot, customAsset?.animations ?? [], resolveTargetPose({ ...poseFlagsRef.current, isHeld: false }, 'stand'));
     onNodesReady?.(nodes);
-    return () => { solverRef.current.dispose(); };
+    return () => { solverRef.current.dispose(); pawGuardRef.current.reset(activeRoot); };
   }, [customAsset, onNodesReady, rootRefOut]);
   useEffect(() => { if (commandedPose && commandedPose !== prevCmdRef.current) cmdWagUntilRef.current = animTimeRef.current + FREYA_POSES_CONFIG.commandTailWagSec; prevCmdRef.current = commandedPose; }, [commandedPose]);
   const canPlayHappyClip = useCallback(() => { const cur = solverRef.current.getCurrentPose(); return cur === 'stand' && resolveTargetPose({ ...poseFlagsRef.current, isHeld: false }, cur) === 'stand'; }, []);
@@ -148,8 +149,10 @@ export function FreyaModel({
     const dragSoap = isBath && soapDragRef?.current?.active ? soapDragRef.current : null;
     if (dragSoap) { const r = state.gl.domElement.getBoundingClientRect(); LOOK_SRC.x = ((dragSoap.clientX - r.left) / r.width) * 2 - 1; LOOK_SRC.y = -((dragSoap.clientY - r.top) / r.height) * 2 + 1; }
     else { const src = hovering && foodPointerRef ? foodPointerRef.current : state.pointer; LOOK_SRC.x = src.x; LOOK_SRC.y = src.y; }
+    const activeModel = customAsset?.scene ?? templateRef.current;
+    if (usingMixer && customAsset && activeModel) pawGuardRef.current.update(activeModel, nodes, solver.isTransitioningOrBlending(), !phys.held && !phys.dropping && phys.baseY === 0 && phys.y <= 0.002, baseS, phys.baseY, dt);
     applyFreyaRig({
-      camera: state.camera, freyaRoot: customAsset?.scene ?? templateRef.current,
+      camera: state.camera, freyaRoot: activeModel,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
       held: phys.held, dangleWeight: phys.dangleWeight, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
       hovering, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landFlex: phys.landFlex,

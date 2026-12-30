@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.26.0';
+export const APP_VERSION = '0.27.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.27.0',
+    date: 'Dec 30, 2026',
+    title: 'Smooth Pose Transitions',
+    highlights: [
+      'Added real in-between animations so Freya smoothly sits, stands, and lays down without floor clipping!',
+      'Graceful mid-transition handling when switching commands quickly or picking Freya up',
+      'Live paw floor-clearance guard keeps every foot cleanly on the rug across transitions'
+    ]
+  },
   {
     version: '0.26.0',
     date: 'Dec 30, 2026',
