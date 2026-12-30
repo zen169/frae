@@ -114,26 +114,27 @@ export function ShowerRail3D({
     }
   });
 
+  const hs = rail.headScale;
   return (
     <group name="ShowerRail3D" position={[0, rail.yLocal, rail.zLocal]}>
-      {/* Top horizontal rail/line ONLY (sleek chrome bar + rounded end stops) */}
-      <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.024, 0.024, rail.railHalfWidth * 2, 16]} />
+      {/* Top horizontal rail/line ONLY (sleek 0.75x chrome bar + rounded end stops) */}
+      <mesh position={[0, 0.18 * hs, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.024 * hs, 0.024 * hs, rail.railHalfWidth * 2, 16]} />
         <meshStandardMaterial color="#DCE6EC" metalness={0.82} roughness={0.18} />
       </mesh>
       {[-rail.railHalfWidth, rail.railHalfWidth].map((ex) => (
-        <mesh key={ex} position={[ex, 0.18, 0]}>
-          <sphereGeometry args={[0.044, 12, 10]} />
+        <mesh key={ex} position={[ex, 0.18 * hs, 0]}>
+          <sphereGeometry args={[0.044 * hs, 12, 10]} />
           <meshStandardMaterial color="#F5C451" metalness={0.74} roughness={0.22} />
         </mesh>
       ))}
 
-      {/* Draggable sliding showerhead carriage */}
+      {/* Draggable sliding showerhead carriage (0.75x sleeker scale, generous invisible hit target) */}
       <group
         ref={headRef}
         name="Showerhead3D"
         position={[0, 0, 0]}
-        scale={hovered && isBath ? 1.08 : 1}
+        scale={(hovered && isBath ? 1.08 : 1) * hs}
         onPointerOver={(e) => { if (isBath) { e.stopPropagation(); setHovered(true); } }}
         onPointerOut={() => setHovered(false)}
         onPointerDown={handlePointerDown}
@@ -159,7 +160,7 @@ export function ShowerRail3D({
         </group>
         {/* Generous invisible hit cylinder for smooth sideways thumb/mouse dragging */}
         <mesh position={[0, 0.06, 0]}>
-          <cylinderGeometry args={[0.42, 0.42, 0.48, 12]} />
+          <cylinderGeometry args={[0.48, 0.48, 0.56, 12]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       </group>

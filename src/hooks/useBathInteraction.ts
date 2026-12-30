@@ -27,9 +27,9 @@ interface UseBathInteractionParams {
 }
 
 /**
- * Drives the 20 pre-placed face-only cloud foam slots via 2D aspect-corrected NDC hover reveal
+ * Drives the 29 pre-placed face, ear, neck, chest & shoulder cloud foam slots via 2D aspect-corrected NDC hover reveal
  * (zero React re-renders, zero flickering, locked color per slot on reveal) and handles
- * horizontal shower-stream rinse-and-fall back to `'hidden'` plus dirt washing.
+ * smooth eased shower-stream rinse-and-slide back to `'hidden'` plus dirt washing.
  */
 export function useBathInteraction({
   visible, sessionEpoch, cleanliness, soundMuted, nodes, foamMaterials, soapDragRef, showerXLocalRef,
@@ -108,7 +108,8 @@ export function useBathInteraction({
       if (st.status === 'rinsing') {
         if (st.wash >= 1) { resetFoamSlotGroup(slot, st, g); continue; }
         if (g.parent) {
-          g.getWorldPosition(CUR_W); DOWN_W.copy(CUR_W); DOWN_W.y -= fm.fallSpeedWorldY * dt;
+          const slideSpeed = fm.fallSpeedWorldY * (0.45 + 0.85 * st.wash);
+          g.getWorldPosition(CUR_W); DOWN_W.copy(CUR_W); DOWN_W.y -= slideSpeed * dt;
           g.parent.worldToLocal(CUR_W); g.parent.worldToLocal(DOWN_W);
           g.position.x += DOWN_W.x - CUR_W.x; g.position.y += DOWN_W.y - CUR_W.y; g.position.z += DOWN_W.z - CUR_W.z;
         }
@@ -116,14 +117,18 @@ export function useBathInteraction({
 
       const popU = Math.min(1, Math.max(0, (t - st.revealedAt) / fm.popInDurationSec));
       const popScale = 1 - Math.pow(1 - popU, 3);
-      g.scale.setScalar(Math.max(0.001, slot.radius * popScale * (1 - st.wash)));
-      g.visible = true; remainingFoam++;
+      const remain = Math.max(0, 1 - st.wash);
+      const shrinkEase = remain * remain * (3 - 2 * remain);
+      g.scale.setScalar(Math.max(0.0001, slot.radius * popScale * shrinkEase));
+      g.visible = shrinkEase > 0.001; remainingFoam++;
     }
 
     if (hoveringFace && drag) {
-      lastSoapNameRef.current = drag.soap.name; scrubWiggleRef.current = 1;
-      soapHoldUntilRef.current = t + BATHROOM_CONFIG.bathMode.soapCloseHoldSec;
-      if ((revealedAny || moved) && now - lastSfxAtRef.current >= BATHROOM_CONFIG.bathMode.scrubSfxCooldownMs) {
+      const bm = BATHROOM_CONFIG.bathMode;
+      lastSoapNameRef.current = drag.soap.name;
+      scrubWiggleRef.current = Math.min(1, scrubWiggleRef.current + dt * bm.scrubWiggleRamp);
+      soapHoldUntilRef.current = t + bm.soapCloseHoldSec;
+      if ((revealedAny || moved) && now - lastSfxAtRef.current >= bm.scrubSfxCooldownMs) {
         lastSfxAtRef.current = now; playSound('scrub', soundMutedRef.current);
       }
     }

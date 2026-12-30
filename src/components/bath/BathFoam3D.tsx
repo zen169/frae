@@ -24,7 +24,7 @@ interface BathFoam3DProps {
   onCompleteRinse: (soapName: string) => void;
 }
 
-// ONE shared low-poly sphere geometry + 4 shared opaque glossy soap materials reused across ALL 20 slots.
+// ONE shared low-poly sphere geometry + 4 shared opaque glossy soap materials reused across ALL 29 slots.
 const SHARED_FOAM_GEO = new SphereGeometry(1, 10, 8);
 const SHARED_FOAM_MATS: Record<SoapDef['id'], MeshStandardMaterial> = Object.fromEntries(
   BATHROOM_CONFIG.soaps.map((s) => [
@@ -43,9 +43,9 @@ const SHARED_FOAM_MATS: Record<SoapDef['id'], MeshStandardMaterial> = Object.fro
 const DEFAULT_MAT = SHARED_FOAM_MATS[BATHROOM_CONFIG.soaps[0].id];
 
 /**
- * Portals the 20 pre-placed curated face-only cloud foam slots onto Freya's live
- * `Head`, `Ear_L`, and `Ear_R` bones. Every slot starts hidden (`scale = 0.001`, `visible = false`),
- * pops in once on soap hover, holds rock-steady with zero flickering, and rinses away under the stream.
+ * Portals the 29 pre-placed face, ear, neck, chest & shoulder cloud foam slots onto Freya's live
+ * bones (`Head`, `Ear_L`, `Ear_R`, `Neck`, `Spine`, `Body`). Slots start hidden, pop in once on hover,
+ * hold rock-steady with zero flickering, and shrink/slide smoothly to zero under the shower stream.
  */
 export function BathFoam3D(props: BathFoam3DProps) {
   const { slotGroupsRef, slotMeshesRef } = useBathInteraction({ ...props, foamMaterials: SHARED_FOAM_MATS });

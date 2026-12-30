@@ -135,10 +135,10 @@ export function FreyaModel({
 
     const baseS = PET_LAYOUT_CONFIG.root.scale, bm = BATHROOM_CONFIG.bathMode;
     let scrubWig = 0;
-    if (scrubWiggleRef && scrubWiggleRef.current > 0.01) { scrubWiggleRef.current = Math.max(0, scrubWiggleRef.current - dt * bm.scrubWiggleDecay); scrubWig = Math.sin(t * 24) * bm.scrubWiggleAmpRad * scrubWiggleRef.current; }
+    if (scrubWiggleRef && scrubWiggleRef.current > 0.002) { scrubWiggleRef.current *= Math.exp(-bm.scrubWiggleDecay * dt); scrubWig = Math.sin(t * bm.scrubSwayFreqRad) * bm.scrubWiggleAmpRad * scrubWiggleRef.current; }
     const bounceY = phys.held || phys.dropping || usingMixer ? 0 : Math.max(spinHopY, rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.16 * rxK : 0, feed.bounceY);
     wrapperRef.current.position.set(phys.x, phys.y + bounceY, phys.z);
-    wrapperRef.current.rotation.set(0, phys.yaw + spinYawAdd, phys.tiltZ + scrubWig * 0.45);
+    wrapperRef.current.rotation.set(0, phys.yaw + spinYawAdd, phys.tiltZ + scrubWig * bm.scrubWrapperRollScale);
     wrapperRef.current.scale.setScalar(baseS);
     petPoseRef.current.x = phys.x; petPoseRef.current.y = phys.y + bounceY; petPoseRef.current.z = phys.z; petPoseRef.current.baseY = phys.baseY;
 

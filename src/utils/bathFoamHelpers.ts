@@ -15,7 +15,7 @@ export interface FoamSlotRuntime {
   wash: number;
 }
 
-export const FOAM_ATTACH_NODES: readonly FoamAttachNode[] = ['Head', 'Ear_L', 'Ear_R'];
+export const FOAM_ATTACH_NODES: readonly FoamAttachNode[] = ['Head', 'Ear_L', 'Ear_R', 'Neck', 'Spine', 'Body'];
 
 export function resolveMaxDirtTier(cleanliness: number): 0 | 1 | 2 | 3 {
   const dt = BATHROOM_CONFIG.dirtTiers;

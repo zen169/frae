@@ -48,9 +48,9 @@ export function BathEffects3D({ visible, showerXLocalRef, isSprayingRef, sparkle
   const shakeStartRef = useRef<number | null>(null);
 
   const dropSeeds = useMemo(() => Array.from({ length: BATHROOM_CONFIG.bathMode.waterDropCount }, (_, i) => {
-    const ang = i * 2.399, rad = Math.sqrt((i % 9) / 8) * 0.24;
+    const ang = i * 2.399, rad = Math.sqrt((i % 9) / 8) * rail.streamSpreadRadius;
     return { rx: Math.cos(ang) * rad, rz: Math.sin(ang) * rad, phase: (i * 0.19) % 1, speed: 1.7 + (i % 4) * 0.25 };
-  }), []);
+  }), [rail.streamSpreadRadius]);
   const splashSeeds = useMemo(() => Array.from({ length: 10 }, (_, i) => ({
     ang: (i / 10) * Math.PI * 2, phase: (i * 0.27) % 1, speed: 1.9 + (i % 3) * 0.35
   })), []);
@@ -78,8 +78,8 @@ export function BathEffects3D({ visible, showerXLocalRef, isSprayingRef, sparkle
       const m = dropRefs.current[i]; if (!m) continue;
       m.visible = spraying; if (!spraying) continue;
       const d = dropSeeds[i], u = (t * d.speed + d.phase) % 1;
-      m.position.set(sx + d.rx * (0.72 + u * 0.36), rail.yLocal - 0.08 - u * dropSpan, rail.zLocal + d.rz * (0.72 + u * 0.36));
-      m.scale.set(0.022, 0.15 + u * 0.04, 0.022);
+      m.position.set(sx + d.rx * (0.72 + u * 0.36), rail.yLocal - 0.06 - u * dropSpan, rail.zLocal + d.rz * (0.72 + u * 0.36));
+      m.scale.set(rail.dropThickness, 0.14 + u * 0.04, rail.dropThickness);
     }
     for (let i = 0; i < splashSeeds.length; i++) {
       const m = splashRefs.current[i]; if (!m) continue;

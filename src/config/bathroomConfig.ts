@@ -1,6 +1,6 @@
 import type { FreyaNodeName } from '../types/game';
 
-export type FoamAttachNode = 'Head' | 'Ear_L' | 'Ear_R';
+export type FoamAttachNode = 'Head' | 'Ear_L' | 'Ear_R' | 'Neck' | 'Spine' | 'Body';
 
 export interface FoamSlotDef {
   id: string;
@@ -29,8 +29,8 @@ export interface SoapDef {
 }
 
 /**
- * Bathroom 3D prop proportions (collision-free alcove layout), rail bounds,
- * curated face-only foam slots measured from `public/models/freya.glb`, soap colors, and dirt spots.
+ * Bathroom 3D prop proportions (collision-free alcove layout), closer bath camera,
+ * sleeker 0.75x shower rail, 29 curated face + neck/chest/shoulder foam slots measured from `freya.glb`.
  */
 export const BATHROOM_CONFIG = {
   hygieneWeights: { cleanliness: 0.7, bladder: 0.3 },
@@ -46,22 +46,23 @@ export const BATHROOM_CONFIG = {
   ] as readonly SoapDef[],
   bathDrop: { heightOffset: 1.45, gravity: 17 },
   showerRail: {
-    yLocal: 2.32, zLocal: 0.24, minXLocal: -0.78, maxXLocal: 0.78, railHalfWidth: 0.88,
-    rinseRadius: 0.34, foamWashRate: 3.6, dirtWashRate: 2.4
+    yLocal: 2.06, zLocal: 0.24, minXLocal: -0.56, maxXLocal: 0.56, railHalfWidth: 0.66,
+    headScale: 0.75, streamSpreadRadius: 0.18, dropThickness: 0.018,
+    rinseRadius: 0.3, foamWashRate: 3.6, dirtWashRate: 2.4
   },
   foam: {
     /** Reveal radius in aspect-corrected NDC units (circular on both portrait mobile & desktop). */
-    revealRadiusNdc: 0.105,
-    /** Slightly wider face hover radius for happy closed-eyelid `isBeingSoaped` detection. */
-    faceHoverRadiusNdc: 0.16,
-    popInDurationSec: 0.15,
+    revealRadiusNdc: 0.115,
+    /** Slightly wider hover radius for relaxed closed-eyelid `isBeingSoaped` detection. */
+    faceHoverRadiusNdc: 0.175,
+    popInDurationSec: 0.16,
     roughness: 0.24,
     metalness: 0.02,
     emissiveIntensity: 0.14,
-    fallSpeedWorldY: 0.92,
-    rinseShrinkRate: 2.35
+    fallSpeedWorldY: 0.68,
+    rinseShrinkRate: 1.45
   },
-  /** 20 pre-placed face-only cloud slots measured flush on `freya.glb` (clear gap around `Eye_L`/`Eye_R`). */
+  /** 29 pre-placed face, ear, neck, chest & shoulder slots flush on `freya.glb` (clear gap around `Eye_L`/`Eye_R`). */
   foamSlots: [
     { id: 'crown_c', node: 'Head', localPos: [0.081, 0.411, 0.0], radius: 0.118 },
     { id: 'forehead_l', node: 'Head', localPos: [0.064, 0.402, -0.094], radius: 0.106 },
@@ -82,7 +83,16 @@ export const BATHROOM_CONFIG = {
     { id: 'ear_l_mid', node: 'Ear_L', localPos: [0.01, 0.175, 0.091], radius: 0.13 },
     { id: 'ear_r_mid', node: 'Ear_R', localPos: [-0.01, 0.175, 0.091], radius: 0.13 },
     { id: 'ear_l_low', node: 'Ear_L', localPos: [0.006, 0.166, 0.014], radius: 0.116 },
-    { id: 'ear_r_low', node: 'Ear_R', localPos: [-0.006, 0.166, 0.014], radius: 0.116 }
+    { id: 'ear_r_low', node: 'Ear_R', localPos: [-0.006, 0.166, 0.014], radius: 0.116 },
+    { id: 'brow_c', node: 'Head', localPos: [-0.025, 0.432, 0.0], radius: 0.098 },
+    { id: 'nose_bridge', node: 'Head', localPos: [-0.193, 0.412, 0.0], radius: 0.088 },
+    { id: 'cheek_mid_l', node: 'Head', localPos: [-0.091, 0.272, -0.174], radius: 0.092 },
+    { id: 'cheek_mid_r', node: 'Head', localPos: [-0.091, 0.272, 0.174], radius: 0.092 },
+    { id: 'chest_c', node: 'Neck', localPos: [-0.271, 0.295, 0.0], radius: 0.134 },
+    { id: 'neck_l', node: 'Neck', localPos: [-0.154, 0.302, -0.147], radius: 0.12 },
+    { id: 'neck_r', node: 'Neck', localPos: [-0.154, 0.302, 0.147], radius: 0.12 },
+    { id: 'shoulder_l', node: 'Neck', localPos: [-0.18, 0.256, -0.166], radius: 0.132 },
+    { id: 'shoulder_r', node: 'Neck', localPos: [-0.18, 0.256, 0.166], radius: 0.132 }
   ] as readonly FoamSlotDef[],
   wetShake: {
     durationSec: 1.0, waveFreqHz: 5.5,
@@ -90,8 +100,9 @@ export const BATHROOM_CONFIG = {
     dropletCount: 28, dropletSpeed: 1.45, dropletGravity: 3.6
   },
   bathMode: {
-    scrubSfxCooldownMs: 170, scrubWiggleDecay: 5.5, scrubWiggleAmpRad: 0.12,
-    soapCloseHoldSec: 0.36, rinseSfxIntervalMs: 850, sparkleHoldMs: 1100, waterDropCount: 34
+    scrubSfxCooldownMs: 170, scrubSwayFreqRad: 3.2, scrubWiggleDecay: 2.6, scrubWiggleRamp: 5.0,
+    scrubWiggleAmpRad: 0.054, scrubWrapperRollScale: 0.22, scrubNeckRollScale: 0.35, scrubHeadRollScale: 0.16,
+    soapCloseHoldSec: 0.42, rinseSfxIntervalMs: 850, sparkleHoldMs: 1100, waterDropCount: 34
   },
   toiletSequence: {
     enterMs: 560, privacyMs: 2200, flushAtMs: 1450, exitMs: 560,
@@ -103,7 +114,7 @@ export const BATHROOM_CONFIG = {
       width: 1.95, depth: 1.25, wallHeight: 0.78, wallThickness: 0.13, waterY: 0.71, stripeY: 0.56
     },
     bathFreyaPos: [-1.22, 0.06, -1.44] as [number, number, number], bathFreyaYaw: 0,
-    bathCamera: { position: [-1.22, 1.56, 4.42] as [number, number, number], lookAt: [-1.22, 1.06, -1.36] as [number, number, number], damping: 5.5 },
+    bathCamera: { position: [-1.22, 1.46, 3.35] as [number, number, number], lookAt: [-1.22, 1.15, -1.22] as [number, number, number], damping: 5.5 },
     toiletBooth: { position: [1.32, 0, -1.28] as [number, number, number], width: 1.6, height: 2.95, depth: 1.4 },
     boothFreyaPos: [1.32, 0.46, -1.34] as [number, number, number], boothFreyaYaw: 0,
     boothCamera: { position: [1.08, 1.72, 3.65] as [number, number, number], lookAt: [1.32, 1.38, -1.28] as [number, number, number], damping: 5.8 },

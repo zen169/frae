@@ -42,13 +42,13 @@ export interface RigApplyParams {
 /** Applies eye/head look-at, floor-safe landing cushion, wet-shake wave, closed bath eyes, blinking & tail wag. */
 export function applyFreyaRig(p: RigApplyParams): void {
   const { camera, freyaRoot, nodes, rest, usingMixer, po, m, mo, feed, t, dt, isSleeping, held, dangleWeight, squirming, hovering, energy, happiness, landFlex, scrubWig, scrubActive, isBeingSoaped, isShowering, wetShake, cmdWagActive, rxKind, rxPaw, rxK } = p;
-  const a = PET_LAYOUT_CONFIG.animations, ht = PET_LAYOUT_CONFIG.headTracking, pq = BATHROOM_CONFIG.pottySquirm, eb = FREYA_POSES_CONFIG.eyebrow, ws = BATHROOM_CONFIG.wetShake;
+  const a = PET_LAYOUT_CONFIG.animations, ht = PET_LAYOUT_CONFIG.headTracking, pq = BATHROOM_CONFIG.pottySquirm, eb = FREYA_POSES_CONFIG.eyebrow, ws = BATHROOM_CONFIG.wetShake, bm = BATHROOM_CONFIG.bathMode;
   const squirmHip = squirming ? Math.sin(t * pq.hipSpeed) * pq.hipAmpRad : 0;
   const breathRate = (isSleeping ? a.breathSpeed * 0.58 : a.breathSpeed) * m.breathSpeedMult;
   const breath = Math.sin(t * breathRate) * (isSleeping ? a.breathAmount * 0.85 : a.breathAmount * 0.65);
   const idleSway = isSleeping || held ? 0 : Math.sin(t * breathRate * 0.44) * 0.014;
   const upperPitch = rxKind === 'body' ? Math.sin(t * 5.5) * 0.05 * rxK : rxKind === 'head' ? -0.04 * rxK : rxKind === 'nose' ? -0.06 * rxK : rxKind === 'paw' ? 0.03 * rxK : 0;
-  const upperRoll = (rxKind === 'body' ? Math.sin(t * 6.0) * 0.06 * rxK : 0) + (rxKind === 'joy' ? Math.sin(t * 5.2) * 0.05 * rxK : 0) + mo.dirtyShake * 0.45 + mo.grumbleWiggle * 0.45 + scrubWig * 0.4 + idleSway;
+  const upperRoll = (rxKind === 'body' ? Math.sin(t * 6.0) * 0.06 * rxK : 0) + (rxKind === 'joy' ? Math.sin(t * 5.2) * 0.05 * rxK : 0) + mo.dirtyShake * 0.45 + mo.grumbleWiggle * 0.45 + scrubWig * bm.scrubNeckRollScale + idleSway;
   const nkFlex = landFlex.neck, hdFlex = landFlex.head, tlFlex = landFlex.tail;
   const sh = (off: number) => (wetShake.active ? Math.sin(wetShake.phase - off) * wetShake.env : 0);
   const shHead = sh(0), shNeck = sh(0.35), shEar = sh(0.55), shSpine = sh(0.75);
@@ -75,9 +75,10 @@ export function applyFreyaRig(p: RigApplyParams): void {
   }
 
   if (nodes.Tail && (usingMixer || rest.Tail)) {
-    const excited = (!isSleeping && (held || rxKind === 'body' || rxKind === 'head' || rxKind === 'joy' || rxKind === 'paw' || feed.excitedTail || scrubActive)) || cmdWagActive;
-    p.tailPhaseRef.current += dt * (isSleeping && !cmdWagActive ? a.tailWagSpeed * 0.32 : feed.excitedTail ? feed.tailWagSpeed : excited ? a.tailFastWagSpeed : a.tailWagSpeed * m.tailSpeedMult);
-    const wagAmp = isSleeping && !cmdWagActive ? a.tailWagAmp * 0.14 : feed.excitedTail ? feed.tailWagAmp * 0.72 : excited ? a.tailFastWagAmp * 0.58 : a.tailWagAmp * m.tailAmpMult * 0.42;
+    const excited = (!isSleeping && (held || rxKind === 'body' || rxKind === 'head' || rxKind === 'joy' || rxKind === 'paw' || feed.excitedTail)) || cmdWagActive;
+    const wagSpd = isSleeping && !cmdWagActive ? a.tailWagSpeed * 0.32 : feed.excitedTail ? feed.tailWagSpeed : excited ? a.tailFastWagSpeed : scrubActive ? a.tailWagSpeed * 1.45 : a.tailWagSpeed * m.tailSpeedMult;
+    p.tailPhaseRef.current += dt * wagSpd;
+    const wagAmp = isSleeping && !cmdWagActive ? a.tailWagAmp * 0.14 : feed.excitedTail ? feed.tailWagAmp * 0.72 : excited ? a.tailFastWagAmp * 0.58 : scrubActive ? a.tailWagAmp * 0.58 : a.tailWagAmp * m.tailAmpMult * 0.42;
     const wag = Math.sin(p.tailPhaseRef.current) * wagAmp;
     if (usingMixer && freyaRoot) {
       applyAdditiveWorldRotation(nodes.Tail, freyaRoot, wag * 0.55 + sh(1.2) * ws.tailAmpRad, -tlFlex * 0.16, wag * 0.3 + sh(1.2) * ws.tailAmpRad * 0.6);
@@ -123,7 +124,7 @@ export function applyFreyaRig(p: RigApplyParams): void {
   if (nodes.Head && (usingMixer || rest.Head)) {
     const h = nodes.Head, rh = rest.Head;
     const hPitchAdd = p.headLookRef.current.pitch + (isSleeping ? breath * 0.35 : m.headNodPitch + mo.sleepyNod + breath * 0.3) + feed.headPitchX + (rxKind === 'nose' ? -0.14 * rxK : 0) + hdFlex * 0.14;
-    const hRollAdd = (isSleeping ? 0 : mo.hungerTilt + Math.sin(t * breathRate * 0.42) * 0.018) + feed.headRollZ + (rxKind === 'head' || rxKind === 'joy' ? 0.08 * rxK : 0) - scrubWig * 0.16 + shHead * ws.headAmpRad;
+    const hRollAdd = (isSleeping ? 0 : mo.hungerTilt + Math.sin(t * breathRate * 0.42) * 0.018) + feed.headRollZ + (rxKind === 'head' || rxKind === 'joy' ? 0.08 * rxK : 0) - scrubWig * bm.scrubHeadRollScale + shHead * ws.headAmpRad;
     if (usingMixer && freyaRoot) applyAdditiveWorldRotation(h, freyaRoot, p.headLookRef.current.yaw, hPitchAdd, hRollAdd);
     else if (rh) {
       h.position.y = rh.pos.y + Math.sin(t * breathRate - 0.5) * (a.headBobAmount * 0.55) + (rxKind === 'head' || rxKind === 'joy' ? 0.03 * rxK : 0) + feed.headBobY * 0.4;
