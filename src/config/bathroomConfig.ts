@@ -29,15 +29,11 @@ export interface SoapDef {
 
 /**
  * Bathroom 3D prop proportions, closer bath camera, sleek 0.75x shower rail,
- * 35 full-coverage foam slots (head, eyes, nose, ears, chin, throat, neck, chest & shoulders),
- * soap recolor blending speed, and pooled floating bubble settings.
+ * 35 full-coverage foam slots, re-soap puff & progressive 2.0s rinse timings, and floating bubbles.
  */
 export const BATHROOM_CONFIG = {
   hygieneWeights: { cleanliness: 0.7, bladder: 0.3 },
-  rewards: {
-    potty: { xp: 14, coins: 8, happiness: 4 },
-    bathFinish: { xp: 18, coins: 12, happiness: 6 }
-  },
+  rewards: { potty: { xp: 14, coins: 8, happiness: 4 }, bathFinish: { xp: 18, coins: 12, happiness: 6 } },
   soaps: [
     { id: 'pink', name: 'Rose Pink', color: '#F472B6', foamColor: '#FBCFE8', highlight: '#FDE8F3', shadow: '#BE185D' },
     { id: 'blue', name: 'Sky Blue', color: '#38BDF8', foamColor: '#BAE6FD', highlight: '#E0F2FE', shadow: '#0369A1' },
@@ -47,40 +43,28 @@ export const BATHROOM_CONFIG = {
   bathDrop: { heightOffset: 1.45, gravity: 17 },
   showerRail: {
     yLocal: 2.06, zLocal: 0.24, minXLocal: -0.56, maxXLocal: 0.56, railHalfWidth: 0.66,
-    headScale: 0.75, streamSpreadRadius: 0.18, dropThickness: 0.018,
-    rinseRadius: 0.3, foamWashRate: 3.6, dirtWashRate: 2.4
+    headScale: 0.75, streamSpreadRadius: 0.18, dropThickness: 0.018, rinseRadius: 0.3
   },
   foam: {
     revealRadiusNdc: 0.115,
     faceHoverRadiusNdc: 0.175,
     popInDurationSec: 0.16,
+    reSoapPulseDurationSec: 0.28,
+    reSoapPulseAmp: 0.22,
     colorBlendSpeed: 7,
     roughness: 0.24,
     metalness: 0.02,
     emissiveIntensity: 0.14,
-    fallSpeedWorldY: 0.68,
-    rinseShrinkRate: 1.45
+    rinseDurationSec: 2.0,
+    maxRinseDropWorldY: 0.42
   },
   floatingBubbles: {
-    count: 20,
-    minActiveFoamForAmbient: 8,
-    spawnIntervalScrubSec: 0.11,
-    spawnIntervalAmbientSec: 0.42,
-    minRadius: 0.028,
-    maxRadius: 0.068,
-    minLifeSec: 1.5,
-    maxLifeSec: 2.5,
-    minRiseSpeed: 0.38,
-    maxRiseSpeed: 0.66,
-    swayAmp: 0.055,
-    swayFreq: 2.4,
-    baseOpacity: 0.62,
-    whiteTintMix: 0.28,
-    spawnHalfX: 0.52,
-    spawnMinY: 0.86,
-    spawnMaxY: 1.42,
-    spawnMinZ: 0.42,
-    spawnMaxZ: 0.96
+    count: 20, minActiveFoamForAmbient: 8, reSoapBurstCount: 3,
+    spawnIntervalScrubSec: 0.11, spawnIntervalAmbientSec: 0.42,
+    minRadius: 0.028, maxRadius: 0.068, minLifeSec: 1.5, maxLifeSec: 2.5,
+    minRiseSpeed: 0.38, maxRiseSpeed: 0.66, swayAmp: 0.055, swayFreq: 2.4,
+    baseOpacity: 0.62, whiteTintMix: 0.28, burstSpreadXY: 0.09, burstSpreadZ: 0.06,
+    spawnHalfX: 0.52, spawnMinY: 0.86, spawnMaxY: 1.42, spawnMinZ: 0.42, spawnMaxZ: 0.96
   },
   /** 35 pre-placed slots covering 100% of Freya's head, eyes, nose, ears, chin, throat, neck, chest & shoulders. */
   foamSlots: [
@@ -147,10 +131,7 @@ export const BATHROOM_CONFIG = {
     candles: { position: [0.14, 0, -1.42] as [number, number, number] }
   },
   pottySquirm: { bladderThreshold: 45, hipSpeed: 9.2, hipAmpRad: 0.055, pawSpeed: 10.6, pawLiftAmp: 0.042 },
-  dirtTiers: {
-    cleanThreshold: 75, lightThreshold: 50, noticeableThreshold: 25,
-    opacityLight: 0.42, opacityNoticeable: 0.66, opacityHeavy: 0.88
-  },
+  dirtTiers: { cleanThreshold: 75, lightThreshold: 50, noticeableThreshold: 25, opacityLight: 0.42, opacityNoticeable: 0.66, opacityHeavy: 0.88 },
   /** Flush organic mud/dirt smudge patches matched to the articulated 4-legged Freya nodes. */
   dirtSpots: [
     { node: 'Head', pos: [-0.11, 0.2, 0.16], rot: [-0.36, -0.45, 0.25], scale: [0.048, 0.034, 0.015], tier: 1, color: '#6E4C32' },

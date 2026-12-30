@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from '@react-three/fiber';
 import { MeshStandardMaterial, type Mesh } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
@@ -6,7 +6,7 @@ import { useBathInteraction } from '../../hooks/useBathInteraction';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import { FOAM_ATTACH_NODES, PRECOMPUTED_FOAM_LOBES, SHARED_FOAM_GEO } from '../../utils/bathFoamHelpers';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
-import { BathFloatingBubbles3D } from './BathFloatingBubbles3D';
+import { BathFloatingBubbles3D, type BubbleBurstFn } from './BathFloatingBubbles3D';
 
 interface BathFoam3DProps {
   visible: boolean;
@@ -28,9 +28,10 @@ interface BathFoam3DProps {
 /**
  * Portals 35 pre-placed full-coverage foam slots onto Freya's live bones (`Head`, `Ear_L`, `Ear_R`,
  * `Neck`, `Spine`, `Body`). Each slot owns one lightweight cloned `MeshStandardMaterial` for smooth
- * per-cluster soap color blending while sharing the single `SHARED_FOAM_GEO`, plus mounts floating bubbles.
+ * per-cluster soap color blending + bouncy re-soap puff while sharing `SHARED_FOAM_GEO`.
  */
 export function BathFoam3D(props: BathFoam3DProps) {
+  const bubbleBurstRef = useRef<BubbleBurstFn | null>(null);
   const slotMaterials = useMemo(() => {
     const def = BATHROOM_CONFIG.soaps[0];
     const fm = BATHROOM_CONFIG.foam;
@@ -48,7 +49,11 @@ export function BathFoam3D(props: BathFoam3DProps) {
 
   useEffect(() => () => { slotMaterials.forEach((m) => m.dispose()); }, [slotMaterials]);
 
-  const { slotGroupsRef, activeFoamCountRef, ambientColorRef } = useBathInteraction({ ...props, slotMaterials });
+  const { slotGroupsRef, activeFoamCountRef, ambientColorRef } = useBathInteraction({
+    ...props,
+    slotMaterials,
+    bubbleBurstRef
+  });
 
   if (!props.visible) return null;
 
@@ -61,6 +66,7 @@ export function BathFoam3D(props: BathFoam3DProps) {
         soapDragRef={props.soapDragRef}
         activeFoamCountRef={activeFoamCountRef}
         ambientColorRef={ambientColorRef}
+        bubbleBurstRef={bubbleBurstRef}
       />
       {FOAM_ATTACH_NODES.map((nodeName) => {
         const target = props.nodes[nodeName];

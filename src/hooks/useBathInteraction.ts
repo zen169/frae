@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Color, Vector2, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three';
+import type { BubbleBurstFn } from '../components/bath/BathFloatingBubbles3D';
 import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import {
   colorDistSq, createInitialFoamSlotStates, resetFoamSlotGroup, resolveMaxDirtTier,
-  SOAP_COLORS, stepDirtRinse, type FoamSlotRuntime
+  SOAP_COLORS, type FoamSlotRuntime
 } from '../utils/bathFoamHelpers';
+import { stepDirtRinse, stepFoamSlotRinseAndTransform } from '../utils/bathRinseHelpers';
 import type { FreyaNodeMap } from '../utils/loadCustomGlb';
 import { playSound } from '../utils/sound';
 import type { ActiveSoapDragRef } from './useBathSession';
@@ -15,13 +17,13 @@ const PTR_NDC = new Vector2();
 const SLOT_W = new Vector3();
 const SLOT_NDC = new Vector3();
 const CUR_W = new Vector3();
-const DOWN_W = new Vector3();
 const COLOR_EPS_SQ = 0.0001;
 
 interface UseBathInteractionParams {
   visible: boolean; sessionEpoch: number; cleanliness: number; soundMuted: boolean; nodes: FreyaNodeMap;
   slotMaterials: MeshStandardMaterial[];
   soapDragRef: React.MutableRefObject<ActiveSoapDragRef | null>;
+  bubbleBurstRef: React.MutableRefObject<BubbleBurstFn | null>;
   showerXLocalRef: React.MutableRefObject<number>; isSprayingRef: React.MutableRefObject<boolean>;
   isBeingSoapedRef: React.MutableRefObject<boolean>; scrubWiggleRef: React.MutableRefObject<number>;
   dirtFadeRef: React.MutableRefObject<number[]>; dirtMeshRefs: React.MutableRefObject<(Mesh | null)[]>;
@@ -29,13 +31,13 @@ interface UseBathInteractionParams {
 }
 
 /**
- * Drives the 35 pre-placed full-coverage foam slots via zero-GC 2D aspect-corrected NDC hover reveal,
- * smoothly blends active bubble colors when brushed with another soap (no pop-in reset/flicker),
- * reports live active foam count + tint color for floating bubbles, and handles smooth rinse outro.
+ * Drives the 35 pre-placed foam slots with zero-GC NDC hover reveal, smooth color blending
+ * + bouncy re-soap puff & bubble burst on soap switch, and progressive 2.0s water-exposure
+ * rinsing (pausing cleanly if the showerhead moves away mid-rinse).
  */
 export function useBathInteraction({
-  visible, sessionEpoch, cleanliness, soundMuted, nodes, slotMaterials, soapDragRef, showerXLocalRef,
-  isSprayingRef, isBeingSoapedRef, scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onHasToRinseChange, onCompleteRinse
+  visible, sessionEpoch, cleanliness, soundMuted, nodes, slotMaterials, soapDragRef, bubbleBurstRef,
+  showerXLocalRef, isSprayingRef, isBeingSoapedRef, scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onHasToRinseChange, onCompleteRinse
 }: UseBathInteractionParams) {
   const { camera, gl } = useThree();
   const slotStatesRef = useRef<FoamSlotRuntime[]>(createInitialFoamSlotStates());
@@ -61,8 +63,8 @@ export function useBathInteraction({
   useFrame((_, rawDelta) => {
     if (!visible) return;
     const dt = Math.min(rawDelta, 0.05), t = (clockRef.current += dt);
-    const fm = BATHROOM_CONFIG.foam, rail = BATHROOM_CONFIG.showerRail, slots = BATHROOM_CONFIG.foamSlots;
-    const states = slotStatesRef.current, groups = slotGroupsRef.current;
+    const fm = BATHROOM_CONFIG.foam, fb = BATHROOM_CONFIG.floatingBubbles, rail = BATHROOM_CONFIG.showerRail;
+    const slots = BATHROOM_CONFIG.foamSlots, states = slotStatesRef.current, groups = slotGroupsRef.current;
     const showerWorldX = BATHROOM_CONFIG.props.bathtub.position[0] + showerXLocalRef.current;
     const blendK = 1 - Math.exp(-fm.colorBlendSpeed * dt);
     const drag = soapDragRef.current, spraying = isSprayingRef.current, now = performance.now();
@@ -79,7 +81,7 @@ export function useBathInteraction({
       }
     } else lastPtrRef.current.valid = false;
 
-    let hoveringFace = false, revealedAny = false, remainingFoam = 0, activeCount = 0;
+    let hoveringFace = false, revealedAny = false, reSoapedAny = false, remainingFoam = 0, ambientCount = 0;
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i], st = states[i], g = groups[i], attachObj = nodes[slot.node], mat = slotMaterials[i];
 
@@ -92,16 +94,19 @@ export function useBathInteraction({
           if (dist <= fm.revealRadiusNdc && g) {
             const target = SOAP_COLORS[drag.soap.id];
             if (st.status === 'hidden') {
-              st.status = 'active'; st.soapId = drag.soap.id; st.revealedAt = t; st.wash = 0;
+              st.status = 'active'; st.targetColorKey = drag.soap.id; st.revealedAt = t; st.reSoapRemaining = 0; st.wetProgress = 0;
               st.currentColor.copy(target.color); st.targetColor.copy(target.color);
               st.currentEmissive.copy(target.emissive); st.targetEmissive.copy(target.emissive);
               st.colorDirty = false; mat.color.copy(target.color); mat.emissive.copy(target.emissive);
               g.position.set(slot.localPos[0], slot.localPos[1], slot.localPos[2]);
               g.visible = true; revealedAny = true;
-            } else if (st.status === 'active' && st.soapId !== drag.soap.id) {
-              st.soapId = drag.soap.id;
-              st.targetColor.copy(target.color); st.targetEmissive.copy(target.emissive);
-              st.colorDirty = true;
+            } else if (st.status === 'active' && st.targetColorKey !== drag.soap.id) {
+              st.targetColorKey = drag.soap.id; st.reSoapRemaining = fm.reSoapPulseDurationSec;
+              st.targetColor.copy(target.color); st.targetEmissive.copy(target.emissive); st.colorDirty = true;
+              const dropOffset = st.wetProgress > 0 ? st.wetProgress * st.wetProgress * fm.maxRinseDropWorldY : 0;
+              CUR_W.set(SLOT_W.x, SLOT_W.y - dropOffset, SLOT_W.z);
+              bubbleBurstRef.current?.(CUR_W, drag.soap.id, fb.reSoapBurstCount);
+              reSoapedAny = true;
             }
           }
         }
@@ -116,42 +121,21 @@ export function useBathInteraction({
         mat.color.copy(st.currentColor); mat.emissive.copy(st.currentEmissive);
       }
 
-      if (st.status === 'active') {
-        activeCount++;
-        if (spraying) {
-          g.getWorldPosition(CUR_W);
-          if (Math.abs(CUR_W.x - showerWorldX) < rail.rinseRadius) {
-            st.status = 'rinsing'; st.wash = Math.min(1, dt * fm.rinseShrinkRate); rinsedAnyRef.current = true;
-          }
-        }
-      } else st.wash = Math.min(1, st.wash + dt * fm.rinseShrinkRate);
-
-      if (st.status === 'rinsing') {
-        if (st.wash >= 1) { resetFoamSlotGroup(slot, st, g); continue; }
-        if (g.parent) {
-          const slideSpeed = fm.fallSpeedWorldY * (0.45 + 0.85 * st.wash);
-          g.getWorldPosition(CUR_W); DOWN_W.copy(CUR_W); DOWN_W.y -= slideSpeed * dt;
-          g.parent.worldToLocal(CUR_W); g.parent.worldToLocal(DOWN_W);
-          g.position.x += DOWN_W.x - CUR_W.x; g.position.y += DOWN_W.y - CUR_W.y; g.position.z += DOWN_W.z - CUR_W.z;
-        }
-      }
-
-      const popU = Math.min(1, Math.max(0, (t - st.revealedAt) / fm.popInDurationSec));
-      const popScale = 1 - Math.pow(1 - popU, 3);
-      const remain = Math.max(0, 1 - st.wash);
-      const shrinkEase = remain * remain * (3 - 2 * remain);
-      g.scale.setScalar(Math.max(0.0001, slot.radius * popScale * shrinkEase));
-      g.visible = shrinkEase > 0.001; remainingFoam++;
+      const res = stepFoamSlotRinseAndTransform(slot, st, g, spraying, showerWorldX, t, dt);
+      if (res.rinsedNow) rinsedAnyRef.current = true;
+      if (res.removed) continue;
+      remainingFoam++;
+      if (st.wetProgress < 0.8) ambientCount++;
     }
 
-    activeFoamCountRef.current = activeCount;
+    activeFoamCountRef.current = ambientCount;
     if (hoveringFace && drag) {
       const bm = BATHROOM_CONFIG.bathMode;
       lastSoapNameRef.current = drag.soap.name;
       ambientColorRef.current.copy(SOAP_COLORS[drag.soap.id].foam);
       scrubWiggleRef.current = Math.min(1, scrubWiggleRef.current + dt * bm.scrubWiggleRamp);
       soapHoldUntilRef.current = t + bm.soapCloseHoldSec;
-      if ((revealedAny || moved) && now - lastSfxAtRef.current >= bm.scrubSfxCooldownMs) {
+      if ((revealedAny || reSoapedAny || moved) && now - lastSfxAtRef.current >= bm.scrubSfxCooldownMs) {
         lastSfxAtRef.current = now; playSound('scrub', soundMutedRef.current);
       }
     }
@@ -159,7 +143,7 @@ export function useBathInteraction({
 
     const dirt = stepDirtRinse(
       resolveMaxDirtTier(startCleanRef.current), spraying, showerWorldX,
-      rail.rinseRadius, rail.dirtWashRate, dt, t, dirtFadeRef.current, dirtMeshRefs.current, CUR_W
+      rail.rinseRadius, fm.rinseDurationSec, dt, t, dirtFadeRef.current, dirtMeshRefs.current, CUR_W
     );
     if (dirt.rinsedAny) rinsedAnyRef.current = true;
     const nextHasRinse = remainingFoam > 0 || dirt.remaining > 0;
