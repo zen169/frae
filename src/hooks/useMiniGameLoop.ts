@@ -19,7 +19,7 @@ function pickRandomItem(): MiniGameItemConfig {
 
 export function useMiniGameLoop(
   soundMuted: boolean,
-  onComplete: (score: number, coinsEarned: number, xpEarned: number) => { isNewBest: boolean }
+  onComplete: (score: number, coinsEarned: number, xpEarned: number) => { isNewBest: boolean; xpEarned: number }
 ) {
   const cfg = MINIGAME_CONFIG;
   const catcherXRef = useRef(50);
@@ -148,8 +148,8 @@ export function useMiniGameLoop(
         const s = scoreRef.current;
         const coins = Math.max(cfg.minCoins, Math.round(s / cfg.pointsPerCoin));
         const xp = cfg.baseXpReward + Math.round((s / 100) * cfg.xpPerHundredPoints);
-        const { isNewBest } = onComplete(s, coins, xp);
-        setResult({ score: s, coins, xp, isNewBest });
+        const { isNewBest, xpEarned } = onComplete(s, coins, xp);
+        setResult({ score: s, coins, xp: xpEarned, isNewBest });
         return;
       }
       rafId = requestAnimationFrame(tick);

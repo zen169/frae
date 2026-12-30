@@ -26,8 +26,6 @@ export const GAME_CONFIG = {
     partnerFallbackName: COUPLE_CONFIG.players[1].name,
     stickyNoteMaxLength: 120,
     stickyNoteSnippetLength: 36,
-    affectionHappinessBoost: 6,
-    affectionXpReward: 6,
     affectionBannerMs: 3200
   },
 
@@ -106,6 +104,10 @@ export const GAME_CONFIG = {
   xpStepPerLevel: 40,
   levelUpCoinBonus: 50,
 
+  /** XP awarded per actual clamped stat point restored (0 when stat is already 100%). */
+  xpPerStatPoint: { happiness: 2, hunger: 0.8, cleanliness: 0.5, bladder: 0.4, energy: 0.2 },
+  touchHappinessBoost: 2,
+
   /** Gentle real-time decay/recovery per minute so the game feels cozy, not stressful. */
   decayIntervalMs: 30_000,
   decayPerMinute: {
@@ -119,7 +121,7 @@ export const GAME_CONFIG = {
   sleepEnergyPerMinute: 4.5,
   sleepDecayMultiplier: 0.35,
 
-  bathBubbleReward: { hygiene: 8, happiness: 2, xp: 5, coins: 2 },
+  bathBubbleReward: { hygiene: 8, coins: 2 },
 
   needMeta: [
     { key: 'hunger' as NeedKey, label: 'Food', emoji: '\uD83C\uDF57', color: '#F4A261' },
@@ -129,10 +131,10 @@ export const GAME_CONFIG = {
   ],
 
   touchRewards: {
-    head: { coins: 3, xp: 8, sound: 'bark', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
-    nose: { coins: 4, xp: 10, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
-    body: { coins: 2, xp: 6, sound: 'pet_purr', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
-    paw: { coins: 2, xp: 7, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
+    head: { coins: 3, sound: 'bark', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    nose: { coins: 4, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
+    body: { coins: 2, sound: 'pet_purr', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
+    paw: { coins: 2, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
   } satisfies Record<TouchPart, TouchRewardConfig>,
 
   touchToasts: {
@@ -165,3 +167,8 @@ export const GAME_CONFIG = {
     { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Catch the Treats!' }
   ] satisfies ActionBarItem[]
 } as const;
+
+/** Compute whole XP strictly from actual clamped stat points restored (`0` when delta <= 0). */
+export function xpFromStatGain(actualDelta: number, xpPerStatPoint: number): number {
+  return actualDelta <= 0 || xpPerStatPoint <= 0 ? 0 : Math.round(actualDelta * xpPerStatPoint);
+}

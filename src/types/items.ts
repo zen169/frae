@@ -73,7 +73,6 @@ export interface ActionBarItem {
 
 export interface TouchRewardConfig {
   coins: number;
-  xp: number;
   sound: SoundKind;
   particleEmojis: string[];
   particleColor: string;

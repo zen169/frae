@@ -27,6 +27,7 @@ interface UseBathInteractionParams {
   showerXLocalRef: React.MutableRefObject<number>; isSprayingRef: React.MutableRefObject<boolean>;
   isBeingSoapedRef: React.MutableRefObject<boolean>; scrubWiggleRef: React.MutableRefObject<number>;
   dirtFadeRef: React.MutableRefObject<number[]>; dirtMeshRefs: React.MutableRefObject<(Mesh | null)[]>;
+  scrubbedCountRef: React.MutableRefObject<number>; rinsedFoamRef: React.MutableRefObject<boolean>;
   onHasToRinseChange: (has: boolean) => void; onCompleteRinse: (soapName: string) => void;
 }
 
@@ -37,7 +38,8 @@ interface UseBathInteractionParams {
  */
 export function useBathInteraction({
   visible, sessionEpoch, cleanliness, soundMuted, nodes, slotMaterials, soapDragRef, bubbleBurstRef,
-  showerXLocalRef, isSprayingRef, isBeingSoapedRef, scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onHasToRinseChange, onCompleteRinse
+  showerXLocalRef, isSprayingRef, isBeingSoapedRef, scrubWiggleRef, dirtFadeRef, dirtMeshRefs,
+  scrubbedCountRef, rinsedFoamRef, onHasToRinseChange, onCompleteRinse
 }: UseBathInteractionParams) {
   const { camera, gl } = useThree();
   const slotStatesRef = useRef<FoamSlotRuntime[]>(createInitialFoamSlotStates());
@@ -46,7 +48,8 @@ export function useBathInteraction({
   const ambientColorRef = useRef<Color>(SOAP_COLORS[BATHROOM_CONFIG.soaps[0].id].foam.clone());
   const clockRef = useRef(0), soapHoldUntilRef = useRef(0), lastSfxAtRef = useRef(0);
   const lastPtrRef = useRef({ x: 0, y: 0, valid: false });
-  const rinsedAnyRef = useRef(false), finishedRef = useRef(false), hasRinseRef = useRef(false);
+  const scrubbedSlotIdsRef = useRef<Set<number>>(new Set());
+  const finishedRef = useRef(false), hasRinseRef = useRef(false);
   const lastSoapNameRef = useRef('Warm Shower'), startCleanRef = useRef(cleanliness);
   const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
 
@@ -55,10 +58,11 @@ export function useBathInteraction({
     for (let i = 0; i < slots.length; i++) {
       resetFoamSlotGroup(slots[i], slotStatesRef.current[i], slotGroupsRef.current[i]);
     }
-    activeFoamCountRef.current = 0; rinsedAnyRef.current = false; finishedRef.current = false;
+    activeFoamCountRef.current = 0; scrubbedSlotIdsRef.current.clear();
+    scrubbedCountRef.current = 0; rinsedFoamRef.current = false; finishedRef.current = false;
     hasRinseRef.current = false; lastSoapNameRef.current = 'Warm Shower'; lastPtrRef.current.valid = false;
     startCleanRef.current = cleanliness; soapHoldUntilRef.current = 0; isBeingSoapedRef.current = false;
-  }, [sessionEpoch, visible, isBeingSoapedRef]);
+  }, [sessionEpoch, visible, isBeingSoapedRef, scrubbedCountRef, rinsedFoamRef]);
 
   useFrame((_, rawDelta) => {
     if (!visible) return;
@@ -100,6 +104,8 @@ export function useBathInteraction({
               st.colorDirty = false; mat.color.copy(target.color); mat.emissive.copy(target.emissive);
               g.position.set(slot.localPos[0], slot.localPos[1], slot.localPos[2]);
               g.visible = true; revealedAny = true;
+              scrubbedSlotIdsRef.current.add(i);
+              scrubbedCountRef.current = scrubbedSlotIdsRef.current.size;
             } else if (st.status === 'active' && st.targetColorKey !== drag.soap.id) {
               st.targetColorKey = drag.soap.id; st.reSoapRemaining = fm.reSoapPulseDurationSec;
               st.targetColor.copy(target.color); st.targetEmissive.copy(target.emissive); st.colorDirty = true;
@@ -122,7 +128,7 @@ export function useBathInteraction({
       }
 
       const res = stepFoamSlotRinseAndTransform(slot, st, g, spraying, showerWorldX, t, dt);
-      if (res.rinsedNow) rinsedAnyRef.current = true;
+      if (res.rinsedNow) rinsedFoamRef.current = true;
       if (res.removed) continue;
       remainingFoam++;
       if (st.wetProgress < 0.8) ambientCount++;
@@ -141,14 +147,15 @@ export function useBathInteraction({
     }
     isBeingSoapedRef.current = Boolean(drag?.active && t < soapHoldUntilRef.current);
 
+    // Showering without enough soap sprays visually & plays audio, but will not clear dirt or finish the bath.
+    const hasEnoughSoap = scrubbedCountRef.current >= fm.minFoamSlotsForCleanBath;
     const dirt = stepDirtRinse(
-      resolveMaxDirtTier(startCleanRef.current), spraying, showerWorldX,
+      resolveMaxDirtTier(startCleanRef.current), spraying && hasEnoughSoap, showerWorldX,
       rail.rinseRadius, fm.rinseDurationSec, dt, t, dirtFadeRef.current, dirtMeshRefs.current, CUR_W
     );
-    if (dirt.rinsedAny) rinsedAnyRef.current = true;
-    const nextHasRinse = remainingFoam > 0 || dirt.remaining > 0;
+    const nextHasRinse = hasEnoughSoap && (remainingFoam > 0 || dirt.remaining > 0);
     if (nextHasRinse !== hasRinseRef.current) { hasRinseRef.current = nextHasRinse; onHasToRinseChange(nextHasRinse); }
-    if (rinsedAnyRef.current && remainingFoam === 0 && dirt.remaining === 0 && !finishedRef.current) {
+    if (hasEnoughSoap && rinsedFoamRef.current && remainingFoam === 0 && dirt.remaining === 0 && !finishedRef.current) {
       finishedRef.current = true; onCompleteRinse(lastSoapNameRef.current);
     }
   });

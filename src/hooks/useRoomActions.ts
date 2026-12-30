@@ -54,7 +54,7 @@ export function useRoomActions({
     const cfg = GAME_CONFIG.touchRewards[part];
     const res = gs.rewardTouch(part);
     fx.spawnEmojis(cfg.particleEmojis, cfg.particleColor, cfg.particleCount, clientX, clientY);
-    showRewardToast(res, `${GAME_CONFIG.touchToasts[part]} +₱${res.coinsEarned}`, cfg.sound);
+    showRewardToast(res, res.coinsEarned > 0 ? `${GAME_CONFIG.touchToasts[part]} +₱${res.coinsEarned}` : GAME_CONFIG.touchToasts[part], cfg.sound);
   }, [fx.spawnEmojis, gs.rewardTouch, showRewardToast]);
 
   const handleBuyFood = useCallback((foodId: string): boolean => {
@@ -83,7 +83,7 @@ export function useRoomActions({
     const res = gs.popBathBubble();
     fx.spawnEmojis(['\uD83E\uDEE7', '\u2728'], THEME_CONFIG.hud.accentSky, 3, clientX, clientY);
     fx.removeBubble(id, () => setBathMode(false));
-    showRewardToast(res, 'Squeaky clean! +₱2', 'bubble');
+    showRewardToast(res, res.coinsEarned > 0 ? `Squeaky clean! +₱${res.coinsEarned}` : 'Squeaky clean!', 'bubble');
   }, [fx.removeBubble, fx.spawnEmojis, gs.popBathBubble, setBathMode, showRewardToast]);
 
   const handleCompleteToiletBooth = useCallback(() => {
@@ -130,7 +130,7 @@ export function useRoomActions({
       closeOverlays(); setHappyPulseId((n) => n + 1);
       const res = gs.rewardTouch('head');
       fx.spawnEmojis(['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], THEME_CONFIG.hud.accentCoral, 5);
-      showRewardToast(res, `Head pat! +₱${res.coinsEarned}`, 'pet_purr');
+      showRewardToast(res, res.coinsEarned > 0 ? `Head pat! +₱${res.coinsEarned}` : 'Head pat!', 'pet_purr');
     } else if (item.id === 'bath') {
       setBathMode((prev) => {
         const next = !prev;
@@ -149,7 +149,7 @@ export function useRoomActions({
   const handleMiniGameComplete = useCallback((score: number, coins: number, xp: number) => {
     const res = gs.finishMiniGame(score, coins, xp);
     if (res.leveledUp) announceLevelUp(res.newLevel, res.bonusCoins);
-    return { isNewBest: res.isNewBest };
+    return { isNewBest: res.isNewBest, xpEarned: res.xpEarned };
   }, [announceLevelUp, gs.finishMiniGame]);
 
   const handleReviveStreak = useCallback(() => {

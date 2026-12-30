@@ -28,6 +28,8 @@ export interface BathCanvasState {
   isDraggingBathControlRef: React.MutableRefObject<boolean>;
   scrubWiggleRef: React.MutableRefObject<number>;
   dirtFadeRef: React.MutableRefObject<number[]>;
+  scrubbedCountRef: React.MutableRefObject<number>;
+  rinsedFoamRef: React.MutableRefObject<boolean>;
   onHasToRinseChange: (has: boolean) => void;
   onCompleteRinse: (soapName: string) => void;
 }
@@ -150,7 +152,7 @@ export function PetCanvas({
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy'} />
             <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && !isBath && toiletPhase === 'idle'} />
             <BathEffects3D visible={isBath && activeRoom === 'toilet'} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} sparkleTrigger={bathState.sparkleTrigger} wetShakeTrigger={bathState.wetShakeTrigger} />
-            <BathFoam3D visible={isBath && activeRoom === 'toilet'} sessionEpoch={bathState.sessionEpoch} cleanliness={needs.cleanliness} soundMuted={soundMuted} nodes={freyaNodes} soapDragRef={bathState.soapDragRef} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isBeingSoapedRef={bathState.isBeingSoapedRef} scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onHasToRinseChange={bathState.onHasToRinseChange} onCompleteRinse={bathState.onCompleteRinse} />
+            <BathFoam3D visible={isBath && activeRoom === 'toilet'} sessionEpoch={bathState.sessionEpoch} cleanliness={needs.cleanliness} soundMuted={soundMuted} nodes={freyaNodes} soapDragRef={bathState.soapDragRef} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isBeingSoapedRef={bathState.isBeingSoapedRef} scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} scrubbedCountRef={bathState.scrubbedCountRef} rinsedFoamRef={bathState.rinsedFoamRef} onHasToRinseChange={bathState.onHasToRinseChange} onCompleteRinse={bathState.onCompleteRinse} />
             <FreyaModel
               activeRoom={activeRoom} isOnBed={isOnBed} isWardrobe={isWardrobe} isBath={isBath} toiletPhase={toiletPhase} visible={!isDecorate}
               commandedPose={commandedPose} spinTrigger={spinTrigger}

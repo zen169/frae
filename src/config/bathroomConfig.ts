@@ -33,7 +33,7 @@ export interface SoapDef {
  */
 export const BATHROOM_CONFIG = {
   hygieneWeights: { cleanliness: 0.7, bladder: 0.3 },
-  rewards: { potty: { xp: 14, coins: 8, happiness: 4 }, bathFinish: { xp: 18, coins: 12, happiness: 6 } },
+  rewards: { potty: { coins: 8 }, bathFinish: { coins: 12 } },
   soaps: [
     { id: 'pink', name: 'Rose Pink', color: '#F472B6', foamColor: '#FBCFE8', highlight: '#FDE8F3', shadow: '#BE185D' },
     { id: 'blue', name: 'Sky Blue', color: '#38BDF8', foamColor: '#BAE6FD', highlight: '#E0F2FE', shadow: '#0369A1' },
@@ -46,6 +46,7 @@ export const BATHROOM_CONFIG = {
     headScale: 0.75, streamSpreadRadius: 0.18, dropThickness: 0.018, rinseRadius: 0.3
   },
   foam: {
+    minFoamSlotsForCleanBath: 4,
     revealRadiusNdc: 0.115, faceHoverRadiusNdc: 0.175, popInDurationSec: 0.16,
     reSoapPulseDurationSec: 0.28, reSoapPulseAmp: 0.22, colorBlendSpeed: 7,
     roughness: 0.24, metalness: 0.02, emissiveIntensity: 0.14,

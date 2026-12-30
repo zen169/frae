@@ -21,6 +21,8 @@ interface BathFoam3DProps {
   scrubWiggleRef: React.MutableRefObject<number>;
   dirtFadeRef: React.MutableRefObject<number[]>;
   dirtMeshRefs: React.MutableRefObject<(Mesh | null)[]>;
+  scrubbedCountRef: React.MutableRefObject<number>;
+  rinsedFoamRef: React.MutableRefObject<boolean>;
   onHasToRinseChange: (has: boolean) => void;
   onCompleteRinse: (soapName: string) => void;
 }

@@ -36,6 +36,8 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   const isDraggingBathControlRef = useRef(false);
   const scrubWiggleRef = useRef(0);
   const dirtFadeRef = useRef<number[]>(BATHROOM_CONFIG.dirtSpots.map(() => 0));
+  const scrubbedCountRef = useRef(0);
+  const rinsedFoamRef = useRef(false);
   const rewardedEpochRef = useRef(-1);
   const splashTimerRef = useRef<number | null>(null);
 
@@ -56,6 +58,8 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     showerXLocalRef.current = 0;
     scrubWiggleRef.current = 0;
     dirtFadeRef.current = BATHROOM_CONFIG.dirtSpots.map(() => 0);
+    scrubbedCountRef.current = 0;
+    rinsedFoamRef.current = false;
     setHasToRinse(false);
     setBathFinished(false);
   }, []);
@@ -86,6 +90,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
 
   const completeBathRinse = useCallback((soapName: string) => {
     if (rewardedEpochRef.current === sessionEpoch) return;
+    if (scrubbedCountRef.current < BATHROOM_CONFIG.foam.minFoamSlotsForCleanBath || !rinsedFoamRef.current) return;
     rewardedEpochRef.current = sessionEpoch;
     setBathFinished(true);
     setHasToRinse(false);
@@ -111,6 +116,8 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     isDraggingBathControlRef,
     scrubWiggleRef,
     dirtFadeRef,
+    scrubbedCountRef,
+    rinsedFoamRef,
     enterBath,
     exitBath,
     selectSoap,

@@ -1,5 +1,5 @@
 import { BATHROOM_CONFIG } from '../config/bathroomConfig';
-import { GAME_CONFIG } from '../config/gameConfig';
+import { GAME_CONFIG, xpFromStatGain } from '../config/gameConfig';
 import { MINIGAME_CONFIG } from '../config/minigameConfig';
 import type {
   AffectionEvent, AffectionType, FoodItem, GameState, StickyNoteColor, TouchPart
@@ -27,16 +27,16 @@ const TOUCH_LABELS: Record<TouchPart, { emoji: string; verb: string }> = {
 export function applyTouchAction(prev: GameState, part: TouchPart, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const reward = GAME_CONFIG.touchRewards[part];
-  const prog = applyXpAndLevel(base, reward.xp, reward.coins);
+  const happiness = clampNeed(base.needs.happiness + GAME_CONFIG.touchHappinessBoost);
+  const delta = Math.max(0, happiness - base.needs.happiness);
+  const xpEarned = xpFromStatGain(delta, GAME_CONFIG.xpPerStatPoint.happiness);
+  const coinsEarned = delta > 0 ? reward.coins : 0;
+  const prog = applyXpAndLevel(base, xpEarned, coinsEarned);
   const { streak, completedToday } = recordStreakAction(base.streak, 'pet', now);
   let log = appendActivity(base.activityLog, 'pet', actor, TOUCH_LABELS[part].emoji, TOUCH_LABELS[part].verb, now);
   if (completedToday) log = appendActivity(log, 'streak_complete', actor, '\uD83D\uDD25', `Daily streak hit ${streak.count} days!`, now);
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, streak, activityLog: log,
-    totalTouches: base.totalTouches + 1, lastUpdatedAt: now,
-    needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + 2) }
-  };
-  return { next, result: { coinsEarned: reward.coins, xpEarned: reward.xp, ...prog, streakCompleted: completedToday, streakCount: streak.count } };
+  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, streak, activityLog: log, totalTouches: base.totalTouches + 1, lastUpdatedAt: now, needs: { ...base.needs, happiness } };
+  return { next, result: { coinsEarned, xpEarned, ...prog, streakCompleted: completedToday, streakCount: streak.count } };
 }
 
 export function applyBuyFoodAction(prev: GameState, food: FoodItem, actor: string, now: number) {
@@ -54,61 +54,55 @@ export function applyFeedFromInventoryAction(prev: GameState, food: FoodItem, ac
   const base = applyElapsedDecay(prev, now);
   const count = base.foodInventory[food.id] ?? 0;
   if (count <= 0) return null;
-  const prog = applyXpAndLevel(base, food.xpReward, food.coinBonus);
+  const hunger = clampNeed(base.needs.hunger + food.hungerRestore);
+  const xpEarned = xpFromStatGain(Math.max(0, hunger - base.needs.hunger), GAME_CONFIG.xpPerStatPoint.hunger);
+  const prog = applyXpAndLevel(base, xpEarned, food.coinBonus);
   const { streak, completedToday } = recordStreakAction(base.streak, 'feed', now);
   let log = appendActivity(base.activityLog, 'feed', actor, food.emoji, `fed Freya ${food.name}`, now);
   if (completedToday) log = appendActivity(log, 'streak_complete', actor, '\uD83D\uDD25', `Daily streak hit ${streak.count} days!`, now);
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, streak, activityLog: log, isSleeping: false, lastUpdatedAt: now,
-    foodInventory: { ...base.foodInventory, [food.id]: count - 1 },
-    needs: { ...base.needs, hunger: clampNeed(base.needs.hunger + food.hungerRestore), happiness: clampNeed(base.needs.happiness + food.happinessRestore) }
-  };
-  return { next, result: { coinsEarned: food.coinBonus, xpEarned: food.xpReward, ...prog, streakCompleted: completedToday, streakCount: streak.count } };
+  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, streak, activityLog: log, isSleeping: false, lastUpdatedAt: now, foodInventory: { ...base.foodInventory, [food.id]: count - 1 }, needs: { ...base.needs, hunger } };
+  return { next, result: { coinsEarned: food.coinBonus, xpEarned, ...prog, streakCompleted: completedToday, streakCount: streak.count } };
 }
 
 export function applyBathAction(prev: GameState, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const r = GAME_CONFIG.bathBubbleReward;
-  const prog = applyXpAndLevel(base, r.xp, r.coins);
+  const cleanliness = clampNeed(base.needs.cleanliness + r.hygiene);
+  const delta = Math.max(0, cleanliness - base.needs.cleanliness);
+  const xpEarned = xpFromStatGain(delta, GAME_CONFIG.xpPerStatPoint.cleanliness);
+  const coinsEarned = delta > 0 ? r.coins : 0;
+  const prog = applyXpAndLevel(base, xpEarned, coinsEarned);
   const last = base.activityLog[0];
   const recentBath = last && last.kind === 'bath' && last.actor === actor && now - last.createdAt < 30_000;
   const log = recentBath ? base.activityLog : appendActivity(base.activityLog, 'bath', actor, '\uD83E\uDEE7', 'gave Freya a bubbly bath!', now);
-  const cleanliness = clampNeed(base.needs.cleanliness + r.hygiene);
   const hygiene = computeCompositeHygiene(cleanliness, base.needs.bladder);
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, lastUpdatedAt: now,
-    needs: { ...base.needs, cleanliness, hygiene, happiness: clampNeed(base.needs.happiness + r.happiness) }
-  };
-  return { next, result: { coinsEarned: r.coins, xpEarned: r.xp, ...prog } };
+  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, cleanliness, hygiene } };
+  return { next, result: { coinsEarned, xpEarned, ...prog } };
 }
 
 export function applyUseToiletBoothAction(prev: GameState, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const r = BATHROOM_CONFIG.rewards.potty;
-  const prog = applyXpAndLevel(base, r.xp, r.coins);
   const bladder = 100;
+  const xpEarned = xpFromStatGain(Math.max(0, bladder - base.needs.bladder), GAME_CONFIG.xpPerStatPoint.bladder);
+  const prog = applyXpAndLevel(base, xpEarned, r.coins);
   const hygiene = computeCompositeHygiene(base.needs.cleanliness, bladder);
   const log = appendActivity(base.activityLog, 'potty', actor, '\uD83D\uDEBD', 'helped Freya use the potty booth!', now);
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now,
-    needs: { ...base.needs, bladder, hygiene, happiness: clampNeed(base.needs.happiness + r.happiness) }
-  };
-  return { next, result: { coinsEarned: r.coins, xpEarned: r.xp, ...prog } };
+  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now, needs: { ...base.needs, bladder, hygiene } };
+  return { next, result: { coinsEarned: r.coins, xpEarned, ...prog } };
 }
 
 export function applyFinishBathAction(prev: GameState, soapUsed: string, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const r = BATHROOM_CONFIG.rewards.bathFinish;
-  const prog = applyXpAndLevel(base, r.xp, r.coins);
   const cleanliness = 100;
+  const xpEarned = xpFromStatGain(Math.max(0, cleanliness - base.needs.cleanliness), GAME_CONFIG.xpPerStatPoint.cleanliness);
+  const prog = applyXpAndLevel(base, xpEarned, r.coins);
   const hygiene = computeCompositeHygiene(cleanliness, base.needs.bladder);
   const label = soapUsed ? `bathed Freya with ${soapUsed}!` : 'gave Freya a sparkling bath!';
   const log = appendActivity(base.activityLog, 'bath', actor, '\uD83D\uDEC1', label, now);
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now,
-    needs: { ...base.needs, cleanliness, hygiene, happiness: clampNeed(base.needs.happiness + r.happiness) }
-  };
-  return { next, result: { coinsEarned: r.coins, xpEarned: r.xp, ...prog } };
+  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now, needs: { ...base.needs, cleanliness, hygiene } };
+  return { next, result: { coinsEarned: r.coins, xpEarned, ...prog } };
 }
 
 export function applySleepAction(prev: GameState, actor: string, now: number) {
@@ -118,15 +112,14 @@ export function applySleepAction(prev: GameState, actor: string, now: number) {
   return { next: { ...base, isSleeping, activityLog: log, lastUpdatedAt: now }, isSleeping };
 }
 
-export function applyMiniGameAction(prev: GameState, score: number, coinsEarned: number, xpEarned: number, actor: string, now: number) {
+export function applyMiniGameAction(prev: GameState, score: number, coinsEarned: number, _rawXp: number, actor: string, now: number) {
   const base = applyElapsedDecay(prev, now);
   const isNewBest = score > base.highScore;
+  const happiness = clampNeed(base.needs.happiness + MINIGAME_CONFIG.happinessBoost);
+  const xpEarned = xpFromStatGain(Math.max(0, happiness - base.needs.happiness), GAME_CONFIG.xpPerStatPoint.happiness);
   const prog = applyXpAndLevel(base, xpEarned, coinsEarned);
   const log = isNewBest ? appendActivity(base.activityLog, 'minigame', actor, '\uD83C\uDFC6', `new high score: ${score} pts!`, now) : base.activityLog;
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, highScore: Math.max(base.highScore, score),
-    activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + MINIGAME_CONFIG.happinessBoost) }
-  };
+  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, highScore: Math.max(base.highScore, score), activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, happiness } };
   return { next, result: { coinsEarned, xpEarned, isNewBest, ...prog } };
 }
 
@@ -140,13 +133,9 @@ export function applyAffectionAction(prev: GameState, type: AffectionType, actor
   const base = applyElapsedDecay(prev, now);
   const meta = GAME_CONFIG.affectionMeta[type];
   const event: AffectionEvent = { id: `${now}-${Math.random().toString(36).slice(2, 6)}`, type, from: actor, sentAt: now };
-  const prog = applyXpAndLevel(base, GAME_CONFIG.couple.affectionXpReward, 0);
   const log = appendActivity(base.activityLog, 'affection', actor, meta.emoji, `sent a ${type === 'kiss' ? 'Kiss' : 'Hug'}!`, now);
-  const next: GameState = {
-    ...base, coins: prog.coins, xp: prog.xp, level: prog.level, isSleeping: false, lastAffection: event,
-    activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, happiness: clampNeed(base.needs.happiness + GAME_CONFIG.couple.affectionHappinessBoost) }
-  };
-  return { next, result: { coinsEarned: 0, xpEarned: GAME_CONFIG.couple.affectionXpReward, event, ...prog } };
+  const next: GameState = { ...base, isSleeping: false, lastAffection: event, activityLog: log, lastUpdatedAt: now };
+  return { next, result: { coinsEarned: 0, xpEarned: 0, leveledUp: false, newLevel: base.level, bonusCoins: 0, event } };
 }
 
 export function applyReviveAction(prev: GameState, actor: string, now: number) {

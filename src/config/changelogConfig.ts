@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.27.0';
+export const APP_VERSION = '0.28.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.28.0',
+    date: 'Dec 31, 2026',
+    title: 'Fair Progression & Soapy Baths',
+    highlights: [
+      'XP now grows strictly from restoring stats (zero XP or touch coins when already at 100%)',
+      'Happiness comes only from petting Freya and playing mini-games',
+      'You must soap up at least 4 foam clusters before rinsing in the tub to finish a bath!'
+    ]
+  },
   {
     version: '0.27.0',
     date: 'Dec 30, 2026',

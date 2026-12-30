@@ -8,7 +8,7 @@ import { FreyaCatcherSprite, MiniGameSummary } from './MiniGameParts';
 interface MiniGameModalProps {
   highScore: number;
   soundMuted: boolean;
-  onComplete: (score: number, coinsEarned: number, xpEarned: number) => { isNewBest: boolean };
+  onComplete: (score: number, coinsEarned: number, xpEarned: number) => { isNewBest: boolean; xpEarned: number };
   onClose: () => void;
 }
 

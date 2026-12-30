@@ -1,6 +1,6 @@
 import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { COUPLE_CONFIG } from '../config/coupleConfig';
-import { GAME_CONFIG } from '../config/gameConfig';
+import { GAME_CONFIG, xpFromStatGain } from '../config/gameConfig';
 import { DEFAULT_FOOD_INVENTORY } from '../config/shopConfig';
 import type {
   ActiveRoom, ActivityItem, ActivityKind, EquippedDecorByRoom, EquippedRoom,
@@ -91,7 +91,12 @@ export function computeDecayedNeeds(state: GameState, now: number): PetNeeds {
 export function applyElapsedDecay(state: GameState, now: number): GameState {
   const elapsedMin = Math.max(0, (now - (state.lastUpdatedAt || now)) / 60_000);
   if (elapsedMin < 0.05) return state;
-  return { ...state, needs: computeDecayedNeeds(state, now), lastUpdatedAt: now };
+  const nextNeeds = computeDecayedNeeds(state, now);
+  const energyDelta = state.isSleeping ? Math.max(0, nextNeeds.energy - state.needs.energy) : 0;
+  const sleepXp = xpFromStatGain(energyDelta, GAME_CONFIG.xpPerStatPoint.energy);
+  if (sleepXp <= 0) return { ...state, needs: nextNeeds, lastUpdatedAt: now };
+  const prog = applyXpAndLevel(state, sleepXp, 0);
+  return { ...state, coins: prog.coins, xp: prog.xp, level: prog.level, needs: nextNeeds, lastUpdatedAt: now };
 }
 
 export function applyXpAndLevel(prev: GameState, xpGain: number, coinGain: number) {
