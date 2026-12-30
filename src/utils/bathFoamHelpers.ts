@@ -1,4 +1,4 @@
-import type { Group, Mesh, Vector3 } from 'three';
+import { Color, SphereGeometry, type Group, type Mesh, type Vector3 } from 'three';
 import { BATHROOM_CONFIG, type FoamAttachNode, type FoamSlotDef, type SoapDef } from '../config/bathroomConfig';
 
 export type { FoamAttachNode, FoamSlotDef };
@@ -13,7 +13,23 @@ export interface FoamSlotRuntime {
   soapId: SoapDef['id'];
   revealedAt: number;
   wash: number;
+  currentColor: Color;
+  targetColor: Color;
+  currentEmissive: Color;
+  targetEmissive: Color;
+  colorDirty: boolean;
 }
+
+/** Single shared low-poly sphere geometry reused across all 35 foam clusters & 20 floating bubbles. */
+export const SHARED_FOAM_GEO = new SphereGeometry(1, 10, 8);
+
+/** Precomputed soap colors & highlights for zero allocations inside `useFrame`. */
+export const SOAP_COLORS: Record<SoapDef['id'], { color: Color; emissive: Color; foam: Color }> = Object.fromEntries(
+  BATHROOM_CONFIG.soaps.map((s) => [
+    s.id,
+    { color: new Color(s.color), emissive: new Color(s.highlight), foam: new Color(s.foamColor) }
+  ])
+) as Record<SoapDef['id'], { color: Color; emissive: Color; foam: Color }>;
 
 export const FOAM_ATTACH_NODES: readonly FoamAttachNode[] = ['Head', 'Ear_L', 'Ear_R', 'Neck', 'Spine', 'Body'];
 
@@ -49,19 +65,31 @@ export const PRECOMPUTED_FOAM_LOBES: readonly (readonly CloudLobe[])[] = BATHROO
 );
 
 export function createInitialFoamSlotStates(): FoamSlotRuntime[] {
-  const defaultSoap = BATHROOM_CONFIG.soaps[0].id;
+  const defId = BATHROOM_CONFIG.soaps[0].id;
+  const def = SOAP_COLORS[defId];
   return BATHROOM_CONFIG.foamSlots.map(() => ({
     status: 'hidden',
-    soapId: defaultSoap,
+    soapId: defId,
     revealedAt: 0,
-    wash: 0
+    wash: 0,
+    currentColor: def.color.clone(),
+    targetColor: def.color.clone(),
+    currentEmissive: def.emissive.clone(),
+    targetEmissive: def.emissive.clone(),
+    colorDirty: false
   }));
+}
+
+export function colorDistSq(a: Color, b: Color): number {
+  const dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
+  return dr * dr + dg * dg + db * db;
 }
 
 export function resetFoamSlotGroup(slot: FoamSlotDef, st: FoamSlotRuntime, g: Group | null): void {
   st.status = 'hidden';
   st.wash = 0;
   st.revealedAt = 0;
+  st.colorDirty = false;
   if (!g) return;
   g.visible = false;
   g.scale.setScalar(0.001);
@@ -70,20 +98,12 @@ export function resetFoamSlotGroup(slot: FoamSlotDef, st: FoamSlotRuntime, g: Gr
 
 /** Advances dirt-spot rinsing beneath the shower stream and reports remaining spots + whether any washed. */
 export function stepDirtRinse(
-  maxTier: 0 | 1 | 2 | 3,
-  spraying: boolean,
-  showerWorldX: number,
-  rinseRadius: number,
-  dirtWashRate: number,
-  dt: number,
-  elapsed: number,
-  dirtFade: number[],
-  dirtMeshes: (Mesh | null)[],
-  tmpW: Vector3
+  maxTier: 0 | 1 | 2 | 3, spraying: boolean, showerWorldX: number, rinseRadius: number,
+  dirtWashRate: number, dt: number, elapsed: number, dirtFade: number[],
+  dirtMeshes: (Mesh | null)[], tmpW: Vector3
 ): { remaining: number; rinsedAny: boolean } {
   const dirtSpots = BATHROOM_CONFIG.dirtSpots;
-  let remaining = 0;
-  let rinsedAny = false;
+  let remaining = 0, rinsedAny = false;
   for (let idx = 0; idx < dirtSpots.length; idx++) {
     if (dirtSpots[idx].tier > maxTier) continue;
     const curFade = dirtFade[idx] ?? 0;
@@ -94,8 +114,7 @@ export function stepDirtRinse(
       dm.getWorldPosition(tmpW);
       if (Math.abs(tmpW.x - showerWorldX) < rinseRadius) {
         const nextFade = Math.min(1, curFade + dt * dirtWashRate);
-        dirtFade[idx] = nextFade;
-        rinsedAny = true;
+        dirtFade[idx] = nextFade; rinsedAny = true;
         if (nextFade < 0.99) remaining++;
         continue;
       }
