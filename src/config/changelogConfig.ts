@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.25.0';
+export const APP_VERSION = '0.26.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.26.0',
+    date: 'Dec 30, 2026',
+    title: 'Pose-Friendly Petting',
+    highlights: [
+      'Freya now stays sitting or laying down when you pet or tap her!',
+      'Cozy additive happy nods, ear perks, eyebrow lifts, smiles, gentle sway, and fast tail wags while grounded',
+      'Keeps her paws firmly planted in Sit and Lay during affection & touch reactions'
+    ]
+  },
   {
     version: '0.25.0',
     date: 'Dec 30, 2026',

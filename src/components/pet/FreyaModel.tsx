@@ -82,23 +82,18 @@ export function FreyaModel({
     return () => { solverRef.current.dispose(); };
   }, [customAsset, onNodesReady, rootRefOut]);
   useEffect(() => { if (commandedPose && commandedPose !== prevCmdRef.current) cmdWagUntilRef.current = animTimeRef.current + FREYA_POSES_CONFIG.commandTailWagSec; prevCmdRef.current = commandedPose; }, [commandedPose]);
-  useEffect(() => { if (happyPulseId > 0) { reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 }; solverRef.current.triggerOneShot('happy'); } }, [happyPulseId]);
-  useEffect(() => { if (spinTrigger > 0) { spinStartRef.current = animTimeRef.current; reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: FREYA_POSES_CONFIG.spinDurationSec }; solverRef.current.triggerOneShot('happy'); } }, [spinTrigger]);
+  const canPlayHappyClip = useCallback(() => { const cur = solverRef.current.getCurrentPose(); return cur === 'stand' && resolveTargetPose({ ...poseFlagsRef.current, isHeld: false }, cur) === 'stand'; }, []);
+  useEffect(() => { if (happyPulseId > 0) { reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 }; if (canPlayHappyClip()) solverRef.current.triggerOneShot('happy'); } }, [canPlayHappyClip, happyPulseId]);
+  useEffect(() => { if (spinTrigger > 0) { spinStartRef.current = animTimeRef.current; reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: FREYA_POSES_CONFIG.spinDurationSec }; if (canPlayHappyClip()) solverRef.current.triggerOneShot('happy'); } }, [canPlayHappyClip, spinTrigger]);
   useEffect(() => { if (eatingTrigger > 0) { eatingStartRef.current = animTimeRef.current; solverRef.current.triggerOneShot('eat'); } }, [eatingTrigger]);
   useEffect(() => { if (wetShakeTrigger > 0) wetShakeStartRef.current = animTimeRef.current; }, [wetShakeTrigger]);
   const handleTap = useCallback((part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => {
     reactionRef.current = { kind: part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part] };
-    if (!poseFlagsRef.current.isSleeping && solverRef.current.usesMixer()) solverRef.current.triggerOneShot('happy');
+    if (solverRef.current.usesMixer() && canPlayHappyClip()) solverRef.current.triggerOneShot('happy');
     onTouchPart(part, clientX, clientY);
-  }, [onTouchPart]);
-  const handlePickupStart = useCallback(() => {
-    reactionRef.current = null; spinStartRef.current = null; cmdWagUntilRef.current = 0;
-    onClearPoseCommand?.(); solverRef.current.interruptOnDrop('stand');
-  }, [onClearPoseCommand]);
-  const handleDropLanding = useCallback((onBedDrop: boolean) => {
-    reactionRef.current = null; spinStartRef.current = null; cmdWagUntilRef.current = 0;
-    onClearPoseCommand?.(); solverRef.current.interruptOnDrop(onBedDrop ? 'lay' : 'stand');
-  }, [onClearPoseCommand]);
+  }, [canPlayHappyClip, onTouchPart]);
+  const handlePickupStart = useCallback(() => { reactionRef.current = null; spinStartRef.current = null; cmdWagUntilRef.current = 0; onClearPoseCommand?.(); solverRef.current.interruptOnDrop('stand'); }, [onClearPoseCommand]);
+  const handleDropLanding = useCallback((onBedDrop: boolean) => { reactionRef.current = null; spinStartRef.current = null; cmdWagUntilRef.current = 0; onClearPoseCommand?.(); solverRef.current.interruptOnDrop(onBedDrop ? 'lay' : 'stand'); }, [onClearPoseCommand]);
   const { handlePointerDown, stepPhysics } = useFreyaDrag({
     activeRoom, isOnBed, isSleeping, isWardrobe, isBath, toiletPhase, isDraggingPetRef, isPickedUpRef, rootRef: rootRefOut, soundMuted,
     onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onPickupStart: handlePickupStart, onDropLanding: handleDropLanding, onTap: handleTap
@@ -113,8 +108,9 @@ export function FreyaModel({
 
     if (usingMixer) solver.restorePreMixer();
     if (mouthMorphRef.current?.mesh.morphTargetInfluences) mouthMorphRef.current.mesh.morphTargetInfluences[mouthMorphRef.current.index] = 0;
-    solver.update({ dt, isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe, isHeld: phys.held });
+    solver.update({ dt, isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe, isHeld: phys.held, isReacting: Boolean(reactionRef.current) });
     if (usingMixer) solver.capturePostMixer(nodes);
+    const curPose = solver.getCurrentPose();
 
     const hovering = Boolean(!poseSleeping && !isWardrobe && isFoodHoveringRef?.current);
     hoverWeightRef.current += ((hovering ? 1 : 0) - hoverWeightRef.current) * Math.min(1, dt * FEEDING_CONFIG.hoverBlendSpeed);
@@ -130,13 +126,13 @@ export function FreyaModel({
     if (spinStartRef.current !== null) {
       const su = (t - spinStartRef.current) / FREYA_POSES_CONFIG.spinDurationSec;
       if (su >= 1 || phys.held) spinStartRef.current = null;
-      else { const eased = su * su * (3 - 2 * su); spinYawAdd = eased * Math.PI * 2; spinHopY = Math.abs(Math.sin(su * Math.PI * 2)) * FREYA_POSES_CONFIG.spinHopHeight * (1 - su * 0.2); }
+      else { const eased = su * su * (3 - 2 * su); spinYawAdd = eased * Math.PI * 2; spinHopY = curPose === 'stand' ? Math.abs(Math.sin(su * Math.PI * 2)) * FREYA_POSES_CONFIG.spinHopHeight * (1 - su * 0.2) : 0; }
     }
 
     const baseS = PET_LAYOUT_CONFIG.root.scale, bm = BATHROOM_CONFIG.bathMode;
     let scrubWig = 0;
     if (scrubWiggleRef && scrubWiggleRef.current > 0.002) { scrubWiggleRef.current *= Math.exp(-bm.scrubWiggleDecay * dt); scrubWig = Math.sin(t * bm.scrubSwayFreqRad) * bm.scrubWiggleAmpRad * scrubWiggleRef.current; }
-    const bounceY = phys.held || phys.dropping || usingMixer ? 0 : Math.max(spinHopY, rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.16 * rxK : 0, feed.bounceY);
+    const bounceY = phys.held || phys.dropping || usingMixer || curPose !== 'stand' ? 0 : Math.max(spinHopY, rxKind === 'paw' ? 0.16 * rxK : rxKind === 'joy' ? Math.abs(Math.sin(t * 14)) * 0.16 * rxK : 0, feed.bounceY);
     wrapperRef.current.position.set(phys.x, phys.y + bounceY, phys.z);
     wrapperRef.current.rotation.set(0, phys.yaw + spinYawAdd, phys.tiltZ + scrubWig * bm.scrubWrapperRollScale);
     wrapperRef.current.scale.setScalar(baseS);

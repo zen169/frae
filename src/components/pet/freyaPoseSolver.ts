@@ -4,7 +4,7 @@ import type { FreyaNodeName, FreyaPose, ToiletPhase } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 
 export interface PoseStepContext {
-  dt: number; isSleeping: boolean; isOnBed: boolean; commandedPose: FreyaPose | null; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean;
+  dt: number; isSleeping: boolean; isOnBed: boolean; commandedPose: FreyaPose | null; isBath: boolean; toiletPhase: ToiletPhase; isWardrobe: boolean; isHeld: boolean; isReacting?: boolean;
 }
 interface NodeSnap { obj: Object3D | null; pos: Vector3; quat: Quaternion; scale: Vector3 }
 
@@ -91,8 +91,9 @@ export class FreyaPoseSolver {
   getCurrentPose(): FreyaPose { return this.targetPose; }
   getPosture(): PosePostureOffsets { return this.posture; }
 
-  /** Trigger optional Blender one-shot clip ('eat' | 'happy') and auto-crossfade back smoothly. */
+  /** Trigger optional Blender one-shot clip ('eat' | 'happy'); never force standing Happy over sit/lay/sleep. */
   triggerOneShot(kind: 'eat' | 'happy'): void {
+    if (kind === 'happy' && (this.targetPose !== 'stand' || (this.activeClipPose !== null && this.activeClipPose !== 'stand'))) return;
     const action = this.actions[kind];
     if (!this.mixer || !action || !this.hasPoseClips) return;
     action.enabled = true; action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
@@ -127,14 +128,10 @@ export class FreyaPoseSolver {
   }
 
   update(ctx: PoseStepContext): void {
-    const canCycle = !ctx.isSleeping && !ctx.isOnBed && !ctx.commandedPose && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
+    const canCycle = !ctx.isSleeping && !ctx.isOnBed && !ctx.commandedPose && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && !ctx.isReacting && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
     this.idleTimer -= ctx.dt;
-    if (this.idleTimer <= 0) {
-      if (canCycle) this.idlePose = pickNextIdlePose(this.idlePose);
-      this.idleTimer = randomIdleDelay();
-    }
-    const next = resolveTargetPose(ctx, this.idlePose);
-    const changed = next !== this.targetPose;
+    if (this.idleTimer <= 0) { if (canCycle) this.idlePose = pickNextIdlePose(this.idlePose); this.idleTimer = randomIdleDelay(); }
+    const next = resolveTargetPose(ctx, this.idlePose), changed = next !== this.targetPose;
     this.targetPose = next;
 
     if (this.mixer && this.hasPoseClips) {
