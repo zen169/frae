@@ -25,7 +25,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Never trap updated Blender .glb exports in a stale cache.
+        // Never trap updated Blender .glb exports in a stale cache; cache lightweight audio separately.
         runtimeCaching: [
           {
             urlPattern: /\/models\/.*/i,
@@ -34,6 +34,14 @@ export default defineConfig({
               cacheName: 'frae-models-cache',
               networkTimeoutSeconds: 5,
               expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 7 }
+            }
+          },
+          {
+            urlPattern: /\/sounds\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'frae-sounds-cache',
+              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 30 }
             }
           }
         ]

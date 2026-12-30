@@ -14,8 +14,8 @@ const LEGACY_ROOM_SLOTS: readonly (keyof EquippedRoom)[] = ['rug', 'plant', 'lig
 function sanitizeFoodInventory(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_FOOD_INVENTORY };
   const out: Record<string, number> = {};
-  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof val === 'number' && Number.isFinite(val)) out[key] = Math.max(0, Math.floor(val));
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(0, Math.floor(v));
   }
   return out;
 }
@@ -39,9 +39,7 @@ function migrateDecorState(
   const byRoom: EquippedDecorByRoom = { house: {}, kitchen: {}, toilet: {}, bedroom: {} };
   for (const r of ROOM_KEYS) byRoom[r] = sanitizeRoomMap(rawByRoom?.[r]);
   if (!rawByRoom || !rawByRoom.house) {
-    for (const slot of LEGACY_ROOM_SLOTS) {
-      if (legacy[slot]) byRoom.house[slot] = legacy[slot];
-    }
+    for (const slot of LEGACY_ROOM_SLOTS) if (legacy[slot]) byRoom.house[slot] = legacy[slot];
   }
   const syncedLegacy: EquippedRoom = { ...legacy };
   for (const slot of LEGACY_ROOM_SLOTS) {
@@ -50,7 +48,6 @@ function migrateDecorState(
   return { equippedDecorByRoom: byRoom, equippedRoom: syncedLegacy };
 }
 
-/** Calculate XP threshold needed to advance from the given level. */
 export function getXpForNextLevel(level: number): number {
   return GAME_CONFIG.baseXpPerLevel + (level - 1) * GAME_CONFIG.xpStepPerLevel;
 }
@@ -76,7 +73,6 @@ export function computeDecayedNeeds(state: GameState, now: number): PetNeeds {
   const elapsedMin = Math.max(0, (now - (state.lastUpdatedAt || now)) / 60_000);
   const w = state.needs;
   if (elapsedMin < 0.05) return { ...w, hygiene: computeCompositeHygiene(w.cleanliness, w.bladder) };
-
   const mult = state.isSleeping ? GAME_CONFIG.sleepDecayMultiplier : 1;
   const d = GAME_CONFIG.decayPerMinute;
   const cleanliness = clampNeed(w.cleanliness - d.cleanliness * mult * elapsedMin);
@@ -98,61 +94,33 @@ export function applyElapsedDecay(state: GameState, now: number): GameState {
 }
 
 export function applyXpAndLevel(prev: GameState, xpGain: number, coinGain: number) {
-  let nextXp = prev.xp + xpGain;
-  let nextLevel = prev.level;
-  let leveledUp = false;
-  let bonusCoins = 0;
+  let nextXp = prev.xp + xpGain, nextLevel = prev.level, leveledUp = false, bonusCoins = 0;
   let needed = getXpForNextLevel(nextLevel);
   while (nextXp >= needed) {
-    nextXp -= needed;
-    nextLevel += 1;
-    leveledUp = true;
-    bonusCoins += GAME_CONFIG.levelUpCoinBonus;
+    nextXp -= needed; nextLevel += 1; leveledUp = true; bonusCoins += GAME_CONFIG.levelUpCoinBonus;
     needed = getXpForNextLevel(nextLevel);
   }
-  return {
-    coins: Math.max(0, prev.coins + coinGain + bonusCoins),
-    xp: nextXp,
-    level: nextLevel,
-    leveledUp,
-    newLevel: nextLevel,
-    bonusCoins
-  };
+  return { coins: Math.max(0, prev.coins + coinGain + bonusCoins), xp: nextXp, level: nextLevel, leveledUp, newLevel: nextLevel, bonusCoins };
 }
 
 /** Prepend a shared activity item capped at `COUPLE_CONFIG.maxActivityLog`. */
 export function appendActivity(
-  log: ActivityItem[],
-  kind: ActivityKind,
-  actor: string,
-  emoji: string,
-  message: string,
-  now: number = Date.now()
+  log: ActivityItem[], kind: ActivityKind, actor: string, emoji: string, message: string, now: number = Date.now()
 ): ActivityItem[] {
-  const entry: ActivityItem = {
-    id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
-    kind,
-    actor,
-    emoji,
-    message,
-    createdAt: now
-  };
+  const entry: ActivityItem = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, kind, actor, emoji, message, createdAt: now };
   return [entry, ...log].slice(0, COUPLE_CONFIG.maxActivityLog);
 }
 
-/** Merge a partial persisted/remote document safely onto defaults without writing anything. */
+/** Merge a partial persisted/remote document safely onto defaults, preserving device-local audio toggles. */
 export function mergeGameState(
   parsed: Partial<GameState> | null | undefined,
   now: number = Date.now(),
-  localSoundMuted?: boolean
+  localSoundMuted?: boolean,
+  localBgmMuted?: boolean
 ): GameState {
   const base = structuredClone(GAME_CONFIG.startingState);
   const src = parsed ?? {};
-  const { equippedDecorByRoom, equippedRoom } = migrateDecorState(
-    src.equippedDecorByRoom,
-    src.equippedRoom,
-    base.equippedRoom
-  );
+  const { equippedDecorByRoom, equippedRoom } = migrateDecorState(src.equippedDecorByRoom, src.equippedRoom, base.equippedRoom);
   return {
     ...base,
     ...src,
@@ -168,15 +136,18 @@ export function mergeGameState(
     highScore: typeof src.highScore === 'number' ? src.highScore : 0,
     streak: normalizeStreak(src.streak, now),
     activityLog: Array.isArray(src.activityLog) ? src.activityLog.slice(0, COUPLE_CONFIG.maxActivityLog) : [],
-    soundMuted: localSoundMuted ?? Boolean(src.soundMuted)
+    soundMuted: localSoundMuted ?? Boolean(src.soundMuted),
+    bgmMuted: localBgmMuted ?? Boolean(src.bgmMuted)
   };
 }
+
 export function loadGameState(): GameState {
   try {
     const raw = window.localStorage.getItem(GAME_CONFIG.storageKey);
     return mergeGameState(raw ? (JSON.parse(raw) as Partial<GameState>) : null, Date.now());
   } catch { return mergeGameState(null, Date.now()); }
 }
+
 export function persistGameState(state: GameState): void {
   try { window.localStorage.setItem(GAME_CONFIG.storageKey, JSON.stringify(state)); } catch { /* ignore */ }
 }

@@ -136,7 +136,7 @@ export function useBathInteraction({
       scrubWiggleRef.current = Math.min(1, scrubWiggleRef.current + dt * bm.scrubWiggleRamp);
       soapHoldUntilRef.current = t + bm.soapCloseHoldSec;
       if ((revealedAny || reSoapedAny || moved) && now - lastSfxAtRef.current >= bm.scrubSfxCooldownMs) {
-        lastSfxAtRef.current = now; playSound('scrub', soundMutedRef.current);
+        lastSfxAtRef.current = now; playSound('bubble_scrub', soundMutedRef.current);
       }
     }
     isBeingSoapedRef.current = Boolean(drag?.active && t < soapHoldUntilRef.current);

@@ -49,7 +49,7 @@ export function useToiletSequence({ activeRoom, soundMuted, onComplete }: UseToi
     );
     timersRef.current.push(
       window.setTimeout(() => {
-        playSound('flush', soundMutedRef.current);
+        playSound('toilet', soundMutedRef.current);
       }, ts.enterMs + ts.flushAtMs)
     );
     timersRef.current.push(

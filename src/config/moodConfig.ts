@@ -57,7 +57,11 @@ export const MOOD_CONFIG = {
     puffColorStrong: '#7E8660',
     puffCountNoticeable: 3,
     puffCountStrong: 5,
-    minSeverityForPuffs: 2 as MoodSeverity
+    minSeverityForPuffs: 2 as MoodSeverity,
+    flyCountNoticeable: 2,
+    flyCountStrong: 4,
+    flyBodyColor: '#2B231E',
+    flyWingColor: '#EAF3FA'
   },
 
   moodLerpSpeed: 4.5

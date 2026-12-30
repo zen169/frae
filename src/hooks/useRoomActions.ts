@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { FOOD_ITEMS } from '../config/shopConfig';
+import { getFoodSoundKind } from '../config/soundConfig';
 import { THEME_CONFIG } from '../config/themeConfig';
 import type { RewardResult, useGameState } from './useGameState';
 import type { useRoomEffects } from './useRoomEffects';
@@ -64,7 +65,7 @@ export function useRoomActions({
       playSound('hazard', soundMuted);
       return false;
     }
-    playSound('catch', soundMuted);
+    playSound('buy_coin', soundMuted);
     return true;
   }, [gs.buyFood, soundMuted]);
 
@@ -75,7 +76,7 @@ export function useRoomActions({
     if (!res) return;
     setEatingTrigger((n) => n + 1);
     fx.spawnEmojis([food.emoji, ...FEEDING_CONFIG.crumbEmojis], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
-    showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, 'chomp');
+    showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, getFoodSoundKind(foodId));
   }, [fx.spawnEmojis, gs.feedFromInventory, setEatingTrigger, showRewardToast]);
 
   const handlePopBubble = useCallback((id: number, clientX: number, clientY: number) => {
@@ -101,7 +102,7 @@ export function useRoomActions({
 
   const handleBuyOrEquip = useCallback((item: ShopItem) => {
     const status = gs.buyOrEquipItem(item);
-    playSound('tap', soundMuted);
+    playSound(status === 'bought' ? 'buy_coin' : 'tap', soundMuted);
     const msg = status === 'bought' ? `Bought & equipped ${item.name}!`
       : status === 'equipped' ? `Equipped ${item.name}!`
       : status === 'unequipped' ? `Removed ${item.name}`
@@ -114,7 +115,7 @@ export function useRoomActions({
     const res = gs.sendAffection(type);
     setHappyPulseId((n) => n + 1);
     fx.spawnEmojis(meta.particleEmojis, meta.color, 6);
-    showRewardToast(res, meta.sentToast, 'affection');
+    showRewardToast(res, meta.sentToast, type === 'kiss' ? 'kiss' : 'pet_purr');
   }, [fx.spawnEmojis, gs.sendAffection, setHappyPulseId, showRewardToast]);
 
   const handleSaveNote = useCallback((text: string, color: StickyNoteColor) => {
@@ -129,7 +130,7 @@ export function useRoomActions({
       closeOverlays(); setHappyPulseId((n) => n + 1);
       const res = gs.rewardTouch('head');
       fx.spawnEmojis(['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], THEME_CONFIG.hud.accentCoral, 5);
-      showRewardToast(res, `Head pat! +₱${res.coinsEarned}`, 'yip');
+      showRewardToast(res, `Head pat! +₱${res.coinsEarned}`, 'pet_purr');
     } else if (item.id === 'bath') {
       setBathMode((prev) => {
         const next = !prev;

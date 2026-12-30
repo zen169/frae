@@ -39,11 +39,15 @@ export type FreyaNodeName =
   | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'
   | 'Leg_FL' | 'Leg_FR' | 'Leg_BL' | 'Leg_BR' | 'Collar';
 
-/** Sound cues synthesized by src/utils/sound.ts. */
+/** Sound cues played via preloaded MP3s (src/config/soundConfig.ts) with Web Audio synth fallback. */
 export type SoundKind =
   | 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp'
   | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection'
-  | 'pickup' | 'land' | 'flush' | 'scrub' | 'waterSpray';
+  | 'pickup' | 'land' | 'flush' | 'scrub' | 'waterSpray'
+  | 'splash' | 'cabinet_open' | 'cabinet_close' | 'lamp_click'
+  | 'snore' | 'tummy_growl' | 'flies_buzz' | 'bubble_scrub' | 'water_shake'
+  | 'toilet' | 'eat_crunch' | 'drink_slurp' | 'buy_coin'
+  | 'kiss' | 'bark' | 'pet_purr' | 'wag';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
 export type ActiveRoom = 'house' | 'kitchen' | 'toilet' | 'bedroom';
@@ -130,5 +134,6 @@ export interface GameState {
   streak: StreakState;
   activityLog: ActivityItem[];
   soundMuted: boolean;
+  bgmMuted: boolean;
   totalTouches: number;
 }

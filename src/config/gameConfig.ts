@@ -93,6 +93,7 @@ export const GAME_CONFIG = {
     },
     activityLog: [],
     soundMuted: false,
+    bgmMuted: false,
     totalTouches: 0
   } satisfies GameState,
 
@@ -124,9 +125,9 @@ export const GAME_CONFIG = {
   ],
 
   touchRewards: {
-    head: { coins: 3, xp: 8, sound: 'yip', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    head: { coins: 3, xp: 8, sound: 'bark', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
     nose: { coins: 4, xp: 10, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
-    body: { coins: 2, xp: 6, sound: 'giggle', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
+    body: { coins: 2, xp: 6, sound: 'pet_purr', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
     paw: { coins: 2, xp: 7, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
   } satisfies Record<TouchPart, TouchRewardConfig>,
 

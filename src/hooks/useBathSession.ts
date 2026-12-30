@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BATHROOM_CONFIG, type SoapDef } from '../config/bathroomConfig';
+import { MOOD_AUDIO_CONFIG } from '../config/soundConfig';
 import type { UiMode } from '../types/game';
 import { playSound } from '../utils/sound';
 
@@ -36,6 +37,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   const scrubWiggleRef = useRef(0);
   const dirtFadeRef = useRef<number[]>(BATHROOM_CONFIG.dirtSpots.map(() => 0));
   const rewardedEpochRef = useRef(-1);
+  const splashTimerRef = useRef<number | null>(null);
 
   const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
   const onFinishRef = useRef(onFinishBath); onFinishRef.current = onFinishBath;
@@ -43,6 +45,10 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   const activeSoap = BATHROOM_CONFIG.soaps.find((s) => s.id === activeSoapId) ?? BATHROOM_CONFIG.soaps[0];
 
   const resetBathState = useCallback(() => {
+    if (splashTimerRef.current !== null) {
+      window.clearTimeout(splashTimerRef.current);
+      splashTimerRef.current = null;
+    }
     soapDragRef.current = null;
     isSprayingRef.current = false;
     isBeingSoapedRef.current = false;
@@ -54,10 +60,16 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     setBathFinished(false);
   }, []);
 
+  useEffect(() => resetBathState, [resetBathState]);
+
   const enterBath = useCallback(() => {
     resetBathState();
     setSessionEpoch((n) => n + 1);
     playSound('bubble', soundMutedRef.current);
+    splashTimerRef.current = window.setTimeout(() => {
+      splashTimerRef.current = null;
+      playSound('splash', soundMutedRef.current);
+    }, MOOD_AUDIO_CONFIG.splashDelayMs);
     setUiMode('bath');
   }, [resetBathState, setUiMode]);
 
@@ -79,6 +91,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     setHasToRinse(false);
     setSparkleTrigger((n) => n + 1);
     setWetShakeTrigger((n) => n + 1);
+    playSound('water_shake', soundMutedRef.current);
     onFinishRef.current(soapName);
   }, [sessionEpoch]);
 
