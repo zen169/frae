@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bell, Bot, Clock, Gamepad2, Heart, Play, Send, Sparkles, Users, X } from 'lucide-react';
 import {
-  getArcadeGamesByCategory, isPlayableSoloGameId, MULTIPLAYER_CONFIG, type ArcadeGameDef
+  formatArcadeBest, getArcadeGamesByCategory, isPlayableSoloGameId, MULTIPLAYER_CONFIG, type ArcadeGameDef
 } from '../../config/arcadeConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ArcadeCategory, MultiplayerGameId } from '../../types/game';
@@ -164,11 +164,7 @@ export function ArcadeHubModal({
                         </span>
                       ) : best > 0 ? (
                         <span className="shrink-0 rounded-full bg-[#FFF0CF] px-2 py-0.5 text-[10px] font-extrabold text-[#9A621B] tabular-nums">
-                          {game.category === 'multiplayer'
-                            ? `${best} ${best === 1 ? 'Win' : 'Wins'}`
-                            : game.id === 'treat_merge'
-                              ? `Best ${best.toLocaleString()}`
-                              : `${best}/30 \u2605`}
+                          {game.category === 'multiplayer' ? formatArcadeBest(game, best) : `Best ${formatArcadeBest(game, best)}`}
                         </span>
                       ) : null}
                     </div>

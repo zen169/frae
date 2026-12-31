@@ -112,3 +112,47 @@
   animation: frae-freya-exit 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Puppy Match 3D flip card */
+.match-card-scene {
+  perspective: 700px;
+}
+.match-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.match-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.match-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.match-card-front {
+  transform: rotateY(180deg);
+}
+
+/* Squeaky Pop floating score & Oops! shake */
+@keyframes frae-pop-float {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.75); }
+  22% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+}
+.squeaky-float {
+  animation: frae-pop-float 620ms ease-out forwards;
+}
+
+@keyframes frae-bush-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+.squeaky-shake {
+  animation: frae-bush-shake 280ms ease-in-out;
+}
+

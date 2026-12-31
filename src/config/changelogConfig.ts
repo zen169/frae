@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.32.0';
+export const APP_VERSION = '0.33.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.33.0',
+    date: 'Dec 31, 2026',
+    title: 'Full 8-Game Arcade Complete!',
+    highlights: [
+      'Full 8-Game Arcade Complete! Added Shell Game, Squeaky Pop & Puppy Match alongside all puzzles & 2-player games!',
+      'Shell Game: Smooth 3-bowl arc shuffles with streak cash-out (₱10–₱35)',
+      'Squeaky Pop & Puppy Match: Fast 30s bush pop combos & 3D flip memory pairs with balanced ₱ rewards'
+    ]
+  },
   {
     version: '0.32.0',
     date: 'Dec 31, 2026',
