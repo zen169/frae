@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.33.0';
+export const APP_VERSION = '0.34.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.34.0',
+    date: 'Dec 31, 2026',
+    title: '3D Model Polish: Mouth & Tail Seam',
+    highlights: [
+      "3D Model Polish: Smoothed Freya's happy smile & open mouth, and fixed her tail seam when laying and sleeping!",
+      'Cleaned MouthOpen shape key to remove upper-lip spikes and keep her tongue & smile smooth in Happy and Eat',
+      'Tucked and smoothly re-weighted her tail base so Sit, Lay, Sleep, and all transitions stay seamless'
+    ]
+  },
   {
     version: '0.33.0',
     date: 'Dec 31, 2026',
