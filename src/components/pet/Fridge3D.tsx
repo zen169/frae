@@ -38,56 +38,56 @@ export function Fridge3D({ interactive, decor = null, onClick }: Fridge3DProps) 
     <>
       {[[-footX, footH / 2, footZ], [footX, footH / 2, footZ], [-footX, footH / 2, -footZ], [footX, footH / 2, -footZ]].map(([fx, fy, fz], i) => (
         <mesh key={i} position={[fx, fy, fz]}>
-          <cylinderGeometry args={[0.056, 0.046, footH, 12]} />
+          <cylinderGeometry args={[0.064, 0.054, footH, 12]} />
           <meshStandardMaterial color={trimColor} roughness={0.55} />
         </mesh>
       ))}
-      <RoundedBox args={[f.width, bodyH, f.depth]} radius={0.085} smoothness={4} position={[0, bodyCenterY, 0]}>
+      <RoundedBox args={[f.width, bodyH, f.depth]} radius={0.095} smoothness={4} position={[0, bodyCenterY, 0]}>
         <meshStandardMaterial color={bodyColor} roughness={0.34} metalness={0.08} />
       </RoundedBox>
-      <RoundedBox args={[f.width - 0.06, freezerDoorH, 0.055]} radius={0.026} smoothness={3} position={[0, freezerDoorY, frontZ]}>
+      <RoundedBox args={[f.width - 0.07, freezerDoorH, 0.06]} radius={0.028} smoothness={3} position={[0, freezerDoorY, frontZ]}>
         <meshStandardMaterial color={doorColor} roughness={0.28} metalness={0.08} />
       </RoundedBox>
       <mesh position={[0, seamY, f.depth / 2 + 0.008]}>
-        <boxGeometry args={[f.width - 0.02, 0.026, 0.022]} />
+        <boxGeometry args={[f.width - 0.02, 0.028, 0.024]} />
         <meshStandardMaterial color="#588078" roughness={0.7} />
       </mesh>
-      <RoundedBox args={[f.width - 0.06, fridgeDoorH, 0.055]} radius={0.026} smoothness={3} position={[0, fridgeDoorY, frontZ]}>
+      <RoundedBox args={[f.width - 0.07, fridgeDoorH, 0.06]} radius={0.028} smoothness={3} position={[0, fridgeDoorY, frontZ]}>
         <meshStandardMaterial color={doorColor} roughness={0.28} metalness={0.08} />
       </RoundedBox>
-      {[{ y: freezerDoorY - 0.04, h: 0.28 }, { y: seamY - 0.28, h: 0.42 }].map((hdl, idx) => (
-        <group key={idx} position={[handleX, hdl.y, frontZ + 0.052]}>
-          <mesh><cylinderGeometry args={[0.024, 0.024, hdl.h, 12]} /><meshStandardMaterial color="#F7DFAC" roughness={0.26} metalness={0.45} /></mesh>
-          <mesh position={[0, hdl.h / 2, 0]}><sphereGeometry args={[0.025, 10, 8]} /><meshStandardMaterial color="#F7DFAC" roughness={0.26} metalness={0.45} /></mesh>
-          <mesh position={[0, -hdl.h / 2, 0]}><sphereGeometry args={[0.025, 10, 8]} /><meshStandardMaterial color="#F7DFAC" roughness={0.26} metalness={0.45} /></mesh>
-          {[-hdl.h / 2 + 0.035, hdl.h / 2 - 0.035].map((oy, j) => (
-            <mesh key={j} position={[0, oy, -0.024]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.017, 0.017, 0.048, 8]} />
+      {[{ y: freezerDoorY - 0.05, h: 0.34 }, { y: seamY - 0.32, h: 0.52 }].map((hdl, idx) => (
+        <group key={idx} position={[handleX, hdl.y, frontZ + 0.058]}>
+          <mesh><cylinderGeometry args={[0.027, 0.027, hdl.h, 12]} /><meshStandardMaterial color="#F7DFAC" roughness={0.26} metalness={0.45} /></mesh>
+          <mesh position={[0, hdl.h / 2, 0]}><sphereGeometry args={[0.028, 10, 8]} /><meshStandardMaterial color="#F7DFAC" roughness={0.26} metalness={0.45} /></mesh>
+          <mesh position={[0, -hdl.h / 2, 0]}><sphereGeometry args={[0.028, 10, 8]} /><meshStandardMaterial color="#F7DFAC" roughness={0.26} metalness={0.45} /></mesh>
+          {[-hdl.h / 2 + 0.04, hdl.h / 2 - 0.04].map((oy, j) => (
+            <mesh key={j} position={[0, oy, -0.026]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.019, 0.019, 0.052, 8]} />
               <meshStandardMaterial color="#D9B675" roughness={0.3} metalness={0.5} />
             </mesh>
           ))}
         </group>
       ))}
-      <group position={[-f.width * 0.18, freezerDoorY + 0.02, frontZ + 0.032]} scale={1.05}>
+      <group position={[-f.width * 0.18, freezerDoorY + 0.02, frontZ + 0.036]} scale={1.18}>
         <mesh position={[-0.032, 0.02, 0]}><sphereGeometry args={[0.038, 10, 8]} /><meshStandardMaterial color="#F08CA2" roughness={0.38} /></mesh>
         <mesh position={[0.032, 0.02, 0]}><sphereGeometry args={[0.038, 10, 8]} /><meshStandardMaterial color="#F08CA2" roughness={0.38} /></mesh>
         <mesh position={[0, -0.025, 0]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.06, 0.06, 0.03]} /><meshStandardMaterial color="#F08CA2" roughness={0.38} /></mesh>
       </group>
-      <group position={[-f.width * 0.14, fridgeDoorY + 0.22, frontZ + 0.032]} scale={1.1}>
+      <group position={[-f.width * 0.14, fridgeDoorY + 0.28, frontZ + 0.036]} scale={1.24}>
         <mesh scale={[1, 0.9, 0.35]}><sphereGeometry args={[0.045, 10, 8]} /><meshStandardMaterial color="#F5C451" roughness={0.38} /></mesh>
         {[[-0.042, 0.048], [-0.014, 0.068], [0.018, 0.066], [0.044, 0.044]].map(([tx, ty], i) => (
           <mesh key={i} position={[tx, ty, 0]} scale={[1, 1, 0.35]}><sphereGeometry args={[0.018, 8, 6]} /><meshStandardMaterial color="#F5C451" roughness={0.38} /></mesh>
         ))}
       </group>
-      <mesh position={[-f.width * 0.19, fridgeDoorY - 0.06, frontZ + 0.03]} rotation={[0, 0, -0.08]}>
-        <boxGeometry args={[0.19, 0.16, 0.012]} />
+      <mesh position={[-f.width * 0.19, fridgeDoorY - 0.08, frontZ + 0.034]} rotation={[0, 0, -0.08]}>
+        <boxGeometry args={[0.22, 0.19, 0.012]} />
         <meshStandardMaterial color="#FFF3C8" roughness={0.85} />
       </mesh>
-      <mesh position={[-f.width * 0.19, fridgeDoorY + 0.004, frontZ + 0.038]}>
-        <sphereGeometry args={[0.021, 8, 8]} />
+      <mesh position={[-f.width * 0.19, fridgeDoorY - 0.002, frontZ + 0.042]}>
+        <sphereGeometry args={[0.024, 8, 8]} />
         <meshStandardMaterial color="#DF7A68" roughness={0.38} />
       </mesh>
-      <RoundedBox args={[0.2, 0.044, 0.022]} radius={0.016} smoothness={2} position={[0, freezerDoorY + freezerDoorH * 0.34, frontZ + 0.032]}>
+      <RoundedBox args={[0.24, 0.052, 0.024]} radius={0.018} smoothness={2} position={[0, freezerDoorY + freezerDoorH * 0.34, frontZ + 0.036]}>
         <meshStandardMaterial color="#FFF6E5" roughness={0.3} metalness={0.35} />
       </RoundedBox>
     </>

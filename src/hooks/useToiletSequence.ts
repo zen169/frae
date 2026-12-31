@@ -10,10 +10,10 @@ interface UseToiletSequenceParams {
 }
 
 /**
- * Interactive standalone Toilet sequence state machine:
- * `idle` -> `entering` (cut camera, Freya drops onto seat in `Sit` pose)
- * -> `privacy` (gentle water trickle cue, then flush SFX — zero wobble/shake)
- * -> `exiting` (reward trigger, Freya & camera return to bath mat) -> `idle`.
+ * Interactive recessed-in-wall Toilet sequence state machine:
+ * `idle` -> `entering` (cut camera, Freya drops onto toilet seat in recessed nook)
+ * -> `privacy` (flush door swings smoothly closed — zero wobble/shake; water trickle then flush SFX)
+ * -> `exiting` (door swings open, reward trigger, Freya & camera return to bath mat) -> `idle`.
  */
 export function useToiletSequence({ activeRoom, soundMuted, onComplete }: UseToiletSequenceParams) {
   const [toiletPhase, setToiletPhase] = useState<ToiletPhase>('idle');

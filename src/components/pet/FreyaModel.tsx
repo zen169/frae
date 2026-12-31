@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Group, type AnimationClip, type Mesh, type Object3D } from 'three';
+import { Group, Vector3, type AnimationClip, type Mesh, type Object3D } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import { FREYA_POSES_CONFIG } from '../../config/freyaPosesConfig';
@@ -22,6 +22,14 @@ import { FreyaTemplate, type PawKey } from './FreyaTemplate';
 
 const LOOK_SRC = { x: 0, y: 0 };
 const WET_SHAKE_OUT = { active: false, env: 0, phase: 0 };
+const MOUTH_W = new Vector3();
+const MOUTH_LOCAL_GLB = new Vector3(
+  FEEDING_CONFIG.mouthLocalGlb[0],
+  FEEDING_CONFIG.mouthLocalGlb[1],
+  FEEDING_CONFIG.mouthLocalGlb[2]
+);
+
+export interface MouthScreenPos { x: number; y: number; valid: boolean }
 
 interface ActiveReaction { kind: TouchPart | 'joy'; pawName: FreyaNodeName | null; startedAt: number; duration: number }
 interface FreyaModelProps {
@@ -34,7 +42,9 @@ interface FreyaModelProps {
   isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
   petPoseRef: React.MutableRefObject<PetPoseState>; isHiddenRef: React.MutableRefObject<boolean>;
   rootRefOut: React.MutableRefObject<Object3D | null>; isFoodHoveringRef?: React.MutableRefObject<boolean>;
-  foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>; eatingTrigger?: number;
+  foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
+  mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
+  eatingTrigger?: number;
   needs: PetNeeds; isSleeping: boolean; soundMuted: boolean; equippedWardrobe: EquippedWardrobe; happyPulseId: number;
   onSetOnBed: (onBed: boolean) => void; onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
   onClearPoseCommand?: () => void;
@@ -45,7 +55,7 @@ export function FreyaModel({
   activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, commandedPose = null, spinTrigger = 0,
   soapDragRef, isBeingSoapedRef, isSprayingRef, wetShakeTrigger = 0,
   scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
-  isFoodHoveringRef, foodPointerRef, eatingTrigger = 0, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId,
+  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, eatingTrigger = 0, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId,
   onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
   const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), jawRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
@@ -151,6 +161,20 @@ export function FreyaModel({
     else { const src = hovering && foodPointerRef ? foodPointerRef.current : state.pointer; LOOK_SRC.x = src.x; LOOK_SRC.y = src.y; }
     const activeModel = customAsset?.scene ?? templateRef.current;
     if (usingMixer && customAsset && activeModel) pawGuardRef.current.update(activeModel, nodes, solver.isTransitioningOrBlending(), !phys.held && !phys.dropping && phys.baseY === 0 && phys.y <= 0.002, baseS, phys.baseY, dt);
+    if (mouthScreenPosRef) {
+      const mOut = mouthScreenPosRef.current;
+      if (nodes.Jaw) {
+        nodes.Jaw.getWorldPosition(MOUTH_W);
+        MOUTH_W.project(state.camera);
+        mOut.x = (MOUTH_W.x + 1) * 0.5; mOut.y = (1 - MOUTH_W.y) * 0.5; mOut.valid = MOUTH_W.z >= -1 && MOUTH_W.z <= 1;
+      } else if (nodes.Head) {
+        nodes.Head.updateWorldMatrix(true, false);
+        MOUTH_W.copy(MOUTH_LOCAL_GLB).applyMatrix4(nodes.Head.matrixWorld).project(state.camera);
+        mOut.x = (MOUTH_W.x + 1) * 0.5; mOut.y = (1 - MOUTH_W.y) * 0.5; mOut.valid = MOUTH_W.z >= -1 && MOUTH_W.z <= 1;
+      } else {
+        mOut.valid = false;
+      }
+    }
     applyFreyaRig({
       camera: state.camera, freyaRoot: activeModel,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,

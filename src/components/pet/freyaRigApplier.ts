@@ -67,12 +67,20 @@ export function applyFreyaRig(p: RigApplyParams): void {
 
   if (nodes.Neck && (usingMixer || rest.Neck)) {
     if (usingMixer && freyaRoot) {
-      const neckPitch = (isSleeping ? breath * 0.45 : p.headLookRef.current.pitch * 0.24 + upperPitch * 0.65 + breath * 0.42 + feed.bodyPitchX * 0.45) + nkFlex * 0.14 + hdFlex * 0.08;
+      const neckPitch = (isSleeping ? breath * 0.45 : p.headLookRef.current.pitch * 0.24 + upperPitch * 0.65 + breath * 0.42 + feed.bodyPitchX * 0.45 + feed.neckPitchX) + nkFlex * 0.14 + hdFlex * 0.08;
       const neckYaw = isSleeping ? 0 : p.headLookRef.current.yaw * 0.24 + (rxActive ? Math.sin(t * 7.2) * 0.055 * rxK : 0);
       applyAdditiveWorldRotation(nodes.Neck, freyaRoot, neckYaw, neckPitch, (isSleeping ? 0 : upperRoll * 0.55) + shNeck * ws.neckAmpRad);
+      if (feed.gulpNeckSwell > 0.0005 && rest.Neck) {
+        const s = 1 + feed.gulpNeckSwell;
+        nodes.Neck.scale.set(rest.Neck.scale.x * s, rest.Neck.scale.y, rest.Neck.scale.z * s);
+      } else if (rest.Neck && feed.isEating) {
+        nodes.Neck.scale.copy(rest.Neck.scale);
+      }
     } else if (rest.Neck) {
-      nodes.Neck.rotation.x = rest.Neck.rot.x + po.neckTiltX + upperPitch * 0.5 + Math.sin(t * breathRate - 0.3) * 0.015 + nkFlex * 0.14 + hdFlex * 0.08;
+      nodes.Neck.rotation.x = rest.Neck.rot.x + po.neckTiltX + upperPitch * 0.5 + Math.sin(t * breathRate - 0.3) * 0.015 + feed.neckPitchX + nkFlex * 0.14 + hdFlex * 0.08;
       nodes.Neck.rotation.z = rest.Neck.rot.z + upperRoll * 0.45 + shNeck * ws.neckAmpRad;
+      const s = 1 + feed.gulpNeckSwell;
+      nodes.Neck.scale.set(rest.Neck.scale.x * s, rest.Neck.scale.y, rest.Neck.scale.z * s);
     }
   }
 

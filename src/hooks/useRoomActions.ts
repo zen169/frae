@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { getFoodRequiredLevel, isGameUnlocked } from '../config/levelRewardsConfig';
@@ -33,6 +33,10 @@ export function useRoomActions({
   setEatingTrigger,
   closeOverlays
 }: UseRoomActionsParams) {
+  const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
+  const gulpTimersRef = useRef<number[]>([]);
+  useEffect(() => () => { gulpTimersRef.current.forEach((id) => window.clearTimeout(id)); gulpTimersRef.current = []; }, []);
+
   const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx: Parameters<typeof playSound>[0]) => {
     if (res.leveledUp) return; // Center-screen LevelUpOverlay owns level-up audio & visuals.
     if (res.streakCompleted) {
@@ -67,6 +71,8 @@ export function useRoomActions({
     const res = gs.feedFromInventory(foodId);
     if (!res) return;
     setEatingTrigger((n) => n + 1);
+    const tid = window.setTimeout(() => playSound('gulp', soundMutedRef.current), FEEDING_CONFIG.gulpSoundAtMs);
+    gulpTimersRef.current.push(tid);
     fx.spawnEmojis([food.emoji, ...FEEDING_CONFIG.crumbEmojis], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
     showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, getFoodSoundKind(foodId));
   }, [fx.spawnEmojis, gs.feedFromInventory, setEatingTrigger, showRewardToast]);

@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.37.0';
+export const APP_VERSION = '0.38.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.38.0',
+    date: 'Dec 31, 2026',
+    title: 'Recessed Toilet, Mouth-Only Gulp & Wispy Dirt Effects',
+    highlights: [
+      'Recessed Toilet, Mouth-Only Gulp & Wispy Dirt Effects: Recessed wall toilet with closing door, taller Fridge & Cabinet, side bowls, swallow gulp animation, extra mud splatters, and swaying odor smoke trails!',
+      'Cut a UV-continuous doorway into the Bathroom back wall with a recessed alcove and inward-swinging flush door (zero shaking)',
+      'Drag food directly onto Freya\u2019s live mouth/muzzle to trigger a chew \u2192 chin-lift gulp animation with soft gulp SFX'
+    ]
+  },
   {
     version: '0.37.0',
     date: 'Dec 31, 2026',

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry, Path, Shape } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import type { ToiletPhase } from '../../types/game';
-import type { FurnitureItemDef } from '../../utils/catalogLoaders';
+import type { FurnitureItemDef, SurfaceItemDef } from '../../utils/catalogLoaders';
 import { ShowerRail3D } from '../bath/ShowerRail3D';
 import { OptionalGlbSlot } from './OptionalGlbSlot';
 import { SmoothHoverGroup } from './SmoothHoverGroup';
@@ -16,6 +16,7 @@ interface BathroomProps3DProps {
   bathtubDecor?: FurnitureItemDef | null;
   toiletDecor?: FurnitureItemDef | null;
   showerDecor?: FurnitureItemDef | null;
+  wallDef?: SurfaceItemDef | null;
   showerXLocalRef: React.MutableRefObject<number>;
   isSprayingRef: React.MutableRefObject<boolean>;
   isDraggingBathControlRef: React.MutableRefObject<boolean>;
@@ -106,9 +107,9 @@ function Bathtub3D({
   );
 }
 
-/** Interactive 3D Bathroom: hollow Bathtub + ceiling-mounted sliding Shower pipe & standalone Toilet. */
+/** Interactive 3D Bathroom: hollow Bathtub + ceiling-mounted sliding Shower pipe & recessed wall Toilet. */
 export function BathroomProps3D({
-  interactive, isBath, hasToRinse, soundMuted, bathtubDecor, toiletDecor, showerDecor,
+  interactive, isBath, hasToRinse, soundMuted, bathtubDecor, toiletDecor, showerDecor, wallDef = null,
   showerXLocalRef, isSprayingRef, isDraggingBathControlRef, toiletPhase, onClickBathtub, onClickToiletBooth
 }: BathroomProps3DProps) {
   return (
@@ -129,6 +130,7 @@ export function BathroomProps3D({
         interactive={interactive && !isBath && toiletPhase === 'idle'}
         phase={toiletPhase}
         decor={toiletDecor}
+        wallDef={wallDef}
         onClick={onClickToiletBooth}
       />
     </>

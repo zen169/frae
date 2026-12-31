@@ -52,7 +52,7 @@ export type SoundKind =
   | 'pickup' | 'land' | 'flush' | 'scrub' | 'waterSpray'
   | 'splash' | 'cabinet_open' | 'cabinet_close' | 'lamp_click'
   | 'snore' | 'tummy_growl' | 'flies_buzz' | 'bubble_scrub' | 'water_shake'
-  | 'potty_water' | 'toilet' | 'eat_crunch' | 'drink_slurp' | 'buy_coin'
+  | 'potty_water' | 'toilet' | 'eat_crunch' | 'drink_slurp' | 'gulp' | 'buy_coin'
   | 'kiss' | 'bark' | 'pet_purr' | 'wag';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';

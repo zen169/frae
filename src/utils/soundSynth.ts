@@ -95,6 +95,11 @@ export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScal
       tone(ctx, 'sine', 340, 760, now + 0.02, 0.18, 0.08);
       tone(ctx, 'sine', 540, 920, now + 0.2, 0.12, 0.07);
       break;
+    case 'gulp':
+      tone(ctx, 'sine', 320, 145, now, 0.14, 0.14);
+      tone(ctx, 'triangle', 165, 290, now + 0.11, 0.1, 0.085);
+      tone(ctx, 'sine', 240, 120, now + 0.21, 0.13, 0.08);
+      break;
     case 'bubble':
       tone(ctx, 'sine', 380, 920, now, 0.09, 0.12);
       break;

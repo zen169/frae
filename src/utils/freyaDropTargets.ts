@@ -41,12 +41,12 @@ export function detectPropDropAction(
 ): PropDropAction | null {
   if (room === 'toilet') {
     if (hitsNamedProp(scene, ray, 'Bathtub3D')) return 'tub';
-    if (hitsNamedProp(scene, ray, 'ToiletBooth3D')) return 'booth';
+    if (hitsNamedProp(scene, ray, 'ToiletSeatHit') || hitsNamedProp(scene, ray, 'ToiletBooth3D')) return 'booth';
     if (posY < 0.05) return null;
     const tb = BATHROOM_CONFIG.props.bathtub;
-    const bo = BATHROOM_CONFIG.props.toiletBooth;
+    const dw = BATHROOM_CONFIG.props.toiletDoorway;
     if (posX <= projectEdgeToZ0(tb.position[0] + tb.width / 2, tb.position[2])) return 'tub';
-    if (posX >= projectEdgeToZ0(bo.position[0] - bo.width / 2, bo.position[2])) return 'booth';
+    if (posX >= projectEdgeToZ0(dw.centerX - dw.width / 2, dw.wallZ)) return 'booth';
     return null;
   }
   if (room === 'bedroom') {

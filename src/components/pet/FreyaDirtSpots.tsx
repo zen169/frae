@@ -1,8 +1,9 @@
-import { Fragment, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
-import type { Mesh, MeshStandardMaterial } from 'three';
+import type { CanvasTexture, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { BATHROOM_CONFIG, type DirtSpotDef } from '../../config/bathroomConfig';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
+import { createCurvedSplatGeometry, createMudSplatterTexture } from '../../utils/mudSplatterAssets';
 
 interface FreyaDirtSpotsProps {
   nodes: FreyaNodeMap;
@@ -12,7 +13,9 @@ interface FreyaDirtSpotsProps {
   isCustomGlb?: boolean;
 }
 
-const TARGET_NODES = ['Head', 'Body', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'] as const;
+const TARGET_NODES = [
+  'Head', 'Neck', 'Spine', 'Body', 'Leg_FL', 'Leg_FR', 'Leg_BL', 'Leg_BR', 'Paw_FL', 'Paw_FR', 'Paw_BL', 'Paw_BR'
+] as const;
 
 function resolveTier(cleanliness: number): { maxTier: 0 | 1 | 2 | 3; opacity: number } {
   const dt = BATHROOM_CONFIG.dirtTiers;
@@ -22,41 +25,64 @@ function resolveTier(cleanliness: number): { maxTier: 0 | 1 | 2 | 3; opacity: nu
   return { maxTier: 3, opacity: dt.opacityHeavy };
 }
 
-function SmudgePatch({ spot, spotIdx, opacity, meshRefs }: {
+function SplatterPatch({
+  spot, spotIdx, opacity, geo, tex, meshRefs
+}: {
   spot: DirtSpotDef;
   spotIdx: number;
   opacity: number;
+  geo: PlaneGeometry;
+  tex: CanvasTexture;
   meshRefs: React.MutableRefObject<(Mesh | null)[]>;
 }) {
   return (
-    <mesh
-      ref={(el) => { meshRefs.current[spotIdx] = el; }}
-      position={spot.pos}
-      rotation={spot.rot}
-      scale={spot.scale}
-      userData={{ ignoreSoapRaycast: true }}
-    >
-      <sphereGeometry args={[1, 12, 10]} />
-      <meshStandardMaterial
-        color={spot.color}
-        roughness={0.96}
-        metalness={0}
-        transparent
-        opacity={opacity}
-        depthWrite={false}
-      />
-    </mesh>
+    <group position={spot.pos} rotation={spot.rot}>
+      <mesh
+        ref={(el) => { meshRefs.current[spotIdx] = el; }}
+        geometry={geo}
+        rotation={[0, 0, spot.spin]}
+        scale={spot.scale}
+        userData={{ ignoreSoapRaycast: true }}
+      >
+        <meshStandardMaterial
+          map={tex}
+          color={spot.color}
+          roughness={0.92}
+          metalness={0}
+          transparent
+          opacity={opacity}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+        />
+      </mesh>
+    </group>
   );
 }
 
 /**
- * Portals organic muddy/dirt smudge patches directly onto `Head`, `Body`, and `Paw_*`
- * with per-spot rinse fading driven by `dirtFadeRef` when the water stream sweeps across them.
+ * Portals 32 organic curved mud-splatter decals directly onto `freya.glb` bones
+ * (`Head`, `Neck`, `Spine`, `Body`, `Leg_*`, `Paw_*`), scaling smoothly with `cleanliness`
+ * and fading out cleanly per-spot when rinsed beneath the overhead shower.
  */
 export function FreyaDirtSpots({ nodes, cleanliness, dirtFadeRef, dirtMeshRefs, isCustomGlb = false }: FreyaDirtSpotsProps) {
   const localMeshRefs = useRef<(Mesh | null)[]>([]);
   const refs = dirtMeshRefs ?? localMeshRefs;
   const { maxTier, opacity } = resolveTier(cleanliness);
+
+  const assets = useMemo(() => ({
+    geo: createCurvedSplatGeometry(),
+    textures: [
+      createMudSplatterTexture(0),
+      createMudSplatterTexture(1),
+      createMudSplatterTexture(2)
+    ] as readonly CanvasTexture[]
+  }), []);
+
+  useEffect(() => () => {
+    assets.geo.dispose();
+    assets.textures.forEach((tx) => tx.dispose());
+  }, [assets]);
 
   useFrame(() => {
     if (maxTier === 0) return;
@@ -76,18 +102,28 @@ export function FreyaDirtSpots({ nodes, cleanliness, dirtFadeRef, dirtMeshRefs, 
   return (
     <>
       {TARGET_NODES.map((nodeName) => {
-        const target = isCustomGlb && nodeName === 'Body' ? (nodes.Anchor_Outfit ?? nodes.Body) : nodes[nodeName];
-        if (isCustomGlb && nodeName !== 'Body') return null;
+        const target = nodes[nodeName];
+        if (!target) return null;
+        // Built-in legacy template lacks GLB bone orientations, so only attach torso fallback when not custom GLB.
+        if (!isCustomGlb && nodeName !== 'Body') return null;
         const indexedSpots = BATHROOM_CONFIG.dirtSpots
           .map((spot, spotIdx) => ({ spot, spotIdx }))
           .filter(({ spot }) => spot.node === nodeName && spot.tier <= maxTier);
-        if (!target || indexedSpots.length === 0) return null;
+        if (indexedSpots.length === 0) return null;
         return (
           <Fragment key={nodeName}>
             {createPortal(
               <>
                 {indexedSpots.map(({ spot, spotIdx }) => (
-                  <SmudgePatch key={`${nodeName}-${spotIdx}`} spot={spot} spotIdx={spotIdx} opacity={opacity} meshRefs={refs} />
+                  <SplatterPatch
+                    key={`${nodeName}-${spotIdx}`}
+                    spot={spot}
+                    spotIdx={spotIdx}
+                    opacity={opacity}
+                    geo={assets.geo}
+                    tex={assets.textures[spot.variant]}
+                    meshRefs={refs}
+                  />
                 ))}
               </>,
               target

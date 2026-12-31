@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RoundedBox } from '@react-three/drei';
-import { Color, type Object3D, type Texture } from 'three';
+import { Color, PlaneGeometry, type Object3D, type Texture } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
@@ -31,6 +31,58 @@ function multiplyHex(hex: string | undefined, factor: Color | null): string {
   const col = new Color(hex ?? '#FFFFFF');
   if (factor) col.multiply(factor);
   return `#${col.getHexString()}`;
+}
+
+function createSubWallGeo(totalW: number, totalH: number, x0: number, x1: number, y0: number, y1: number): PlaneGeometry {
+  const geo = new PlaneGeometry(x1 - x0, y1 - y0);
+  const uv = geo.attributes.uv;
+  const u0 = (x0 + totalW / 2) / totalW, u1 = (x1 + totalW / 2) / totalW;
+  const v0 = y0 / totalH, v1 = y1 / totalH;
+  // Standard PlaneGeometry vertex UV order: (0,1), (1,1), (0,0), (1,0)
+  uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0);
+  uv.needsUpdate = true;
+  return geo;
+}
+
+function BathBackWallWithDoorway({
+  map, color, roughness, metalness, baseboard
+}: {
+  map: Texture | null; color: string; roughness: number; metalness: number; baseboard: string;
+}) {
+  const dw = BATHROOM_CONFIG.props.toiletDoorway;
+  const leftX = dw.centerX - dw.width / 2;
+  const rightX = dw.centerX + dw.width / 2;
+  const halfW = BACK_W / 2;
+  const geos = useMemo(() => ({
+    left: createSubWallGeo(BACK_W, WALL_H, -halfW, leftX, 0, WALL_H),
+    right: createSubWallGeo(BACK_W, WALL_H, rightX, halfW, 0, WALL_H),
+    top: createSubWallGeo(BACK_W, WALL_H, leftX, rightX, dw.height, WALL_H)
+  }), [dw.height, halfW, leftX, rightX]);
+  useEffect(() => () => { geos.left.dispose(); geos.right.dispose(); geos.top.dispose(); }, [geos]);
+
+  const mapKey = map ? map.uuid : 'nomap';
+  return (
+    <group position={[0, 0, BACK_Z]}>
+      <mesh geometry={geos.left} position={[(-halfW + leftX) / 2, WALL_H / 2, 0]}>
+        <meshStandardMaterial key={`l_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      <mesh geometry={geos.right} position={[(rightX + halfW) / 2, WALL_H / 2, 0]}>
+        <meshStandardMaterial key={`r_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      <mesh geometry={geos.top} position={[dw.centerX, (dw.height + WALL_H) / 2, 0]}>
+        <meshStandardMaterial key={`t_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      {/* Baseboards stop neatly at the doorway jambs */}
+      <mesh position={[(-halfW + leftX) / 2, 0.055, 0.025]}>
+        <boxGeometry args={[leftX + halfW, 0.11, 0.044]} />
+        <meshStandardMaterial color={baseboard} roughness={0.75} metalness={0} />
+      </mesh>
+      <mesh position={[(rightX + halfW) / 2, 0.055, 0.025]}>
+        <boxGeometry args={[halfW - rightX, 0.11, 0.044]} />
+        <meshStandardMaterial color={baseboard} roughness={0.75} metalness={0} />
+      </mesh>
+    </group>
+  );
 }
 
 function WallPanel({
@@ -158,7 +210,11 @@ export function Room3D({ activeRoom, isSleeping, sky, equippedDecorByRoom, onFlo
         <meshStandardMaterial key={floorTex ? floorTex.uuid : 'nofloor'} map={floorTex ?? undefined} color={floorTint} roughness={floorRoughness} metalness={floorMetalness} />
       </mesh>
 
-      <WallPanel width={BACK_W} position={[0, 0, BACK_Z]} rotationY={0} map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
+      {activeRoom === 'toilet' ? (
+        <BathBackWallWithDoorway map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
+      ) : (
+        <WallPanel width={BACK_W} position={[0, 0, BACK_Z]} rotationY={0} map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
+      )}
       <WallPanel width={WING_W} position={[-WING_CX, 0, WING_CZ]} rotationY={WING_ANGLE} map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
       <WallPanel width={WING_W} position={[WING_CX, 0, WING_CZ]} rotationY={-WING_ANGLE} map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
 

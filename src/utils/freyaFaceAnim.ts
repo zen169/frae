@@ -159,8 +159,9 @@ export function applyMouthOpenMorph(
     if (pant > 0) goal = Math.max(goal, pant);
   }
 
-  st.open = MathUtils.damp(st.open, clamp(goal, 0, 1), isEating ? 12 : 6.5, dt);
+  st.open = MathUtils.damp(st.open, clamp(goal, 0, 1), isEating ? 14 : 6.5, dt);
   const mixerVal = inf[target.index] ?? 0;
-  inf[target.index] = isSleeping ? 0 : Math.max(mixerVal, st.open);
+  // While eating, drive MouthOpen explicitly so Phase 2 (gulp) seals the mouth cleanly shut!
+  inf[target.index] = isSleeping ? 0 : isEating ? st.open : Math.max(mixerVal, st.open);
 }
 

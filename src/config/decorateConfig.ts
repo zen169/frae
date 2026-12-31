@@ -38,20 +38,20 @@ export const DECORATE_CONFIG = {
       title: 'Kitchen Decor',
       hotspots: [
         { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [0.12, 2.52, -2.02] },
-        { slot: 'fridge', label: 'Fridge', emoji: '\uD83E\uDDCA', position: [-1.08, 1.56, -1.26] },
-        { slot: 'table', label: 'Table', emoji: '\uD83C\uDF7D\uFE0F', position: [0.9, 1.24, -1.28] },
-        { slot: 'bowls', label: 'Bowls', emoji: '\uD83E\uDD63', position: [-0.61, 0.34, -0.74] },
-        { slot: 'rug', label: 'Rug', emoji: '\uD83E\uDDF6', position: [0.08, 0.24, 0.22] },
-        { slot: 'floor', label: 'Floor', emoji: '\uD83E\uDEB5', position: [1.02, 0.24, 0.56] }
+        { slot: 'fridge', label: 'Fridge', emoji: '\uD83E\uDDCA', position: [-1.08, 1.78, -1.28] },
+        { slot: 'table', label: 'Table', emoji: '\uD83C\uDF7D\uFE0F', position: [0.98, 1.24, -1.32] },
+        { slot: 'bowls', label: 'Bowls', emoji: '\uD83E\uDD63', position: [0.7, 0.34, 0.14] },
+        { slot: 'rug', label: 'Rug', emoji: '\uD83E\uDDF6', position: [-0.08, 0.24, 0.22] },
+        { slot: 'floor', label: 'Floor', emoji: '\uD83E\uDEB5', position: [1.04, 0.24, 0.72] }
       ]
     },
     toilet: {
       title: 'Bathroom Decor',
       hotspots: [
         { slot: 'shower', label: 'Shower', emoji: '\uD83D\uDEBF', position: [-1.22, 2.3, -0.96] },
-        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [0.05, 2.48, -2.02] },
+        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [-0.15, 2.52, -2.02] },
         { slot: 'bathtub', label: 'Bathtub', emoji: '\uD83D\uDEC1', position: [-1.22, 0.92, -1.12] },
-        { slot: 'toilet', label: 'Toilet', emoji: '\uD83D\uDEBD', position: [1.22, 1.18, -1.36] },
+        { slot: 'toilet', label: 'Toilet', emoji: '\uD83D\uDEBD', position: [1.28, 1.18, -2.28] },
         { slot: 'rug', label: 'Bath Mat', emoji: '\u2601\uFE0F', position: [-0.08, 0.24, 0.12] },
         { slot: 'floor', label: 'Floor', emoji: '\uD83E\uDEB5', position: [1.04, 0.24, 0.52] }
       ]
@@ -59,9 +59,9 @@ export const DECORATE_CONFIG = {
     bedroom: {
       title: 'Bedroom Decor',
       hotspots: [
-        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [0.55, 2.38, -2.02] },
-        { slot: 'cabinet', label: 'Cabinet', emoji: '\uD83D\uDEAA', position: [-0.9, 1.54, -1.26] },
-        { slot: 'lamp', label: 'Lamp', emoji: '\uD83C\uDF19', position: [1.12, 1.24, -1.32] },
+        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [0.58, 2.38, -2.02] },
+        { slot: 'cabinet', label: 'Cabinet', emoji: '\uD83D\uDEAA', position: [-0.92, 1.72, -1.28] },
+        { slot: 'lamp', label: 'Lamp', emoji: '\uD83C\uDF19', position: [1.14, 1.24, -1.32] },
         { slot: 'bed', label: 'Bed', emoji: '\uD83D\uDECF\uFE0F', position: [0.46, 0.56, -1.12] },
         { slot: 'floor', label: 'Floor', emoji: '\uD83E\uDEB5', position: [0.05, 0.26, 0.45] }
       ]

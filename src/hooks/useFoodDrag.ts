@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouthScreenPos } from '../components/pet/FreyaModel';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
 import type { FoodItem } from '../types/game';
 
@@ -11,14 +12,15 @@ interface UseFoodDragParams {
   frameRef: React.RefObject<HTMLElement>;
   isFoodHoveringRef: React.MutableRefObject<boolean>;
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
+  mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   onFeed: (foodId: string, clientX: number, clientY: number) => void;
 }
 
 /**
  * Touch + mouse pointer drag-to-feed hook with zero-lag DOM ghost transform updates,
- * normalized food-tracking coordinates for Freya, and central drop-zone detection.
+ * normalized food-tracking coordinates for Freya, and tight live mouth-only drop detection.
  */
-export function useFoodDrag({ frameRef, isFoodHoveringRef, foodPointerRef, onFeed }: UseFoodDragParams) {
+export function useFoodDrag({ frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, onFeed }: UseFoodDragParams) {
   const [activeDrag, setActiveDrag] = useState<ActiveFoodDrag | null>(null);
   const [isHovering, setIsHovering] = useState(false);
 
@@ -39,19 +41,22 @@ export function useFoodDrag({ frameRef, isFoodHoveringRef, foodPointerRef, onFee
     const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
     foodPointerRef.current = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) };
 
-    const dz = FEEDING_CONFIG.dropZone;
-    const cx = rect.left + rect.width * dz.centerXRatio;
-    const cy = rect.top + rect.height * dz.centerYRatio;
-    const rx = rect.width * dz.radiusXRatio;
-    const ry = rect.height * dz.radiusYRatio;
-    const inside = Math.abs(clientX - cx) <= rx && Math.abs(clientY - cy) <= ry;
+    const mp = mouthScreenPosRef?.current;
+    const useMouth = Boolean(mp && mp.valid);
+    const cx = rect.left + rect.width * (useMouth ? mp!.x : FEEDING_CONFIG.dropZone.centerXRatio);
+    const cy = rect.top + rect.height * (useMouth ? mp!.y : FEEDING_CONFIG.dropZone.centerYRatio);
+    const rx = rect.width * (useMouth ? FEEDING_CONFIG.mouthDropZone.radiusXRatio : FEEDING_CONFIG.dropZone.radiusXRatio);
+    const ry = rect.height * (useMouth ? FEEDING_CONFIG.mouthDropZone.radiusYRatio : FEEDING_CONFIG.dropZone.radiusYRatio);
+    const dx = (clientX - cx) / Math.max(1, rx);
+    const dy = (clientY - cy) / Math.max(1, ry);
+    const inside = dx * dx + dy * dy <= 1;
     if (inside !== hoverRef.current) {
       hoverRef.current = inside;
       isFoodHoveringRef.current = inside;
       setIsHovering(inside);
     }
     return inside;
-  }, [foodPointerRef, frameRef, isFoodHoveringRef]);
+  }, [foodPointerRef, frameRef, isFoodHoveringRef, mouthScreenPosRef]);
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {

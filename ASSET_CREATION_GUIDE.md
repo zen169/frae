@@ -82,15 +82,15 @@ Set each furniture object's **Origin at bottom-center (`Z = 0`)** so it rests fl
 | `house` | `rug` | `2.5 × 1.7 × 0.03 m` | Bottom center `(0, 0, 0)` |
 | `house` | `radio` | `0.62 × 0.38 × 0.80 m` | Stand bottom center `(0, 0, 0)` |
 | `house` | `curtain` | `1.15 × 0.16 × 1.15 m` | Centered on window frame |
-| `kitchen` | `fridge` | `0.94 × 0.64 × 2.15 m` | Bottom center `(0, 0, 0)` |
+| `kitchen` | `fridge` | `1.12 × 0.72 × 2.62 m` | Bottom center `(0, 0, 0)` |
 | `kitchen` | `table` | `1.22 × 0.74 × 1.00 m` | Bottom center `(0, 0, 0)` |
-| `kitchen` | `bowls` | `0.78 × 0.42 × 0.14 m` | Floor center between both bowls |
+| `kitchen` | `bowls` | `0.60 × 0.74 × 0.14 m` | Floor center between both side bowls |
 | `kitchen` | `rug` | `2.5 × 1.7 × 0.03 m` | Bottom center `(0, 0, 0)` |
 | `toilet` | `bathtub` | `1.95 × 1.25 × 0.78 m` | Floor center under tub |
-| `toilet` | `toilet` | `0.66 × 0.96 × 1.08 m` | Standalone toilet floor center |
+| `toilet` | `toilet` | `0.66 × 0.96 × 1.08 m` | Standalone toilet inside recessed wall alcove |
 | `toilet` | `rug` | `1.56 × 0.96 × 0.03 m` | Bath mat bottom center |
 | `toilet` | `shower` | `0.44 × 0.44 × 0.24 m` | Center of showerhead on ceiling pipe |
-| `bedroom` | `cabinet` | `1.26 × 0.56 × 2.52 m` | Bottom center `(0, 0, 0)` |
+| `bedroom` | `cabinet` | `1.42 × 0.62 × 2.82 m` | Bottom center `(0, 0, 0)` |
 | `bedroom` | `lamp` | `0.38 × 0.38 × 1.05 m` | Nightstand bottom center |
 | `bedroom` | `bed` | `0.95 × 0.95 × 0.22 m` | Bottom center `(0, 0, 0)` |
 

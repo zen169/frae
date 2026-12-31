@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   CanvasTexture, DoubleSide, MeshBasicMaterial, PlaneGeometry, SphereGeometry,
-  SRGBColorSpace, type Group, type Mesh, type MeshBasicMaterial as MeshBasicMat,
-  type Sprite, type SpriteMaterial
+  SRGBColorSpace, type Group, type Mesh, type Sprite, type SpriteMaterial
 } from 'three';
 import { getNeedSeverity, MOOD_CONFIG } from '../../config/moodConfig';
 import type { PetNeeds } from '../../types/game';
+import { createWispySmokeTexture } from '../../utils/mudSplatterAssets';
 import type { PetPoseState } from './CameraRig';
 
 interface MoodEffects3DProps {
@@ -16,12 +16,11 @@ interface MoodEffects3DProps {
   visible?: boolean;
 }
 
-const PUFF_SEEDS = [
-  { x: -0.52, z: 0.14, phase: 0.0, speed: 0.55, baseR: 0.055 },
-  { x: 0.5, z: -0.05, phase: 0.25, speed: 0.48, baseR: 0.062 },
-  { x: -0.34, z: -0.24, phase: 0.5, speed: 0.62, baseR: 0.05 },
-  { x: 0.36, z: 0.22, phase: 0.72, speed: 0.52, baseR: 0.066 },
-  { x: 0.05, z: -0.3, phase: 0.9, speed: 0.58, baseR: 0.056 }
+const WISP_SEEDS = [
+  { x: -0.34, z: 0.08, phase: 0.0, speed: 0.34, swayAmp: 0.13, baseW: 0.24, baseH: 0.56, maxTilt: 0.2 },
+  { x: 0.32, z: -0.06, phase: 0.26, speed: 0.31, swayAmp: 0.14, baseW: 0.26, baseH: 0.62, maxTilt: -0.22 },
+  { x: -0.08, z: -0.18, phase: 0.54, speed: 0.36, swayAmp: 0.12, baseW: 0.22, baseH: 0.54, maxTilt: 0.18 },
+  { x: 0.16, z: 0.18, phase: 0.78, speed: 0.3, swayAmp: 0.15, baseW: 0.25, baseH: 0.6, maxTilt: -0.19 }
 ];
 
 const FLY_SEEDS = [
@@ -31,8 +30,7 @@ const FLY_SEEDS = [
   { rx: 0.58, rz: 0.44, yBase: 0.66, yAmp: 0.16, speed: -2.2, ySpeed: 2.9, phase: 1.15, wingHz: 58 }
 ];
 
-// Module-level shared geometries & materials for zero-GC orbiting fly & puff particles.
-const PUFF_GEO = new SphereGeometry(1, 8, 8);
+// Module-level shared geometries & materials for zero-GC orbiting flies.
 const FLY_BODY_GEO = new SphereGeometry(1, 6, 6);
 const FLY_WING_GEO = new PlaneGeometry(1, 1);
 const FLY_BODY_MAT = new MeshBasicMaterial({ color: MOOD_CONFIG.hygiene.flyBodyColor });
@@ -63,13 +61,13 @@ function createCravingBubbleTexture(emoji: string): CanvasTexture {
 
 /**
  * Lightweight 3D ambient mood cues around Freya:
- * - Rising stink puffs & orbiting animated buzzing flies when cleanliness < 50% (stronger < 30%)
+ * - Wispy swaying vertical gradient odor smoke trails (zero round spheres!) & orbiting 3D buzzing flies when dirty
  * - Occasional floating food thought cue when hunger < 30%
  */
 export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }: MoodEffects3DProps) {
   const groupRef = useRef<Group>(null);
-  const puffRefs = useRef<(Mesh | null)[]>([]);
-  const puffMatRefs = useRef<(MeshBasicMat | null)[]>([]);
+  const wispRefs = useRef<(Sprite | null)[]>([]);
+  const wispMatRefs = useRef<(SpriteMaterial | null)[]>([]);
   const flyRefs = useRef<(Group | null)[]>([]);
   const wingLRefs = useRef<(Mesh | null)[]>([]);
   const wingRRefs = useRef<(Mesh | null)[]>([]);
@@ -77,15 +75,17 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }:
   const spriteMatRef = useRef<SpriteMaterial>(null);
   const clockRef = useRef(0);
 
+  const smokeTex = useMemo(() => createWispySmokeTexture(), []);
   const cravingTex = useMemo(() => createCravingBubbleTexture(MOOD_CONFIG.hunger.cravingEmoji), []);
-  useEffect(() => () => cravingTex.dispose(), [cravingTex]);
+  useEffect(() => () => { smokeTex.dispose(); cravingTex.dispose(); }, [smokeTex, cravingTex]);
 
   const dirtySev = isSleeping ? 0 : getNeedSeverity(needs.cleanliness);
   const hungrySev = isSleeping ? 0 : getNeedSeverity(needs.hunger);
   const hy = MOOD_CONFIG.hygiene;
-  const activePuffs = dirtySev >= 3 ? hy.puffCountStrong : dirtySev >= hy.minSeverityForPuffs ? hy.puffCountNoticeable : 0;
+  const activeWisps = dirtySev >= 3 ? hy.puffCountStrong : dirtySev >= hy.minSeverityForPuffs ? hy.puffCountNoticeable : 0;
   const activeFlies = dirtySev >= 3 ? hy.flyCountStrong : dirtySev >= hy.minSeverityForPuffs ? hy.flyCountNoticeable : 0;
-  const puffColor = dirtySev >= 3 ? hy.puffColorStrong : hy.puffColorNoticeable;
+  const smokeColor = dirtySev >= 3 ? hy.puffColorStrong : hy.puffColorNoticeable;
+  const peakOpacity = dirtySev >= 3 ? 0.45 : 0.3;
 
   useFrame((_, rawDelta) => {
     if (!visible) return;
@@ -96,16 +96,18 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }:
       groupRef.current.position.set(petPoseRef.current.x, petPoseRef.current.y, petPoseRef.current.z);
     }
 
-    for (let idx = 0; idx < PUFF_SEEDS.length; idx++) {
-      const m = puffRefs.current[idx], mat = puffMatRefs.current[idx];
-      if (!m || !mat) continue;
-      if (idx >= activePuffs) { m.visible = false; continue; }
-      const s = PUFF_SEEDS[idx], u = (t * s.speed + s.phase) % 1;
-      const r = s.baseR * (dirtySev >= 3 ? 1.25 : 0.92) * (0.75 + u * 0.85);
-      m.visible = true;
-      m.position.set(s.x + Math.sin(u * Math.PI * 2 + s.phase * 5) * 0.08, 0.35 + u * 0.95, s.z);
-      m.scale.setScalar(r);
-      mat.opacity = Math.sin(u * Math.PI) * (dirtySev >= 3 ? 0.56 : 0.34);
+    for (let idx = 0; idx < WISP_SEEDS.length; idx++) {
+      const sp = wispRefs.current[idx], mat = wispMatRefs.current[idx];
+      if (!sp || !mat) continue;
+      if (idx >= activeWisps) { sp.visible = false; continue; }
+      const s = WISP_SEEDS[idx], u = (t * s.speed + s.phase) % 1;
+      const swayPhase = u * Math.PI * 2 + s.phase * 6.0;
+      const expand = 0.8 + u * 0.72;
+      sp.visible = true;
+      sp.position.set(s.x + Math.sin(swayPhase) * s.swayAmp, 0.44 + u * 1.18, s.z);
+      sp.scale.set(s.baseW * expand, s.baseH * (0.88 + u * 0.52), 1);
+      mat.rotation = Math.cos(swayPhase) * s.maxTilt;
+      mat.opacity = Math.sin(u * Math.PI) * peakOpacity;
     }
 
     for (let i = 0; i < FLY_SEEDS.length; i++) {
@@ -116,7 +118,7 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }:
       const ang = t * f.speed + f.phase;
       const radWob = 1 + Math.sin(t * 2.9 + f.phase * 2) * 0.14;
       const fx = Math.cos(ang) * f.rx * radWob;
-      const fz = Math.sin(ang * 1.0 + Math.sin(t * 1.7 + i) * 0.18) * f.rz * radWob;
+      const fz = Math.sin(ang + Math.sin(t * 1.7 + i) * 0.18) * f.rz * radWob;
       const fy = f.yBase + Math.sin(t * f.ySpeed + f.phase) * f.yAmp + Math.cos(ang * 2) * 0.04;
       const vx = -Math.sin(ang) * f.rx * f.speed;
       const vz = Math.cos(ang) * f.rz * f.speed;
@@ -144,10 +146,10 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }:
 
   return (
     <group ref={groupRef} visible={visible}>
-      {PUFF_SEEDS.map((_, idx) => (
-        <mesh key={`p-${idx}`} ref={(el) => { puffRefs.current[idx] = el; }} visible={false} geometry={PUFF_GEO}>
-          <meshBasicMaterial ref={(el) => { puffMatRefs.current[idx] = el; }} color={puffColor} transparent opacity={0} depthWrite={false} />
-        </mesh>
+      {WISP_SEEDS.map((_, idx) => (
+        <sprite key={`w-${idx}`} ref={(el) => { wispRefs.current[idx] = el; }} visible={false}>
+          <spriteMaterial ref={(el) => { wispMatRefs.current[idx] = el; }} map={smokeTex} color={smokeColor} transparent opacity={0} depthWrite={false} />
+        </sprite>
       ))}
       {FLY_SEEDS.map((_, idx) => (
         <group key={`f-${idx}`} ref={(el) => { flyRefs.current[idx] = el; }} visible={false}>

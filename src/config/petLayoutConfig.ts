@@ -93,18 +93,18 @@ export const PET_LAYOUT_CONFIG = {
     radio: { position: [-1.06, 0, -1.34] as [number, number, number], rotationY: 0.3 }
   },
 
-  /** Interactive Kitchen 3D prop positions & realistic dimensions (Freya stands ~1.31m tall). */
+  /** Interactive Kitchen 3D prop positions & realistic full-height dimensions (Freya ~1.31m tall). */
   kitchenProps: {
-    fridge: { position: [-1.08, 0, -1.62] as [number, number, number], width: 0.94, height: 2.15, depth: 0.64 },
-    bowls: { position: [-0.82, 0, -0.74] as [number, number, number] },
-    counter: { position: [0.9, 0, -1.42] as [number, number, number], width: 1.14, height: 1.0, depth: 0.68 }
+    fridge: { position: [-1.08, 0, -1.72] as [number, number, number], width: 1.12, height: 2.62, depth: 0.72 },
+    bowls: { position: [0.72, 0, 0.16] as [number, number, number] },
+    counter: { position: [0.98, 0, -1.48] as [number, number, number], width: 1.14, height: 1.0, depth: 0.68 }
   },
 
-  /** Interactive Bedroom 3D prop positions & bounds (portrait-mobile safe). */
+  /** Interactive Bedroom 3D prop positions & bounds (grand full-height wardrobe). */
   bedroomProps: {
-    cabinet: { position: [-0.9, 0, -1.6] as [number, number, number], width: 1.26, height: 2.52, depth: 0.56 },
+    cabinet: { position: [-0.92, 0, -1.68] as [number, number, number], width: 1.42, height: 2.82, depth: 0.62 },
     bed: { position: [0.46, 0, -1.18] as [number, number, number], restY: 0.19, dropRadiusX: 0.4, dropRadiusZ: 0.48, facingYaw: -0.22, sleepYOffset: -0.075 },
-    lamp: { position: [1.12, 0, -1.36] as [number, number, number] },
+    lamp: { position: [1.14, 0, -1.36] as [number, number, number] },
     bedCamera: { position: [0.68, 1.24, 3.68] as [number, number, number], lookAt: [0.68, 0.72, -1.2] as [number, number, number], damping: 5.8 },
     moveLerp: 6.5
   },

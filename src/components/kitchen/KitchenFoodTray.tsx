@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { MouthScreenPos } from '../pet/FreyaModel';
 import { useFoodDrag } from '../../hooks/useFoodDrag';
 import { KitchenPantryGrid } from './KitchenPantryGrid';
 
@@ -7,6 +8,7 @@ interface KitchenFoodTrayProps {
   frameRef: React.RefObject<HTMLElement>;
   isFoodHoveringRef: React.MutableRefObject<boolean>;
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
+  mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   onFeed: (foodId: string, clientX: number, clientY: number) => void;
   onOpenFoodStore: () => void;
 }
@@ -16,11 +18,11 @@ interface KitchenFoodTrayProps {
  * Buying food now lives inside the clickable 3D Refrigerator (`Fridge3D` -> `FoodStoreOverlay`).
  */
 export function KitchenFoodTray({
-  foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, onFeed, onOpenFoodStore
+  foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, onFeed, onOpenFoodStore
 }: KitchenFoodTrayProps) {
   const [pantryPage, setPantryPage] = useState(0);
   const { activeDrag, isHovering, ghostRef, startDrag } = useFoodDrag({
-    frameRef, isFoodHoveringRef, foodPointerRef, onFeed
+    frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, onFeed
   });
 
   return (

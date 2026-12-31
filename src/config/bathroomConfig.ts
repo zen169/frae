@@ -10,12 +10,14 @@ export interface FoamSlotDef {
 }
 
 export interface DirtSpotDef {
-  node: Extract<FreyaNodeName, 'Head' | 'Body' | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'>;
+  node: Extract<FreyaNodeName, 'Head' | 'Neck' | 'Spine' | 'Body' | 'Leg_FL' | 'Leg_FR' | 'Leg_BL' | 'Leg_BR' | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'>;
   pos: [number, number, number];
   rot: [number, number, number];
   scale: [number, number, number];
   tier: 1 | 2 | 3;
   color: string;
+  variant: 0 | 1 | 2;
+  spin: number;
 }
 
 export interface SoapDef {
@@ -111,36 +113,54 @@ export const BATHROOM_CONFIG = {
     soapCloseHoldSec: 0.42, rinseSfxIntervalMs: 850, sparkleHoldMs: 1100, waterDropCount: 34
   },
   toiletSequence: {
-    enterMs: 560, pottyWaterAtMs: 360, flushAtMs: 1680, privacyMs: 2850, exitMs: 560
+    enterMs: 560, pottyWaterAtMs: 420, flushAtMs: 1750, privacyMs: 2950, exitMs: 560,
+    doorOpenAngleRad: -(86 * Math.PI) / 180, doorLerpSpeed: 7.4
   },
   props: {
     bathtub: { position: [-1.22, 0, -1.2] as [number, number, number], width: 1.95, depth: 1.25, wallHeight: 0.78, wallThickness: 0.13, waterY: 0.71, stripeY: 0.56 },
     bathFreyaPos: [-1.22, 0.06, -1.44] as [number, number, number], bathFreyaYaw: 0,
     bathCamera: { position: [-1.22, 1.46, 3.35] as [number, number, number], lookAt: [-1.22, 1.15, -1.22] as [number, number, number], damping: 5.5 },
-    toiletBooth: { position: [1.22, 0, -1.58] as [number, number, number], width: 0.78, height: 1.12, depth: 0.96 },
-    boothFreyaPos: [1.22, 0.48, -1.42] as [number, number, number], boothFreyaYaw: 0,
-    boothCamera: { position: [0.92, 1.48, 2.35] as [number, number, number], lookAt: [1.22, 1.08, -1.44] as [number, number, number], damping: 5.8 },
+    toiletDoorway: { centerX: 1.28, width: 1.24, height: 2.08, wallZ: -2.15, recessDepth: 1.18 },
+    toiletBooth: { position: [1.28, 0, -2.74] as [number, number, number], width: 1.24, height: 2.08, depth: 1.18 },
+    boothFreyaPos: [1.28, 0.48, -2.56] as [number, number, number], boothFreyaYaw: 0,
+    boothCamera: { position: [1.14, 1.48, 2.38] as [number, number, number], lookAt: [1.28, 1.12, -2.32] as [number, number, number], damping: 5.8 },
     bathMat: { position: [0, 0.015, 0.08] as [number, number, number], width: 1.56, depth: 0.96 }
   },
   pottySquirm: { bladderThreshold: 45, hipSpeed: 9.2, hipAmpRad: 0.055, pawSpeed: 10.6, pawLiftAmp: 0.042 },
-  dirtTiers: { cleanThreshold: 75, lightThreshold: 50, noticeableThreshold: 25, opacityLight: 0.42, opacityNoticeable: 0.66, opacityHeavy: 0.88 },
-  /** Flush organic mud/dirt smudge patches matched to the articulated 4-legged Freya nodes. */
+  dirtTiers: { cleanThreshold: 75, lightThreshold: 50, noticeableThreshold: 25, opacityLight: 0.52, opacityNoticeable: 0.78, opacityHeavy: 0.94 },
+  /** 32 organic mud splatter patches measured flush onto `public/models/freya.glb` bone-local surfaces. */
   dirtSpots: [
-    { node: 'Head', pos: [-0.11, 0.2, 0.16], rot: [-0.36, -0.45, 0.25], scale: [0.048, 0.034, 0.015], tier: 1, color: '#6E4C32' },
-    { node: 'Body', pos: [0.145, 0.04, 0.06], rot: [0, 1.32, 0], scale: [0.062, 0.044, 0.018], tier: 1, color: '#6B482F' },
-    { node: 'Paw_FL', pos: [0.0, -0.175, 0.065], rot: [0.2, 0, 0], scale: [0.038, 0.024, 0.02], tier: 1, color: '#5E3F28' },
-    { node: 'Paw_FR', pos: [0.0, -0.175, 0.065], rot: [0.2, 0, 0], scale: [0.038, 0.024, 0.02], tier: 1, color: '#6A4930' },
-    { node: 'Head', pos: [0.135, 0.09, 0.155], rot: [0.1, 0.58, -0.3], scale: [0.042, 0.03, 0.014], tier: 1, color: '#78553A' },
-    { node: 'Head', pos: [0.02, 0.26, 0.145], rot: [-0.62, 0.08, 0.12], scale: [0.056, 0.036, 0.016], tier: 2, color: '#5A3C26' },
-    { node: 'Head', pos: [-0.14, 0.08, 0.145], rot: [0.1, -0.62, 0.18], scale: [0.048, 0.034, 0.015], tier: 2, color: '#634229' },
-    { node: 'Body', pos: [-0.142, 0.05, -0.04], rot: [0, -1.45, 0], scale: [0.068, 0.046, 0.018], tier: 2, color: '#5A3B24' },
-    { node: 'Body', pos: [0.03, 0.158, -0.02], rot: [-1.45, 0, 0], scale: [0.072, 0.052, 0.018], tier: 2, color: '#6A472E' },
-    { node: 'Paw_BL', pos: [0.0, -0.175, 0.06], rot: [0.2, 0, 0], scale: [0.038, 0.026, 0.018], tier: 2, color: '#553822' },
-    { node: 'Head', pos: [0.1, 0.22, 0.15], rot: [-0.46, 0.42, -0.2], scale: [0.054, 0.038, 0.016], tier: 3, color: '#4E331F' },
-    { node: 'Head', pos: [-0.06, 0.295, 0.09], rot: [-0.95, -0.22, 0.1], scale: [0.056, 0.036, 0.015], tier: 3, color: '#5A3B25' },
-    { node: 'Body', pos: [0.152, 0.01, -0.18], rot: [0, 1.38, 0], scale: [0.068, 0.048, 0.018], tier: 3, color: '#4F3320' },
-    { node: 'Body', pos: [-0.152, 0.02, 0.16], rot: [0, -1.25, 0], scale: [0.066, 0.046, 0.018], tier: 3, color: '#5A3C26' },
-    { node: 'Paw_BR', pos: [0.0, -0.175, 0.06], rot: [0.2, 0, 0], scale: [0.038, 0.026, 0.018], tier: 3, color: '#4F3320' },
-    { node: 'Body', pos: [0.0, 0.16, 0.14], rot: [-1.42, 0, 0], scale: [0.058, 0.046, 0.018], tier: 3, color: '#63432A' }
+    { node: 'Head', pos: [-0.0928, 0.1247, -0.1942], rot: [2.811, -0.494, 1.973], scale: [0.068, 0.058, 0.068], tier: 1, color: '#54341D', variant: 0, spin: 0.0 },
+    { node: 'Head', pos: [-0.0729, 0.1091, 0.1995], rot: [0.215, -0.184, 0.02], scale: [0.064, 0.062, 0.064], tier: 1, color: '#654025', variant: 1, spin: 1.7 },
+    { node: 'Head', pos: [-0.1483, 0.0717, -0.1218], rot: [-2.736, -0.564, -1.909], scale: [0.056, 0.061, 0.056], tier: 2, color: '#472B17', variant: 2, spin: 3.4 },
+    { node: 'Head', pos: [-0.1422, 0.0759, 0.1275], rot: [-0.316, -0.62, -0.102], scale: [0.058, 0.049, 0.058], tier: 3, color: '#734A2C', variant: 0, spin: 5.1 },
+    { node: 'Head', pos: [0.0296, 0.4233, 0.0269], rot: [-1.433, 0.214, 0.186], scale: [0.072, 0.07, 0.072], tier: 1, color: '#5C3920', variant: 1, spin: 0.52 },
+    { node: 'Head', pos: [0.0191, 0.3255, -0.1572], rot: [-2.554, 0.039, 0.128], scale: [0.056, 0.061, 0.056], tier: 2, color: '#54341D', variant: 2, spin: 2.22 },
+    { node: 'Head', pos: [0.0279, 0.2643, 0.1882], rot: [-0.429, -0.215, -0.047], scale: [0.062, 0.053, 0.062], tier: 3, color: '#472B17', variant: 0, spin: 3.92 },
+    { node: 'Head', pos: [-0.209, 0.2243, -0.1035], rot: [-2.793, -0.455, -1.839], scale: [0.046, 0.045, 0.046], tier: 2, color: '#654025', variant: 1, spin: 5.62 },
+    { node: 'Head', pos: [-0.2084, 0.2295, 0.1012], rot: [-0.61, -0.972, -0.33], scale: [0.048, 0.052, 0.048], tier: 3, color: '#5C3920', variant: 2, spin: 1.03 },
+    { node: 'Head', pos: [-0.2415, 0.1061, -0.0077], rot: [-1.999, -0.975, -1.379], scale: [0.052, 0.044, 0.052], tier: 3, color: '#54341D', variant: 0, spin: 2.73 },
+    { node: 'Neck', pos: [-0.3528, 0.0781, 0.0358], rot: [0.187, -1.086, 0.113], scale: [0.092, 0.089, 0.092], tier: 1, color: '#54341D', variant: 1, spin: 4.43 },
+    { node: 'Neck', pos: [-0.2597, 0.1043, -0.1607], rot: [-2.671, -0.429, -1.473], scale: [0.078, 0.085, 0.078], tier: 2, color: '#472B17', variant: 2, spin: 6.13 },
+    { node: 'Neck', pos: [-0.2603, 0.0921, 0.1733], rot: [-0.577, -0.633, -0.194], scale: [0.082, 0.07, 0.082], tier: 1, color: '#734A2C', variant: 0, spin: 1.55 },
+    { node: 'Neck', pos: [-0.3476, -0.0408, 0.0036], rot: [1.456, -1.21, 1.104], scale: [0.072, 0.07, 0.072], tier: 3, color: '#654025', variant: 1, spin: 3.25 },
+    { node: 'Neck', pos: [-0.0566, 0.055, -0.2153], rot: [-3.096, 0.32, 2.863], scale: [0.074, 0.081, 0.074], tier: 2, color: '#5C3920', variant: 2, spin: 4.95 },
+    { node: 'Neck', pos: [-0.0609, 0.0874, 0.2155], rot: [-0.226, 0.185, 0.021], scale: [0.07, 0.06, 0.07], tier: 3, color: '#54341D', variant: 0, spin: 0.37 },
+    { node: 'Spine', pos: [-0.0402, 0.1172, -0.1853], rot: [3.044, -0.011, 0.223], scale: [0.092, 0.089, 0.092], tier: 1, color: '#472B17', variant: 1, spin: 2.07 },
+    { node: 'Spine', pos: [-0.0296, 0.107, 0.1876], rot: [0.107, 0.015, -0.001], scale: [0.088, 0.096, 0.088], tier: 2, color: '#54341D', variant: 2, spin: 3.77 },
+    { node: 'Spine', pos: [0.143, 0.0432, -0.0141], rot: [-2.051, 1.419, 1.911], scale: [0.095, 0.081, 0.095], tier: 2, color: '#734A2C', variant: 0, spin: 5.47 },
+    { node: 'Spine', pos: [-0.1142, -0.0002, -0.1621], rot: [2.447, -0.542, 1.31], scale: [0.078, 0.076, 0.078], tier: 3, color: '#654025', variant: 1, spin: 0.88 },
+    { node: 'Body', pos: [-0.1617, 0.1984, -0.097], rot: [2.654, -0.683, 1.92], scale: [0.082, 0.089, 0.082], tier: 3, color: '#472B17', variant: 2, spin: 2.58 },
+    { node: 'Body', pos: [-0.1668, 0.1878, 0.0895], rot: [0.494, -0.724, 0.19], scale: [0.076, 0.065, 0.076], tier: 2, color: '#5C3920', variant: 0, spin: 4.28 },
+    { node: 'Body', pos: [-0.0361, 0.1036, -0.1604], rot: [-2.359, -0.221, -0.525], scale: [0.094, 0.091, 0.094], tier: 1, color: '#654025', variant: 1, spin: 5.98 },
+    { node: 'Body', pos: [0.0034, 0.113, 0.1684], rot: [-0.538, -0.228, -0.063], scale: [0.088, 0.096, 0.088], tier: 3, color: '#54341D', variant: 2, spin: 1.4 },
+    { node: 'Leg_FL', pos: [0.0915, 0.2322, -0.0133], rot: [-2.088, 0.953, 1.451], scale: [0.064, 0.054, 0.064], tier: 1, color: '#734A2C', variant: 0, spin: 3.1 },
+    { node: 'Leg_FR', pos: [0.0703, 0.187, 0.0758], rot: [-0.33, 0.38, 0.064], scale: [0.062, 0.06, 0.062], tier: 2, color: '#54341D', variant: 1, spin: 4.8 },
+    { node: 'Paw_FL', pos: [0.027, 0.1161, -0.0004], rot: [-2.6, 1.308, 2.447], scale: [0.06, 0.065, 0.06], tier: 1, color: '#472B17', variant: 2, spin: 0.22 },
+    { node: 'Paw_FR', pos: [0.0172, 0.1101, 0.0301], rot: [-0.13, 0.971, 0.069], scale: [0.062, 0.053, 0.062], tier: 1, color: '#5C3920', variant: 0, spin: 1.92 },
+    { node: 'Paw_FL', pos: [0.0317, 0.1543, -0.0197], rot: [2.1, 0.81, -1.283], scale: [0.052, 0.05, 0.052], tier: 2, color: '#54341D', variant: 1, spin: 3.62 },
+    { node: 'Paw_FR', pos: [0.0334, 0.1626, 0.0356], rot: [1.004, 0.747, -0.423], scale: [0.052, 0.057, 0.052], tier: 3, color: '#654025', variant: 2, spin: 5.32 },
+    { node: 'Leg_BL', pos: [0.0807, 0.1698, -0.0742], rot: [-2.975, -0.019, -0.231], scale: [0.078, 0.066, 0.078], tier: 2, color: '#734A2C', variant: 0, spin: 0.73 },
+    { node: 'Leg_BR', pos: [0.0974, 0.1592, 0.0747], rot: [-0.13, 0.048, 0.003], scale: [0.076, 0.074, 0.076], tier: 3, color: '#472B17', variant: 1, spin: 2.43 }
   ] as readonly DirtSpotDef[]
 } as const;

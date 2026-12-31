@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom, ToiletPhase } from '../../types/game';
-import { getEquippedFurniture } from '../../utils/catalogLoaders';
+import { getEquippedFurniture, getEquippedSurface } from '../../utils/catalogLoaders';
 import { createBacksplashTexture } from '../../utils/roomTextures';
 import { BathroomProps3D } from './BathroomProps3D';
 import { BedroomProps3D } from './BedroomProps3D';
@@ -59,6 +59,7 @@ export function RoomProps3D({
   const bathtubDecor = activeRoom === 'toilet' ? getEquippedFurniture('toilet', 'bathtub', equippedDecorByRoom) : null;
   const toiletDecor = activeRoom === 'toilet' ? getEquippedFurniture('toilet', 'toilet', equippedDecorByRoom) : null;
   const showerDecor = activeRoom === 'toilet' ? getEquippedFurniture('toilet', 'shower', equippedDecorByRoom) : null;
+  const bathWallDef = activeRoom === 'toilet' ? getEquippedSurface('toilet', 'wallpaper', equippedDecorByRoom) : null;
   const cabinetDecor = activeRoom === 'bedroom' ? getEquippedFurniture('bedroom', 'cabinet', equippedDecorByRoom) : null;
   const lampDecor = activeRoom === 'bedroom' ? getEquippedFurniture('bedroom', 'lamp', equippedDecorByRoom) : null;
   const bedDecor = activeRoom === 'bedroom' ? getEquippedFurniture('bedroom', 'bed', equippedDecorByRoom) : null;
@@ -101,7 +102,7 @@ export function RoomProps3D({
         <>
           <Fridge3D interactive={canInteractProps} decor={fridgeDecor} onClick={onClickKitchenFridge} />
 
-          {/* Customizable food & water bowls positioned cleanly clear of the taller Fridge & Table */}
+          {/* Customizable food & water bowls positioned cleanly beside Freya on the floor */}
           <group position={PET_LAYOUT_CONFIG.kitchenProps.bowls.position}>
             <OptionalGlbSlot
               glbPath={bowlsDecor?.glbPath}
@@ -111,10 +112,10 @@ export function RoomProps3D({
               rotationY={bowlsDecor?.glbRotationY}
               fallback={(
                 <>
-                  <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.18, 0.21, 0.12, 18]} /><meshStandardMaterial color={bowlsDecor?.color ?? '#F07D62'} roughness={0.38} /></mesh>
-                  <mesh position={[0, 0.105, 0]} scale={[1, 0.45, 1]}><sphereGeometry args={[0.135, 12, 8]} /><meshStandardMaterial color="#9A6136" roughness={0.85} /></mesh>
-                  <mesh position={[0.42, 0.06, -0.04]}><cylinderGeometry args={[0.18, 0.21, 0.12, 18]} /><meshStandardMaterial color={bowlsDecor?.accentColor ?? '#68B2E8'} roughness={0.38} /></mesh>
-                  <mesh position={[0.42, 0.105, -0.04]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.155, 16]} /><meshStandardMaterial color="#AEE4FF" roughness={0.12} metalness={0.1} /></mesh>
+                  <mesh position={[-0.1, 0.06, 0.19]}><cylinderGeometry args={[0.17, 0.2, 0.12, 18]} /><meshStandardMaterial color={bowlsDecor?.color ?? '#F07D62'} roughness={0.38} /></mesh>
+                  <mesh position={[-0.1, 0.105, 0.19]} scale={[1, 0.45, 1]}><sphereGeometry args={[0.128, 12, 8]} /><meshStandardMaterial color="#9A6136" roughness={0.85} /></mesh>
+                  <mesh position={[0.06, 0.06, -0.21]}><cylinderGeometry args={[0.17, 0.2, 0.12, 18]} /><meshStandardMaterial color={bowlsDecor?.accentColor ?? '#68B2E8'} roughness={0.38} /></mesh>
+                  <mesh position={[0.06, 0.105, -0.21]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.145, 16]} /><meshStandardMaterial color="#AEE4FF" roughness={0.12} metalness={0.1} /></mesh>
                 </>
               )}
             />
@@ -156,6 +157,7 @@ export function RoomProps3D({
           bathtubDecor={bathtubDecor}
           toiletDecor={toiletDecor}
           showerDecor={showerDecor}
+          wallDef={bathWallDef}
           showerXLocalRef={showerXLocalRef}
           isSprayingRef={isSprayingRef}
           isDraggingBathControlRef={isDraggingBathControlRef}
