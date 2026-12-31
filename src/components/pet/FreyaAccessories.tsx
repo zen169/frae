@@ -15,6 +15,7 @@ interface FreyaAccessoriesProps {
   equipped: EquippedWardrobe;
   isCustomGlb?: boolean;
   freyaRoot?: Object3D | null;
+  hideAccessories?: boolean;
 }
 
 /** Exact `Stand`-pose alignment converting `Anchor_Outfit` (under `Body`) into `Spine` local space. */
@@ -188,7 +189,9 @@ function renderPortalItem(def: OutfitItemDef | null, nodes: FreyaNodeMap, fallba
  * Portals JSON-driven hats, glasses, flat cotton collars, and real dog-shirt outfits
  * (built-in skin-weighted `SkinnedMesh` OR custom `.glb`) cleanly onto `freya.glb` or fallback template.
  */
-export function FreyaAccessories({ nodes, equipped, isCustomGlb = false, freyaRoot = null }: FreyaAccessoriesProps) {
+export function FreyaAccessories({
+  nodes, equipped, isCustomGlb = false, freyaRoot = null, hideAccessories = false
+}: FreyaAccessoriesProps) {
   const hat = getOutfitById(equipped.hat);
   const glasses = getOutfitById(equipped.glasses);
   const collar = getOutfitById(equipped.collar);
@@ -214,6 +217,9 @@ export function FreyaAccessories({ nodes, equipped, isCustomGlb = false, freyaRo
       }
     });
   }, [nodes, collar]);
+
+  // Temporarily hide all equipped items during bath without touching saved GameState!
+  if (hideAccessories) return null;
 
   return (
     <>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MOOD_AUDIO_CONFIG } from '../config/soundConfig';
-import type { PetNeeds, ToiletPhase, UiMode } from '../types/game';
+import type { ActiveRoom, PetNeeds, ToiletPhase, UiMode } from '../types/game';
 import { playSound, syncBgm, syncSfx } from '../utils/sound';
 
 interface UseMoodAudioParams {
@@ -9,6 +9,7 @@ interface UseMoodAudioParams {
   hasSpotifyRadio: boolean;
   soundMuted: boolean;
   sfxVolume: number;
+  activeRoom: ActiveRoom;
   isSleeping: boolean;
   isWardrobe: boolean;
   uiMode: UiMode;
@@ -24,7 +25,7 @@ const randBetween = (minMs: number, maxMs: number) => minMs + Math.random() * (m
  * sleeping snores, hungry tummy growls, and dirty buzzing fly audio.
  */
 export function useMoodAudio({
-  bgmMuted, bgmVolume, hasSpotifyRadio, soundMuted, sfxVolume, isSleeping, isWardrobe, uiMode, toiletPhase, anyModal, needs
+  bgmMuted, bgmVolume, hasSpotifyRadio, soundMuted, sfxVolume, activeRoom, isSleeping, isWardrobe, uiMode, toiletPhase, anyModal, needs
 }: UseMoodAudioParams): void {
   const prevWardrobeRef = useRef(isWardrobe);
   const effectiveSfxMuted = soundMuted || sfxVolume <= 0;
@@ -53,9 +54,9 @@ export function useMoodAudio({
   const isDirty = !isSleeping && inNormalRoom && needs.cleanliness < MOOD_AUDIO_CONFIG.fliesThreshold;
   const isVeryDirty = isDirty && needs.cleanliness < MOOD_AUDIO_CONFIG.fliesStrongThreshold;
 
-  // Gentle periodic snore while Freya sleeps.
+  // Gentle periodic snore while Freya sleeps in the Bedroom.
   useEffect(() => {
-    if (!isSleeping || effectiveSfxMuted) return;
+    if (!isSleeping || activeRoom !== 'bedroom' || effectiveSfxMuted) return;
     let timer = 0;
     const schedule = (first: boolean) => {
       const wait = first
@@ -68,7 +69,7 @@ export function useMoodAudio({
     };
     schedule(true);
     return () => window.clearTimeout(timer);
-  }, [isSleeping, effectiveSfxMuted]);
+  }, [isSleeping, activeRoom, effectiveSfxMuted]);
 
   // Hungry stomach rumble every ~18–26s when awake in normal room mode.
   useEffect(() => {

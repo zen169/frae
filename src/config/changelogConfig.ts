@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.42.0';
+export const APP_VERSION = '0.44.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,28 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.44.0',
+    date: 'Jan 1, 2027',
+    title: 'Bedroom & Lamp Polish',
+    highlights: [
+      'Bedroom & Lamp Polish: Clearer soft-glow bedside lamp, and Freya stays peacefully asleep in the dark Bedroom while you explore other rooms!',
+      'Lowered ON-state lamp shade glow & point light intensity with a distinct warm wood base and softer rear halo sprite so the lamp silhouette and brass pull-chain stay sharp',
+      'Room-scoped darkness & snoring: Living Room, Kitchen, and Bathroom stay brightly lit and quiet while Freya sleeps on her bed in the dark Bedroom',
+      'Safely guards Kitchen drag-to-feed, Bathtub, and Toilet seat interactions with a gentle sleep toast while keeping Fridge Store, Radio, Arcade, Decorate, Sticky Note, Level Pass, and Streak open'
+    ]
+  },
+  {
+    version: '0.43.0',
+    date: 'Jan 1, 2027',
+    title: 'Bath & Outfit Polish',
+    highlights: [
+      'Bath & Outfit Polish: Smooth dog-shirt neckline, higher front collar fit, and Freya now takes off her clothes, hat, shades, and collar in the tub!',
+      'Replaced spiky neckline/chest-ruff tracing with radial envelope dilation and 14-pass smoothing so the white ribbed collar trim drapes seamlessly across Stand, Sit, Lay & Sleep',
+      'Raised the flat cotton collar center & softened its forward tilt (0.56 \u2192 0.28 rad) with a side buckle so the front strap & gold tag sit higher under her chin',
+      'Temporarily hides all equipped accessories during bath mode without changing saved outfits so Freya gets a clean puppy bath'
+    ]
+  },
   {
     version: '0.42.0',
     date: 'Jan 1, 2027',

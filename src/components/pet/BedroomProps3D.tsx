@@ -17,11 +17,11 @@ function createLampGlowTexture(): CanvasTexture {
   if (ctx) {
     const half = size / 2;
     const g = ctx.createRadialGradient(half, half, 0, half, half, half - 8);
-    g.addColorStop(0.0, 'rgba(255, 248, 212, 0.78)');
-    g.addColorStop(0.18, 'rgba(255, 232, 152, 0.46)');
-    g.addColorStop(0.42, 'rgba(255, 210, 108, 0.19)');
-    g.addColorStop(0.68, 'rgba(255, 192, 86, 0.05)');
-    g.addColorStop(0.88, 'rgba(255, 184, 72, 0.008)');
+    g.addColorStop(0.0, 'rgba(255, 244, 198, 0.68)');
+    g.addColorStop(0.18, 'rgba(255, 226, 146, 0.36)');
+    g.addColorStop(0.42, 'rgba(255, 206, 102, 0.14)');
+    g.addColorStop(0.68, 'rgba(255, 190, 82, 0.035)');
+    g.addColorStop(0.88, 'rgba(255, 182, 68, 0.006)');
     g.addColorStop(1.0, 'rgba(255, 180, 64, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
@@ -106,13 +106,13 @@ function Lamp3D({ isSleeping, interactive, decor, onClick }: {
   useEffect(() => () => glowTex.dispose(), [glowTex]);
 
   const isMoon = decor?.id === 'bedroom_lamp_moon';
-  const standCol = isSleeping ? '#4A3832' : (decor?.color ?? '#BE926B');
-  const stemCol = isSleeping ? '#5A504B' : (decor?.trimColor ?? '#EAD1B2');
-  const shadeOnCol = decor?.accentColor ?? '#FFF6C8';
-  const moonOnCol = '#FFF3BF';
+  const standCol = isSleeping ? '#4A3832' : (decor?.color ?? '#9E6E4A');
+  const stemCol = isSleeping ? '#5A504B' : (decor?.trimColor ?? '#C79F74');
+  const shadeOnCol = decor?.accentColor ?? '#FFF5CC';
+  const moonOnCol = '#FFF2C2';
   const offShadeCol = isMoon ? '#48485C' : '#574F4B';
   const glowY = isMoon ? 0.94 : 0.92;
-  const glowSize = isMoon ? 1.18 : 1.06;
+  const glowSize = isMoon ? 0.98 : 0.90;
 
   const builtInLamp = (
     <>
@@ -126,10 +126,10 @@ function Lamp3D({ isSleeping, interactive, decor, onClick }: {
             key={isSleeping ? 'moon_off' : 'moon_on'}
             color={isSleeping ? offShadeCol : moonOnCol}
             emissive={isSleeping ? '#000000' : moonOnCol}
-            emissiveIntensity={isSleeping ? 0 : 1.0}
-            roughness={isSleeping ? 0.92 : 0.35}
+            emissiveIntensity={isSleeping ? 0 : 0.26}
+            roughness={isSleeping ? 0.92 : 0.55}
             metalness={0}
-            toneMapped={isSleeping}
+            toneMapped={true}
           />
         </mesh>
       ) : (
@@ -139,19 +139,20 @@ function Lamp3D({ isSleeping, interactive, decor, onClick }: {
             key={isSleeping ? 'shade_off' : 'shade_on'}
             color={isSleeping ? offShadeCol : shadeOnCol}
             emissive={isSleeping ? '#000000' : shadeOnCol}
-            emissiveIntensity={isSleeping ? 0 : 0.9}
-            roughness={isSleeping ? 0.94 : 0.45}
+            emissiveIntensity={isSleeping ? 0 : 0.24}
+            roughness={isSleeping ? 0.94 : 0.62}
             metalness={0}
+            toneMapped={true}
           />
         </mesh>
       )}
       <mesh position={[0.075, 0.77, 0.075]}><cylinderGeometry args={[0.006, 0.006, 0.11, 6]} /><meshStandardMaterial color="#F5C451" metalness={0.7} roughness={0.25} /></mesh>
       <mesh position={[0.075, 0.705, 0.075]}><sphereGeometry args={[0.018, 8, 8]} /><meshStandardMaterial color="#F5C451" metalness={0.7} roughness={0.22} /></mesh>
-      <sprite position={[0, glowY, 0.16]} scale={[glowSize, glowSize, 1]} visible={!isSleeping} renderOrder={2}>
+      <sprite position={[0, glowY, -0.18]} scale={[glowSize, glowSize, 1]} visible={!isSleeping} renderOrder={0}>
         <spriteMaterial
           map={glowTex}
           transparent
-          opacity={isSleeping ? 0 : 0.85}
+          opacity={isSleeping ? 0 : 0.28}
           depthWrite={false}
           blending={AdditiveBlending}
           toneMapped={false}
@@ -163,7 +164,7 @@ function Lamp3D({ isSleeping, interactive, decor, onClick }: {
   return (
     <SmoothHoverGroup name="Lamp3D" position={PET_LAYOUT_CONFIG.bedroomProps.lamp.position} interactive={interactive} onClick={onClick}>
       <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomLamp" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInLamp} />
-      <pointLight position={[0, 1.0, 0.26]} color="#FFD88A" intensity={isSleeping ? 0 : 2.6} visible={!isSleeping} distance={5.0} decay={2} />
+      <pointLight position={[0, 1.0, 0.26]} color="#FFD88A" intensity={isSleeping ? 0 : 1.15} visible={!isSleeping} distance={5.0} decay={2} />
     </SmoothHoverGroup>
   );
 }

@@ -40,9 +40,9 @@ function mergeWeighted(geos: BufferGeometry[], skinIdx4: number[], skinW4: numbe
 }
 
 /**
- * Generates (and caches) a higher, snug flat cotton/nylon strap collar (`0.044m` × `0.011m`)
- * seated around `freya.glb`'s upper neck well above the t-shirt neckline across `Stand`, `Sit`,
- * `Lay`, and `Sleep`, weighted cleanly to `Neck` with side buckle, D-ring, and vertical gold tag.
+ * Generates (and caches) a higher, gentler-sloped flat cotton collar (`0.044m` × `0.011m`)
+ * seated around `freya.glb`'s upper throat right under her chin, leaving clean fluffy gap
+ * above the smooth dog-shirt neckline across `Stand`, `Sit`, `Lay`, and `Sleep`.
  */
 export function getFlatCollarAssets(freyaMesh: SkinnedMesh): FlatCollarAssets {
   const cached = collarCache.get(freyaMesh);
@@ -53,9 +53,9 @@ export function getFlatCollarAssets(freyaMesh: SkinnedMesh): FlatCollarAssets {
   const neckIdx4 = [neckBone, 0, 0, 0];
   const neckW4 = [1, 0, 0, 0];
 
-  // Higher upper-neck contour matched to Neck bone axis slope (`tilt = 0.56 rad`)
-  const collarC = new Vector3(0, 0.818, 0.418);
-  const tilt = 0.56;
+  // Higher center & gentler tilt (`0.28 rad` / ~16°) lifts the front strap & tag comfortably under her chin!
+  const collarC = new Vector3(0, 0.84, 0.422);
+  const tilt = 0.28;
   const ct = Math.cos(tilt), st = Math.sin(tilt);
   const xAx = new Vector3(1, 0, 0);
   const uAx = new Vector3(0, -st, ct);
@@ -65,33 +65,54 @@ export function getFlatCollarAssets(freyaMesh: SkinnedMesh): FlatCollarAssets {
   const STRAP_H = 0.044;
   const STRAP_T = 0.011;
   const radii = new Float32Array(SEGS);
+  const hitOk = new Uint8Array(SEGS);
   const orig = new Vector3(), dir = new Vector3();
-  const heights = [-STRAP_H * 0.42, 0, STRAP_H * 0.36];
+  const heights = [-STRAP_H * 0.4, 0, STRAP_H * 0.35];
 
   for (let i = 0; i < SEGS; i++) {
     const ang = (i / SEGS) * Math.PI * 2;
     dir.copy(xAx).multiplyScalar(Math.cos(ang)).addScaledVector(uAx, Math.sin(ang));
-    let rMax = 0.115;
+    let rMax = 0, got = 0;
     for (const dh of heights) {
       orig.copy(collarC).addScaledVector(nAx, dh);
       const hit = raycastOuter(orig, dir, 'collar', 0.28);
-      if (hit && hit.distance > rMax) rMax = hit.distance;
+      if (hit) { got = 1; if (hit.distance > rMax) rMax = hit.distance; }
     }
-    radii[i] = rMax;
+    radii[i] = got ? rMax : 0.16;
+    hitOk[i] = got;
   }
 
-  for (let pass = 0; pass < 2; pass++) {
+  // Smooth circular interpolation for any missed rays so the strap stays silky oval
+  for (let i = 0; i < SEGS; i++) {
+    if (hitOk[i]) continue;
+    let wSum = 0, rSum = 0;
+    for (let j = 0; j < SEGS; j++) {
+      if (!hitOk[j]) continue;
+      const d = Math.min(Math.abs(j - i), SEGS - Math.abs(j - i));
+      const w = 1 / Math.max(0.5, d * d);
+      wSum += w; rSum += radii[j] * w;
+    }
+    if (wSum > 0) radii[i] = rSum / wSum;
+  }
+
+  for (let pass = 0; pass < 4; pass++) {
     const next = new Float32Array(SEGS);
     for (let i = 0; i < SEGS; i++) {
       const s = 0.25 * radii[(i - 1 + SEGS) % SEGS] + 0.5 * radii[i] + 0.25 * radii[(i + 1) % SEGS];
-      next[i] = Math.max(radii[i], s);
+      next[i] = Math.max(radii[i] * 0.995, s);
     }
     radii.set(next);
   }
-  // Tight hug on sides (+0.009m), tiny extra front clearance (+0.006m) for throat fluff in Sit/Lay
   for (let i = 0; i < SEGS; i++) {
     const frontBoost = Math.max(0, Math.sin((i / SEGS) * Math.PI * 2));
-    radii[i] += 0.009 + 0.006 * frontBoost;
+    radii[i] += 0.008 + 0.005 * frontBoost;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const next = new Float32Array(SEGS);
+    for (let i = 0; i < SEGS; i++) {
+      next[i] = 0.25 * radii[(i - 1 + SEGS) % SEGS] + 0.5 * radii[i] + 0.25 * radii[(i + 1) % SEGS];
+    }
+    radii.set(next);
   }
 
   // Soft beveled flat cotton strap cross-section
@@ -132,41 +153,41 @@ export function getFlatCollarAssets(freyaMesh: SkinnedMesh): FlatCollarAssets {
   strapGeo.computeVertexNormals();
   applySkinAttributes(strapGeo, sIdx, sW);
 
-  // Front D-ring, jump ring, and gleaming vertical gold name tag clear above shirt neckline
+  // Front D-ring, jump ring, and gleaming vertical gold tag resting cleanly under her chin above the shirt
   const frontI = Math.round(SEGS * 0.25);
   const fPt = collarC.clone()
-    .addScaledVector(uAx, radii[frontI] + STRAP_T + 0.008)
+    .addScaledVector(uAx, radii[frontI] + STRAP_T + 0.005)
     .addScaledVector(nAx, -STRAP_H * 0.5 - 0.002);
 
-  const dRing = new TorusGeometry(0.014, 0.0036, 8, 16);
-  dRing.translate(fPt.x, fPt.y, fPt.z + 0.008);
+  const dRing = new TorusGeometry(0.013, 0.0034, 8, 16);
+  dRing.translate(fPt.x, fPt.y, fPt.z + 0.006);
 
-  const jRing = new TorusGeometry(0.011, 0.0032, 8, 14);
+  const jRing = new TorusGeometry(0.01, 0.003, 8, 14);
   jRing.rotateY(Math.PI / 2);
-  jRing.translate(fPt.x, fPt.y - 0.016, fPt.z + 0.012);
+  jRing.translate(fPt.x, fPt.y - 0.015, fPt.z + 0.009);
 
-  // Small metal side buckle + keeper bar tucked neatly on the upper-left side of her neck strap
-  const bkI = Math.round(SEGS * 0.62);
+  // Neat side metal buckle + keeper tucked cleanly on her side-neck (never poking up at the back nape!)
+  const bkI = Math.round(SEGS * 0.9);
   const bkAng = (bkI / SEGS) * Math.PI * 2;
   const bkDir = xAx.clone().multiplyScalar(Math.cos(bkAng)).addScaledVector(uAx, Math.sin(bkAng));
   const bkTang = new Vector3().crossVectors(nAx, bkDir).normalize();
   const bkQ = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(bkTang, nAx, bkDir));
   const bkPt = collarC.clone().addScaledVector(bkDir, radii[bkI] + STRAP_T + 0.004);
 
-  const buckleGeo = new BoxGeometry(0.04, STRAP_H + 0.008, 0.01);
+  const buckleGeo = new BoxGeometry(0.038, STRAP_H + 0.008, 0.01);
   buckleGeo.applyQuaternion(bkQ);
   buckleGeo.translate(bkPt.x, bkPt.y, bkPt.z);
 
-  const keeperPt = collarC.clone().addScaledVector(bkDir, radii[bkI] + STRAP_T + 0.003).addScaledVector(bkTang, 0.044);
-  const keeperGeo = new BoxGeometry(0.013, STRAP_H + 0.007, 0.01);
+  const keeperPt = collarC.clone().addScaledVector(bkDir, radii[bkI] + STRAP_T + 0.003).addScaledVector(bkTang, 0.042);
+  const keeperGeo = new BoxGeometry(0.012, STRAP_H + 0.007, 0.01);
   keeperGeo.applyQuaternion(bkQ);
   keeperGeo.translate(keeperPt.x, keeperPt.y, keeperPt.z);
 
   const metalGeo = mergeWeighted([dRing, jRing, buckleGeo, keeperGeo], neckIdx4, neckW4);
 
-  const tagRaw = new CylinderGeometry(0.029, 0.029, 0.008, 24);
-  tagRaw.rotateX(Math.PI / 2 - 0.14);
-  tagRaw.translate(fPt.x, fPt.y - 0.046, fPt.z + 0.016);
+  const tagRaw = new CylinderGeometry(0.028, 0.028, 0.008, 24);
+  tagRaw.rotateX(Math.PI / 2 - 0.12);
+  tagRaw.translate(fPt.x, fPt.y - 0.042, fPt.z + 0.011);
   const tagGeo = mergeWeighted([tagRaw], neckIdx4, neckW4);
 
   const assets: FlatCollarAssets = { strapGeo, metalGeo, tagGeo };

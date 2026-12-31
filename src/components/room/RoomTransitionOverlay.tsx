@@ -34,7 +34,7 @@ export function RoomTransitionOverlay({ activeRoom, isSleeping, onSwapRoom }: Ro
     const totalMs = exitWhipMs + entryWhipMs;
 
     seqRef.current += 1;
-    setSwipe({ phase: 'swiping', seq: seqRef.current, dir, night: isSleeping });
+    setSwipe({ phase: 'swiping', seq: seqRef.current, dir, night: isSleeping && activeRoom === 'bedroom' });
 
     const swapTimer = window.setTimeout(() => {
       onSwapRef.current(activeRoom, dir);

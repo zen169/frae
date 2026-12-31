@@ -191,7 +191,7 @@ export function FreyaModel({
   return (
     <group ref={wrapperRef} visible={visible} position={PET_LAYOUT_CONFIG.root.position} scale={PET_LAYOUT_CONFIG.root.scale} onPointerDown={(e) => { if (visible) handlePointerDown(e); }}>
       {customAsset ? <primitive object={customAsset.scene} /> : <FreyaTemplate ref={templateRef} jawRef={jawRef} smileRef={smileRef} footRefs={footRefs} />}
-      <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} isCustomGlb={Boolean(customAsset)} freyaRoot={customAsset?.scene ?? null} />
+      <FreyaAccessories nodes={activeNodes} equipped={equippedWardrobe} isCustomGlb={Boolean(customAsset)} freyaRoot={customAsset?.scene ?? null} hideAccessories={isBath} />
       <FreyaDirtSpots nodes={activeNodes} cleanliness={needs.cleanliness} dirtFadeRef={dirtFadeRef} dirtMeshRefs={dirtMeshRefs} isCustomGlb={Boolean(customAsset)} />
     </group>
   );

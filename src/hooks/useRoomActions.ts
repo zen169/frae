@@ -66,6 +66,7 @@ export function useRoomActions({
   }, [gs.buyFood, gs.state.level, soundMuted]);
 
   const handleFeedFromInventory = useCallback((foodId: string, clientX?: number, clientY?: number) => {
+    if (gs.state.isSleeping) { fx.showToast('Freya is sleeping in the Bedroom \uD83D\uDCA4'); return; }
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
     if (!food) return;
     const res = gs.feedFromInventory(foodId);
@@ -75,7 +76,7 @@ export function useRoomActions({
     gulpTimersRef.current.push(tid);
     fx.spawnEmojis([food.emoji, ...FEEDING_CONFIG.crumbEmojis], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
     showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, getFoodSoundKind(foodId));
-  }, [fx.spawnEmojis, gs.feedFromInventory, setEatingTrigger, showRewardToast]);
+  }, [fx.spawnEmojis, fx.showToast, gs.feedFromInventory, gs.state.isSleeping, setEatingTrigger, showRewardToast]);
 
   const handlePopBubble = useCallback((id: number, clientX: number, clientY: number) => {
     const res = gs.popBathBubble();
