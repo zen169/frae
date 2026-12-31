@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import { Color, type Object3D, type Texture } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
-import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { getEquippedFurniture, getEquippedSurface } from '../../utils/catalogLoaders';
@@ -56,12 +55,12 @@ function WallPanel({
 
 /**
  * Cozy 3D room shell with JSON-driven wallpaper/floor seamless textures,
- * real-time Asia/Manila window (Living Room & Bedroom ONLY), and optional `.glb` overrides.
+ * real-time Asia/Manila window (Living Room ONLY), and optional `.glb` overrides.
  */
 export function Room3D({ activeRoom, isSleeping, sky, equippedDecorByRoom, onFloorClick }: Room3DProps) {
   const isBedroomSleep = activeRoom === 'bedroom' && isSleeping;
   const pal = THEME_CONFIG.rooms3D[activeRoom === 'bedroom' ? (isSleeping ? 'bedroom' : 'bedroomLit') : activeRoom];
-  const hasWindow = activeRoom === 'house' || activeRoom === 'bedroom';
+  const hasWindow = activeRoom === 'house';
 
   const wallDef = getEquippedSurface(activeRoom, 'wallpaper', equippedDecorByRoom);
   const floorDef = getEquippedSurface(activeRoom, 'floor', equippedDecorByRoom);
@@ -177,7 +176,6 @@ export function Room3D({ activeRoom, isSleeping, sky, equippedDecorByRoom, onFlo
           trimColor={pal.trim}
           curtainColor={pal.curtain}
           curtainDecor={curtainDef}
-          windowX={activeRoom === 'bedroom' ? PET_LAYOUT_CONFIG.bedroomProps.windowX : undefined}
         />
       )}
 

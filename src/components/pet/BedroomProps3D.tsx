@@ -37,32 +37,32 @@ function Cabinet3D({ isSleeping, isWardrobe, interactive, decor, onClick }: {
     if (rightDoorRef.current) rightDoorRef.current.rotation.y += (target - rightDoorRef.current.rotation.y) * k;
   });
 
-  const hw = c.width / 2, doorW = hw - 0.045, doorH = c.height - 0.32;
-  const doorCenterY = 0.16 + doorH / 2, frontZ = c.depth / 2 + 0.022;
+  const hw = c.width / 2, doorW = hw - 0.05, doorH = c.height - 0.34;
+  const doorCenterY = 0.17 + doorH / 2, frontZ = c.depth / 2 + 0.022;
 
   const builtInCabinet = (
     <>
-      {[[-hw + 0.11, 0.065, 0.14], [hw - 0.11, 0.065, 0.14], [-hw + 0.11, 0.065, -0.14], [hw - 0.11, 0.065, -0.14]].map(([fx, fy, fz], i) => (
-        <mesh key={i} position={[fx, fy, fz]}><sphereGeometry args={[0.068, 10, 8]} /><meshStandardMaterial color={trim} roughness={0.75} /></mesh>
+      {[[-hw + 0.14, 0.075, 0.18], [hw - 0.14, 0.075, 0.18], [-hw + 0.14, 0.075, -0.18], [hw - 0.14, 0.075, -0.18]].map(([fx, fy, fz], i) => (
+        <mesh key={i} position={[fx, fy, fz]}><sphereGeometry args={[0.078, 10, 8]} /><meshStandardMaterial color={trim} roughness={0.75} /></mesh>
       ))}
       <mesh position={[0, 0.1 + (c.height - 0.1) / 2, -0.02]}><boxGeometry args={[c.width, c.height - 0.1, c.depth]} /><meshStandardMaterial color={wood} roughness={0.72} /></mesh>
-      <mesh position={[0, doorCenterY, c.depth / 2 - 0.018]}><planeGeometry args={[c.width - 0.12, doorH - 0.04]} /><meshStandardMaterial color={isWardrobe ? '#FFF5E8' : '#E7D5C2'} roughness={0.85} userData={{ noHoverGlow: true }} /></mesh>
-      <mesh position={[0, doorCenterY + 0.6, c.depth / 2 - 0.008]}><boxGeometry args={[c.width - 0.14, 0.032, 0.14]} /><meshStandardMaterial color={trim} roughness={0.72} /></mesh>
-      <mesh position={[0, doorCenterY + 0.44, c.depth / 2 - 0.004]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.015, 0.015, c.width - 0.16, 8]} /><meshStandardMaterial color="#D9A84E" metalness={0.68} roughness={0.28} /></mesh>
-      {[[-0.26, '#E07A6A'], [-0.08, '#F5C451'], [0.09, '#5C9E7D'], [0.26, '#7C83D1']].map(([ox, col], i) => (
-        <mesh key={i} position={[ox as number, doorCenterY + 0.24, c.depth / 2 + 0.002]}><boxGeometry args={[0.13, 0.34, 0.024]} /><meshStandardMaterial color={col as string} roughness={0.82} /></mesh>
+      <mesh position={[0, doorCenterY, c.depth / 2 - 0.018]}><planeGeometry args={[c.width - 0.14, doorH - 0.04]} /><meshStandardMaterial color={isWardrobe ? '#FFF5E8' : '#E7D5C2'} roughness={0.85} userData={{ noHoverGlow: true }} /></mesh>
+      <mesh position={[0, doorCenterY + doorH * 0.27, c.depth / 2 - 0.008]}><boxGeometry args={[c.width - 0.16, 0.038, 0.16]} /><meshStandardMaterial color={trim} roughness={0.72} /></mesh>
+      <mesh position={[0, doorCenterY + doorH * 0.2, c.depth / 2 - 0.004]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.017, 0.017, c.width - 0.18, 8]} /><meshStandardMaterial color="#D9A84E" metalness={0.68} roughness={0.28} /></mesh>
+      {[[-c.width * 0.3, '#E07A6A'], [-c.width * 0.1, '#F5C451'], [c.width * 0.1, '#5C9E7D'], [c.width * 0.3, '#7C83D1']].map(([ox, col], i) => (
+        <mesh key={i} position={[ox as number, doorCenterY + doorH * 0.09, c.depth / 2 + 0.002]}><boxGeometry args={[0.18, 0.44, 0.028]} /><meshStandardMaterial color={col as string} roughness={0.82} /></mesh>
       ))}
-      <mesh position={[0, c.height + 0.035, 0.01]}><boxGeometry args={[c.width + 0.1, 0.085, c.depth + 0.09]} /><meshStandardMaterial color={trim} roughness={0.68} /></mesh>
-      <mesh position={[0, 0.135, 0.01]}><boxGeometry args={[c.width + 0.05, 0.065, c.depth + 0.05]} /><meshStandardMaterial color={trim} roughness={0.7} /></mesh>
-      <group ref={leftDoorRef} position={[-hw + 0.04, doorCenterY, frontZ]}>
-        <mesh position={[doorW / 2, 0, 0]}><boxGeometry args={[doorW, doorH, 0.036]} /><meshStandardMaterial color={wood} roughness={0.68} /></mesh>
-        <mesh position={[doorW / 2, 0, 0.02]}><boxGeometry args={[doorW - 0.1, doorH - 0.16, 0.012]} /><meshStandardMaterial color={panel} roughness={0.76} /></mesh>
-        <mesh position={[doorW - 0.065, -0.04, 0.042]}><sphereGeometry args={[0.032, 12, 10]} /><meshStandardMaterial color="#F5C451" metalness={0.68} roughness={0.25} /></mesh>
+      <mesh position={[0, c.height + 0.04, 0.01]}><boxGeometry args={[c.width + 0.1, 0.095, c.depth + 0.09]} /><meshStandardMaterial color={trim} roughness={0.68} /></mesh>
+      <mesh position={[0, 0.14, 0.01]}><boxGeometry args={[c.width + 0.05, 0.075, c.depth + 0.05]} /><meshStandardMaterial color={trim} roughness={0.7} /></mesh>
+      <group ref={leftDoorRef} position={[-hw + 0.045, doorCenterY, frontZ]}>
+        <mesh position={[doorW / 2, 0, 0]}><boxGeometry args={[doorW, doorH, 0.038]} /><meshStandardMaterial color={wood} roughness={0.68} /></mesh>
+        <mesh position={[doorW / 2, 0, 0.022]}><boxGeometry args={[doorW - 0.12, doorH - 0.18, 0.014]} /><meshStandardMaterial color={panel} roughness={0.76} /></mesh>
+        <mesh position={[doorW - 0.075, -0.06, 0.044]}><sphereGeometry args={[0.036, 12, 10]} /><meshStandardMaterial color="#F5C451" metalness={0.68} roughness={0.25} /></mesh>
       </group>
-      <group ref={rightDoorRef} position={[hw - 0.04, doorCenterY, frontZ]}>
-        <mesh position={[-doorW / 2, 0, 0]}><boxGeometry args={[doorW, doorH, 0.036]} /><meshStandardMaterial color={wood} roughness={0.68} /></mesh>
-        <mesh position={[-doorW / 2, 0, 0.02]}><boxGeometry args={[doorW - 0.1, doorH - 0.16, 0.012]} /><meshStandardMaterial color={panel} roughness={0.76} /></mesh>
-        <mesh position={[-doorW + 0.065, -0.04, 0.042]}><sphereGeometry args={[0.032, 12, 10]} /><meshStandardMaterial color="#F5C451" metalness={0.68} roughness={0.25} /></mesh>
+      <group ref={rightDoorRef} position={[hw - 0.045, doorCenterY, frontZ]}>
+        <mesh position={[-doorW / 2, 0, 0]}><boxGeometry args={[doorW, doorH, 0.038]} /><meshStandardMaterial color={wood} roughness={0.68} /></mesh>
+        <mesh position={[-doorW / 2, 0, 0.022]}><boxGeometry args={[doorW - 0.12, doorH - 0.18, 0.014]} /><meshStandardMaterial color={panel} roughness={0.76} /></mesh>
+        <mesh position={[-doorW + 0.075, -0.06, 0.044]}><sphereGeometry args={[0.036, 12, 10]} /><meshStandardMaterial color="#F5C451" metalness={0.68} roughness={0.25} /></mesh>
       </group>
     </>
   );

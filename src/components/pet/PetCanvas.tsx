@@ -77,7 +77,7 @@ function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRo
   const { gl } = useThree();
   const l = PET_LAYOUT_CONFIG.lighting;
   const isBedroomSleep = activeRoom === 'bedroom' && isSleeping;
-  const hasWindow = activeRoom === 'house' || activeRoom === 'bedroom';
+  const hasWindow = activeRoom === 'house';
   const baseFogKey = activeRoom === 'bedroom' ? (isBedroomSleep ? 'bedroom' : 'bedroomLit') : activeRoom;
   const fogColor = isBedroomSleep
     ? THEME_CONFIG.rooms3D.bedroom.fogColor
@@ -132,7 +132,7 @@ export function PetCanvas({
 
   const sky = useManilaSky(60_000);
   const isBedroomSleep = activeRoom === 'bedroom' && isSleeping;
-  const hasWindow = activeRoom === 'house' || activeRoom === 'bedroom';
+  const hasWindow = activeRoom === 'house';
   const rig = isBedroomSleep
     ? PET_LAYOUT_CONFIG.lighting.night
     : hasWindow

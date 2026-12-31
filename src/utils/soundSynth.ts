@@ -158,6 +158,14 @@ export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScal
       tone(ctx, 'sine', 210, 92, now, 0.1, 0.14);
       tone(ctx, 'triangle', 175, 250, now + 0.045, 0.065, 0.065);
       break;
+    case 'potty_water':
+      noiseBurst(ctx, now, 0.96, 860, 1280, 2.8, 0.055);
+      for (let i = 0; i < 6; i++) {
+        const dt = i * 0.145 + (i % 2) * 0.03;
+        const f0 = 620 + (i % 3) * 140;
+        tone(ctx, 'sine', f0, f0 * 1.48, now + dt, 0.085, 0.042);
+      }
+      break;
     case 'flush': case 'toilet':
       noiseBurst(ctx, now, 0.52, 520, 1450, 3.2, 0.14);
       tone(ctx, 'sine', 660, 990, now + 0.42, 0.14, 0.09);

@@ -28,7 +28,7 @@ export interface SoapDef {
 }
 
 /**
- * Bathroom 3D prop proportions, closer bath camera, sleek 0.75x shower rail,
+ * Bathroom 3D prop proportions, closer bath camera, ceiling-mounted sliding shower pipe,
  * 35 full-coverage foam slots, re-soap puff & progressive 2.0s rinse timings, and floating bubbles.
  */
 export const BATHROOM_CONFIG = {
@@ -42,7 +42,7 @@ export const BATHROOM_CONFIG = {
   ] as readonly SoapDef[],
   bathDrop: { heightOffset: 1.45, gravity: 17 },
   showerRail: {
-    yLocal: 2.06, zLocal: 0.24, minXLocal: -0.56, maxXLocal: 0.56, railHalfWidth: 0.66,
+    yLocal: 2.06, zLocal: 0.24, minXLocal: -0.56, maxXLocal: 0.56, pipeTopYLocal: 4.35,
     headScale: 0.75, streamSpreadRadius: 0.18, dropThickness: 0.018, rinseRadius: 0.3
   },
   foam: {
@@ -111,20 +111,16 @@ export const BATHROOM_CONFIG = {
     soapCloseHoldSec: 0.42, rinseSfxIntervalMs: 850, sparkleHoldMs: 1100, waterDropCount: 34
   },
   toiletSequence: {
-    enterMs: 560, privacyMs: 2200, flushAtMs: 1450, exitMs: 560,
-    doorOpenAngleRad: (106 * Math.PI) / 180, doorLerpSpeed: 7.2, wobbleSpeed: 21, wobbleAmpRad: 0.02
+    enterMs: 560, pottyWaterAtMs: 360, flushAtMs: 1680, privacyMs: 2850, exitMs: 560
   },
   props: {
     bathtub: { position: [-1.22, 0, -1.2] as [number, number, number], width: 1.95, depth: 1.25, wallHeight: 0.78, wallThickness: 0.13, waterY: 0.71, stripeY: 0.56 },
     bathFreyaPos: [-1.22, 0.06, -1.44] as [number, number, number], bathFreyaYaw: 0,
     bathCamera: { position: [-1.22, 1.46, 3.35] as [number, number, number], lookAt: [-1.22, 1.15, -1.22] as [number, number, number], damping: 5.5 },
-    toiletBooth: { position: [1.32, 0, -1.28] as [number, number, number], width: 1.6, height: 2.95, depth: 1.4 },
-    boothFreyaPos: [1.32, 0.46, -1.34] as [number, number, number], boothFreyaYaw: 0,
-    boothCamera: { position: [1.08, 1.72, 3.65] as [number, number, number], lookAt: [1.32, 1.38, -1.28] as [number, number, number], damping: 5.8 },
-    mirrorCaddy: { position: [-1.22, 1.88, -2.06] as [number, number, number] },
-    bathMat: { position: [0, 0.015, 0.08] as [number, number, number], width: 1.56, depth: 0.96 },
-    spaFern: { position: [-2.12, 0, -0.4] as [number, number, number] },
-    candles: { position: [0.14, 0, -1.42] as [number, number, number] }
+    toiletBooth: { position: [1.22, 0, -1.58] as [number, number, number], width: 0.78, height: 1.12, depth: 0.96 },
+    boothFreyaPos: [1.22, 0.48, -1.42] as [number, number, number], boothFreyaYaw: 0,
+    boothCamera: { position: [0.92, 1.48, 2.35] as [number, number, number], lookAt: [1.22, 1.08, -1.44] as [number, number, number], damping: 5.8 },
+    bathMat: { position: [0, 0.015, 0.08] as [number, number, number], width: 1.56, depth: 0.96 }
   },
   pottySquirm: { bladderThreshold: 45, hipSpeed: 9.2, hipAmpRad: 0.055, pawSpeed: 10.6, pawLiftAmp: 0.042 },
   dirtTiers: { cleanThreshold: 75, lightThreshold: 50, noticeableThreshold: 25, opacityLight: 0.42, opacityNoticeable: 0.66, opacityHeavy: 0.88 },

@@ -10,9 +10,10 @@ interface UseToiletSequenceParams {
 }
 
 /**
- * Interactive Toilet Booth sequence state machine:
- * `idle` -> `entering` (Freya & camera glide into booth) -> `privacy` (door closes, gentle wobble, flush SFX)
- * -> `exiting` (door opens, sparkles + reward trigger, Freya & camera return to bath mat) -> `idle`.
+ * Interactive standalone Toilet sequence state machine:
+ * `idle` -> `entering` (cut camera, Freya drops onto seat in `Sit` pose)
+ * -> `privacy` (gentle water trickle cue, then flush SFX — zero wobble/shake)
+ * -> `exiting` (reward trigger, Freya & camera return to bath mat) -> `idle`.
  */
 export function useToiletSequence({ activeRoom, soundMuted, onComplete }: UseToiletSequenceParams) {
   const [toiletPhase, setToiletPhase] = useState<ToiletPhase>('idle');
@@ -46,6 +47,11 @@ export function useToiletSequence({ activeRoom, soundMuted, onComplete }: UseToi
       window.setTimeout(() => {
         setToiletPhase('privacy');
       }, ts.enterMs)
+    );
+    timersRef.current.push(
+      window.setTimeout(() => {
+        playSound('potty_water', soundMutedRef.current);
+      }, ts.enterMs + ts.pottyWaterAtMs)
     );
     timersRef.current.push(
       window.setTimeout(() => {

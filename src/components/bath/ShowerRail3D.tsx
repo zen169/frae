@@ -19,10 +19,11 @@ interface ShowerRail3DProps {
 const RAY = new Raycaster();
 const NDC = new Vector2();
 const HIT = new Vector3();
-const RAIL_PLANE = new Plane(new Vector3(0, 0, 1), 0);
+const PIPE_PLANE = new Plane(new Vector3(0, 0, 1), 0);
 
 /**
- * Sideways-movable top horizontal Showerhead rail ONLY.
+ * Sleek vertical ceiling shower pipe descending from well above the camera frustum,
+ * sliding smoothly left ↔ right in Bath Mode with the showerhead.
  * Custom `.glb` swaps stay wrapped inside `Showerhead3D` drag/hover handlers so rinsing always works!
  */
 export function ShowerRail3D({
@@ -32,6 +33,7 @@ export function ShowerRail3D({
   const rail = BATHROOM_CONFIG.showerRail;
   const tubPos = BATHROOM_CONFIG.props.bathtub.position;
 
+  const pipeRef = useRef<Group>(null);
   const headRef = useRef<Group>(null);
   const glowRef = useRef<MeshStandardMaterial>(null);
   const faceRef = useRef<MeshStandardMaterial>(null);
@@ -40,7 +42,7 @@ export function ShowerRail3D({
   const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
   const [hovered, setHovered] = useState(false);
 
-  const railColor = decor?.color ?? '#DCE6EC';
+  const pipeColor = decor?.color ?? '#DCE6EC';
   const accentColor = decor?.accentColor ?? '#F5C451';
   const headColor = decor?.trimColor ?? '#E2EDF2';
 
@@ -65,8 +67,8 @@ export function ShowerRail3D({
       const rect = gl.domElement.getBoundingClientRect();
       NDC.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       RAY.setFromCamera(NDC, camera);
-      RAIL_PLANE.constant = -(tubPos[2] + rail.zLocal);
-      if (RAY.ray.intersectPlane(RAIL_PLANE, HIT)) {
+      PIPE_PLANE.constant = -(tubPos[2] + rail.zLocal);
+      if (RAY.ray.intersectPlane(PIPE_PLANE, HIT)) {
         showerXLocalRef.current = Math.max(rail.minXLocal, Math.min(rail.maxXLocal, HIT.x - tubPos[0]));
       }
     };
@@ -105,7 +107,9 @@ export function ShowerRail3D({
     if (!isBath && Math.abs(showerXLocalRef.current) > 0.002) {
       showerXLocalRef.current *= 1 - Math.exp(-8 * dt);
     }
-    if (headRef.current) headRef.current.position.x = showerXLocalRef.current;
+    const sx = showerXLocalRef.current;
+    if (pipeRef.current) pipeRef.current.position.x = sx;
+    if (headRef.current) headRef.current.position.x = sx;
     const spraying = isSprayingRef.current;
     if (glowRef.current) glowRef.current.emissiveIntensity = spraying ? 0.88 : isBath && hasToRinse ? 0.45 + Math.sin(t * 5) * 0.3 : hovered ? 0.35 : 0;
     if (faceRef.current) faceRef.current.emissiveIntensity = spraying ? 0.95 : isBath && hasToRinse ? 0.48 : 0;
@@ -116,15 +120,17 @@ export function ShowerRail3D({
   });
 
   const hs = rail.headScale;
+  const pipeStartLocal = 0.14 * hs;
+  const pipeLen = rail.pipeTopYLocal - pipeStartLocal;
   const builtInHead = (
     <>
-      <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.056, 0.056, 0.14, 16]} />
-        <meshStandardMaterial color={accentColor} metalness={0.74} roughness={0.22} />
+      <mesh position={[0, 0.14, 0]}>
+        <cylinderGeometry args={[0.048, 0.052, 0.08, 16]} />
+        <meshStandardMaterial color={accentColor} metalness={0.76} roughness={0.22} />
       </mesh>
-      <mesh position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[0.036, 0.036, 0.12, 12]} />
-        <meshStandardMaterial color={railColor} metalness={0.78} roughness={0.2} />
+      <mesh position={[0, 0.08, 0]}>
+        <cylinderGeometry args={[0.036, 0.046, 0.08, 14]} />
+        <meshStandardMaterial color={pipeColor} metalness={0.8} roughness={0.2} />
       </mesh>
       <mesh position={[0, 0.01, 0]}>
         <cylinderGeometry args={[0.055, 0.22, 0.11, 22]} />
@@ -139,16 +145,13 @@ export function ShowerRail3D({
 
   return (
     <group name="ShowerRail3D" position={[0, rail.yLocal, rail.zLocal]}>
-      <mesh position={[0, 0.18 * hs, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.024 * hs, 0.024 * hs, rail.railHalfWidth * 2, 16]} />
-        <meshStandardMaterial color={railColor} metalness={0.82} roughness={0.18} />
-      </mesh>
-      {[-rail.railHalfWidth, rail.railHalfWidth].map((ex) => (
-        <mesh key={ex} position={[ex, 0.18 * hs, 0]}>
-          <sphereGeometry args={[0.044 * hs, 12, 10]} />
-          <meshStandardMaterial color={accentColor} metalness={0.74} roughness={0.22} />
+      {/* Vertical ceiling pipe kept separate from hover-scale so width stays steady */}
+      <group ref={pipeRef} position={[0, 0, 0]}>
+        <mesh position={[0, pipeStartLocal + pipeLen / 2, 0]}>
+          <cylinderGeometry args={[0.025 * hs, 0.025 * hs, pipeLen, 14]} />
+          <meshStandardMaterial color={pipeColor} metalness={0.84} roughness={0.18} />
         </mesh>
-      ))}
+      </group>
       <group
         ref={headRef}
         name="Showerhead3D"

@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.36.0';
+export const APP_VERSION = '0.37.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.37.0',
+    date: 'Dec 31, 2026',
+    title: 'Room Scale & Bathroom Polish',
+    highlights: [
+      'Room Scale & Bathroom Polish: Bigger Kitchen Fridge & Table, taller Bedroom Cabinet, clean Talking-Tom Toilet, overhead Shower pipe, and cleaner walls!',
+      'Removed the leftover Bedroom window & Bathroom wall kit/alcove walls/booth cabin so room wallpaper shines cleanly everywhere',
+      'Added a gentle potty trickle SFX cue before flushing on the standalone 3D Toilet (with zero wobble/shaking)'
+    ]
+  },
   {
     version: '0.36.0',
     date: 'Dec 31, 2026',

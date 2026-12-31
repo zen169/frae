@@ -13,12 +13,12 @@ export interface WardrobeCategoryDef {
  */
 export const WARDROBE_CONFIG = {
   camera: {
-    position: [-0.86, 1.12, 3.92] as [number, number, number],
-    lookAt: [-0.86, 0.88, -1.56] as [number, number, number],
+    position: [-0.9, 1.3, 4.35] as [number, number, number],
+    lookAt: [-0.9, 0.98, -1.6] as [number, number, number],
     damping: 6.2
   },
   freya: {
-    position: [-0.86, 0, -0.62] as [number, number, number],
+    position: [-0.9, 0, -0.48] as [number, number, number],
     yaw: 0
   },
   doorOpenAngleRad: (110 * Math.PI) / 180,

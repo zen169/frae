@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom, ToiletPhase } from '../../types/game';
-import { getEquippedFurniture, getEquippedSurface } from '../../utils/catalogLoaders';
+import { getEquippedFurniture } from '../../utils/catalogLoaders';
 import { createBacksplashTexture } from '../../utils/roomTextures';
-import { BathroomAlcoves3D } from './BathroomAlcoves3D';
 import { BathroomProps3D } from './BathroomProps3D';
 import { BedroomProps3D } from './BedroomProps3D';
 import { Fridge3D } from './Fridge3D';
@@ -60,16 +59,19 @@ export function RoomProps3D({
   const bathtubDecor = activeRoom === 'toilet' ? getEquippedFurniture('toilet', 'bathtub', equippedDecorByRoom) : null;
   const toiletDecor = activeRoom === 'toilet' ? getEquippedFurniture('toilet', 'toilet', equippedDecorByRoom) : null;
   const showerDecor = activeRoom === 'toilet' ? getEquippedFurniture('toilet', 'shower', equippedDecorByRoom) : null;
-  const bathWallDef = activeRoom === 'toilet' ? getEquippedSurface('toilet', 'wallpaper', equippedDecorByRoom) : null;
   const cabinetDecor = activeRoom === 'bedroom' ? getEquippedFurniture('bedroom', 'cabinet', equippedDecorByRoom) : null;
   const lampDecor = activeRoom === 'bedroom' ? getEquippedFurniture('bedroom', 'lamp', equippedDecorByRoom) : null;
   const bedDecor = activeRoom === 'bedroom' ? getEquippedFurniture('bedroom', 'bed', equippedDecorByRoom) : null;
 
+  const kc = PET_LAYOUT_CONFIG.kitchenProps.counter;
+  const kcTopH = 0.07;
+  const kcBaseH = kc.height - kcTopH;
+
   return (
     <group name="RoomProps3D">
       {backTex && (
-        <mesh position={[0, 1.06, -2.11]}>
-          <planeGeometry args={[5.4, 0.62]} />
+        <mesh position={[0, 1.2, -2.11]}>
+          <planeGeometry args={[5.4, 0.72]} />
           <meshStandardMaterial map={backTex} roughness={0.6} />
         </mesh>
       )}
@@ -99,8 +101,8 @@ export function RoomProps3D({
         <>
           <Fridge3D interactive={canInteractProps} decor={fridgeDecor} onClick={onClickKitchenFridge} />
 
-          {/* Customizable food & water bowls */}
-          <group position={[-0.78, 0, -0.82]}>
+          {/* Customizable food & water bowls positioned cleanly clear of the taller Fridge & Table */}
+          <group position={PET_LAYOUT_CONFIG.kitchenProps.bowls.position}>
             <OptionalGlbSlot
               glbPath={bowlsDecor?.glbPath}
               label="CustomBowls"
@@ -118,8 +120,8 @@ export function RoomProps3D({
             />
           </group>
 
-          {/* Customizable Kitchen Counter Table */}
-          <SmoothHoverGroup name="KitchenCounter3D" position={PET_LAYOUT_CONFIG.kitchenProps.counter.position} interactive={canInteractProps} onClick={onClickKitchenFridge} scaleLift={1.016} emissiveIntensity={0.1}>
+          {/* Customizable Kitchen Counter Table (~1.0m realistic height, wider top) */}
+          <SmoothHoverGroup name="KitchenCounter3D" position={kc.position} interactive={canInteractProps} onClick={onClickKitchenFridge} scaleLift={1.016} emissiveIntensity={0.1}>
             <OptionalGlbSlot
               glbPath={tableDecor?.glbPath}
               label="CustomKitchenTable"
@@ -128,10 +130,16 @@ export function RoomProps3D({
               rotationY={tableDecor?.glbRotationY}
               fallback={(
                 <>
-                  <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.88, 0.84, 0.56]} /><meshStandardMaterial color={tableDecor?.color ?? '#EBD2B4'} roughness={0.72} /></mesh>
-                  <mesh position={[0, 0.86, 0.02]}><boxGeometry args={[0.96, 0.065, 0.62]} /><meshStandardMaterial color={tableDecor?.accentColor ?? '#FFFDF7'} roughness={0.4} /></mesh>
-                  <mesh position={[-0.18, 0.96, 0.04]}><cylinderGeometry args={[0.065, 0.06, 0.14, 12]} /><meshStandardMaterial color="#F4A261" roughness={0.35} /></mesh>
-                  <mesh position={[0.16, 1.0, -0.04]}><cylinderGeometry args={[0.085, 0.085, 0.22, 12]} /><meshStandardMaterial color="#83C59B" roughness={0.42} /></mesh>
+                  <mesh position={[0, kcBaseH / 2, 0]}><boxGeometry args={[kc.width, kcBaseH, kc.depth]} /><meshStandardMaterial color={tableDecor?.color ?? '#EBD2B4'} roughness={0.72} /></mesh>
+                  {[-kc.width * 0.24, kc.width * 0.24].map((px) => (
+                    <group key={px}>
+                      <mesh position={[px, kcBaseH * 0.48, kc.depth / 2 + 0.01]}><boxGeometry args={[kc.width * 0.4, kcBaseH * 0.72, 0.018]} /><meshStandardMaterial color={tableDecor?.trimColor ?? '#D0B08A'} roughness={0.74} /></mesh>
+                      <mesh position={[px > 0 ? px - kc.width * 0.13 : px + kc.width * 0.13, kcBaseH * 0.56, kc.depth / 2 + 0.032]}><sphereGeometry args={[0.024, 10, 8]} /><meshStandardMaterial color="#F5C451" metalness={0.72} roughness={0.24} /></mesh>
+                    </group>
+                  ))}
+                  <mesh position={[0, kc.height - kcTopH / 2, 0.02]}><boxGeometry args={[kc.width + 0.08, kcTopH, kc.depth + 0.06]} /><meshStandardMaterial color={tableDecor?.accentColor ?? '#FFFDF7'} roughness={0.4} /></mesh>
+                  <mesh position={[-0.24, kc.height + 0.09, 0.05]}><cylinderGeometry args={[0.075, 0.07, 0.18, 12]} /><meshStandardMaterial color="#F4A261" roughness={0.35} /></mesh>
+                  <mesh position={[0.2, kc.height + 0.13, -0.05]}><cylinderGeometry args={[0.095, 0.095, 0.26, 12]} /><meshStandardMaterial color="#83C59B" roughness={0.42} /></mesh>
                 </>
               )}
             />
@@ -140,25 +148,21 @@ export function RoomProps3D({
       )}
 
       {activeRoom === 'toilet' && (
-        <>
-          <BathroomAlcoves3D wallDef={bathWallDef} />
-          <BathroomProps3D
-            interactive={canInteractProps}
-            isBath={isBath}
-            hasToRinse={hasToRinse}
-            soundMuted={soundMuted}
-            bathtubDecor={bathtubDecor}
-            toiletDecor={toiletDecor}
-            showerDecor={showerDecor}
-            wallDef={bathWallDef}
-            showerXLocalRef={showerXLocalRef}
-            isSprayingRef={isSprayingRef}
-            isDraggingBathControlRef={isDraggingBathControlRef}
-            toiletPhase={toiletPhase}
-            onClickBathtub={onClickBathroomTub}
-            onClickToiletBooth={onClickBathroomBooth}
-          />
-        </>
+        <BathroomProps3D
+          interactive={canInteractProps}
+          isBath={isBath}
+          hasToRinse={hasToRinse}
+          soundMuted={soundMuted}
+          bathtubDecor={bathtubDecor}
+          toiletDecor={toiletDecor}
+          showerDecor={showerDecor}
+          showerXLocalRef={showerXLocalRef}
+          isSprayingRef={isSprayingRef}
+          isDraggingBathControlRef={isDraggingBathControlRef}
+          toiletPhase={toiletPhase}
+          onClickBathtub={onClickBathroomTub}
+          onClickToiletBooth={onClickBathroomBooth}
+        />
       )}
 
       {activeRoom === 'bedroom' && (

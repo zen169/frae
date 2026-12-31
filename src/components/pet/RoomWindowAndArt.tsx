@@ -8,7 +8,6 @@ interface RoomWindowAndArtProps {
   trimColor: string;
   curtainColor: string;
   curtainDecor?: FurnitureItemDef | null;
-  windowX?: number;
 }
 
 const STAR_COORDS: readonly [number, number][] = [
@@ -20,18 +19,18 @@ const STAR_COORDS: readonly [number, number][] = [
   [-0.25, -0.18]
 ];
 
+const WINDOW_X = -0.56;
+
 /**
- * Arched window synced to real-time `Asia/Manila` sky (`dawn`, `day`, `sunset`, `night`),
- * soft floor light cast, and JSON-customizable drapes.
- * (Wall art frames, mini succulent shelf, and fairy string lights removed cleanly.)
+ * Arched window (Living Room ONLY) synced to real-time `Asia/Manila` sky
+ * (`dawn`, `day`, `sunset`, `night`), soft floor light cast, and JSON-customizable drapes.
  */
 export function RoomWindowAndArt({
   backZ,
   sky,
   trimColor,
   curtainColor,
-  curtainDecor = null,
-  windowX = -0.56
+  curtainDecor = null
 }: RoomWindowAndArtProps) {
   const isNight = sky.phase === 'night';
   const isWarmGlow = sky.phase === 'dawn' || sky.phase === 'sunset';
@@ -53,7 +52,7 @@ export function RoomWindowAndArt({
   return (
     <>
       {/* Arched Window on back wall */}
-      <group position={[windowX, 1.84, backZ + 0.045]}>
+      <group position={[WINDOW_X, 1.84, backZ + 0.045]}>
         <mesh position={[0, 0.22, -0.01]}>
           <cylinderGeometry args={[0.46, 0.46, 0.05, 24]} />
           <meshStandardMaterial color={frameCol} roughness={0.62} />
@@ -141,7 +140,7 @@ export function RoomWindowAndArt({
       </group>
 
       {/* Soft exterior light cast across floor */}
-      <mesh position={[windowX * 0.45, 0.008, -0.45]} rotation={[-Math.PI / 2, 0, -0.18]}>
+      <mesh position={[WINDOW_X * 0.45, 0.008, -0.45]} rotation={[-Math.PI / 2, 0, -0.18]}>
         <planeGeometry args={[1.3, 2.2]} />
         <meshBasicMaterial
           color={sky.sunbeamColor}

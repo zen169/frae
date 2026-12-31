@@ -73,7 +73,7 @@ export function applyUseToiletBoothAction(prev: GameState, actor: string, now: n
   const bladder = 100;
   const xpEarned = xpFromStatGain(Math.max(0, bladder - base.needs.bladder), GAME_CONFIG.xpPerStatPoint.bladder);
   const prog = applyXpAndLevel(base, xpEarned, 0);
-  const log = appendActivity(base.activityLog, 'potty', actor, '\uD83D\uDEBD', 'helped Freya use the potty booth!', now);
+  const log = appendActivity(base.activityLog, 'potty', actor, '\uD83D\uDEBD', 'helped Freya use the potty!', now);
   const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, activityLog: log, isSleeping: false, lastUpdatedAt: now, needs: { ...base.needs, bladder, hygiene: computeCompositeHygiene(base.needs.cleanliness, bladder) } };
   return { next, result: { coinsEarned: 0, xpEarned, leveledUp: sl || prog.leveledUp, newLevel: prog.newLevel } };
 }
