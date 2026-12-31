@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="chBody" x1="16" y1="18" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8C7A"/>
+      <stop offset="48%" stop-color="#EA3E38"/>
+      <stop offset="100%" stop-color="#A81E20"/>
+    </linearGradient>
+    <linearGradient id="chCap" x1="36" y1="10" x2="52" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#87DF7E"/>
+      <stop offset="100%" stop-color="#3F8E47"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="30" cy="55" rx="16" ry="3.2" fill="#4A2E1E" opacity="0.18"/>
+  <!-- Spicy curved red chili pepper -->
+  <path
+    d="M41.5 18 C46.5 22 47.5 30 43.5 39 C39.5 48 28.5 53.5 15.5 52 C11.5 51.5 9.8 47.8 12.8 45.8 C19.5 41.5 25 36.2 27.5 29.5 C30 22.8 34.5 15 41.5 18 Z"
+    fill="url(#chBody)"
+    stroke="#5F1C1E"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <!-- Glossy curved highlight -->
+  <path d="M35.5 23.5 C33.8 31 29.8 38.5 21 44.5" stroke="#FFD8D1" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
+  <circle cx="17.5" cy="46.8" r="1.6" fill="#FFFFFF" opacity="0.72"/>
+  <!-- Green leafy cap & curved stem -->
+  <path d="M31.5 21 C34 15.5 41 13.5 47.5 18 C47.5 22 44.5 24.8 41.2 23.6 C39 22.8 38 24.8 35.8 24.2 C33.8 23.6 32.8 22.2 31.5 21 Z" fill="url(#chCap)" stroke="#2E5F34" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M43 16.5 C45.5 11.5 49 9.5 52.5 9" stroke="#3F8E47" stroke-width="3.8" stroke-linecap="round"/>
+  <!-- Tiny warning heat spark lines -->
+  <path d="M12 31 L16 33 M15 24 L19 27" stroke="#FF9B3D" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
+

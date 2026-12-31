@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Bell, Bot, Clock, Gamepad2, Heart, Play, Send, Sparkles, Users, X } from 'lucide-react';
+import { Bell, Bot, Clock, Gamepad2, Heart, Play, Send, Sparkles, Star, Users, X } from 'lucide-react';
 import {
-  formatArcadeBest, getArcadeGamesByCategory, isPlayableSoloGameId, MULTIPLAYER_CONFIG, type ArcadeGameDef
+  formatArcadeBest, getArcadeGamesByCategory, isPlayableSoloGameId, isStarScoredGame, MULTIPLAYER_CONFIG, type ArcadeGameDef
 } from '../../config/arcadeConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ArcadeCategory, MultiplayerGameId } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 import type { PlayableSoloGameId } from './SoloGameModal';
 
 interface ArcadeHubModalProps {
@@ -149,11 +150,11 @@ export function ArcadeHubModal({
               >
                 <div className="flex items-start gap-2.5">
                   <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-2xl shadow-sm"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1 shadow-sm"
                     style={{ background: game.accentBg, borderColor: game.accentBorder }}
                     aria-hidden="true"
                   >
-                    {game.icon}
+                    <GameIcon src={game.iconPath} size={38} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5">
@@ -163,8 +164,9 @@ export function ArcadeHubModal({
                           <Clock className="h-2.5 w-2.5" /> Soon
                         </span>
                       ) : best > 0 ? (
-                        <span className="shrink-0 rounded-full bg-[#FFF0CF] px-2 py-0.5 text-[10px] font-extrabold text-[#9A621B] tabular-nums">
-                          {game.category === 'multiplayer' ? formatArcadeBest(game, best) : `Best ${formatArcadeBest(game, best)}`}
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#FFF0CF] px-2 py-0.5 text-[10px] font-extrabold text-[#9A621B] tabular-nums">
+                          <span>{game.category === 'multiplayer' ? formatArcadeBest(game, best) : `Best ${formatArcadeBest(game, best)}`}</span>
+                          {isStarScoredGame(game) && <Star className="h-2.5 w-2.5 fill-[#E5A93A] text-[#B87A14]" />}
                         </span>
                       ) : null}
                     </div>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="crBody" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6D5A8"/>
+      <stop offset="55%" stop-color="#D49E62"/>
+      <stop offset="100%" stop-color="#A66E36"/>
+    </linearGradient>
+    <linearGradient id="crInner" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7BA82"/>
+      <stop offset="100%" stop-color="#C28A4E"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="48" height="48" rx="9" fill="url(#crBody)" stroke="#5E391C" stroke-width="2.6"/>
+  <rect x="15" y="15" width="34" height="34" rx="4.5" fill="url(#crInner)" stroke="#6B4120" stroke-width="2.1"/>
+  <!-- Diagonal wooden brace -->
+  <path d="M16 46 L46 16 L49 19 L19 49 Z" fill="#ECC38E" stroke="#6B4120" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Horizontal slat lines -->
+  <path d="M16 26 H48 M16 38 H48" stroke="#8F5E30" stroke-width="1.6" opacity="0.65"/>
+  <!-- Corner brass nails -->
+  <g fill="#6B4120">
+    <circle cx="12.5" cy="12.5" r="1.7"/><circle cx="51.5" cy="12.5" r="1.7"/>
+    <circle cx="12.5" cy="51.5" r="1.7"/><circle cx="51.5" cy="51.5" r="1.7"/>
+  </g>
+  <path d="M14 11.5 H30" stroke="#FFF1D6" stroke-width="2" stroke-linecap="round" opacity="0.68"/>
+</svg>
+

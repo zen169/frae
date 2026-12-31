@@ -1,6 +1,7 @@
 import { MULTIPLAYER_CONFIG } from '../../config/arcadeConfig';
 import type { MultiplayerSession } from '../../types/game';
 import { getVanishingIndex } from '../../utils/vanishingTttLogic';
+import { GameIcon } from '../shared/GameIcon';
 
 interface VanishingTTTBoardProps {
   session: MultiplayerSession;
@@ -58,9 +59,9 @@ export function VanishingTTTBoard({ session, isMyTurn, onSelectCell }: Vanishing
               {val !== 0 && (
                 <span
                   key={`${idx}-${val}-${isLastMove ? 'new' : 'stay'}`}
-                  className={`text-[38px] leading-none drop-shadow-sm sm:text-[42px] ${isLastMove ? 'arcade-mark-pop' : ''}`}
+                  className={`flex items-center justify-center drop-shadow-sm ${isLastMove ? 'arcade-mark-pop' : ''}`}
                 >
-                  {isHostMark ? MULTIPLAYER_CONFIG.hostToken : MULTIPLAYER_CONFIG.guestToken}
+                  <GameIcon src={isHostMark ? MULTIPLAYER_CONFIG.hostTokenPath : MULTIPLAYER_CONFIG.guestTokenPath} size={48} />
                 </span>
               )}
               {isVanishing && (
@@ -73,10 +74,15 @@ export function VanishingTTTBoard({ session, isMyTurn, onSelectCell }: Vanishing
         })}
       </div>
 
-      <p className="mt-2.5 text-center text-[11px] font-bold text-[#86624B]">
-        {vanishingIdx >= 0
-          ? `${session.turn === session.host ? MULTIPLAYER_CONFIG.hostToken : MULTIPLAYER_CONFIG.guestToken} Oldest dashed mark vanishes on next move!`
-          : 'Max 3 marks each — oldest fades on your 4th move!'}
+      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[#86624B]">
+        {vanishingIdx >= 0 ? (
+          <>
+            <GameIcon src={session.turn === session.host ? MULTIPLAYER_CONFIG.hostTokenPath : MULTIPLAYER_CONFIG.guestTokenPath} size={15} />
+            <span>Oldest dashed mark vanishes on next move!</span>
+          </>
+        ) : (
+          'Max 3 marks each — oldest fades on your 4th move!'
+        )}
       </p>
     </div>
   );

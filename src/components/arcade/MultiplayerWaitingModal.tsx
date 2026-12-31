@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bot, Loader2, X } from 'lucide-react';
 import { getArcadeGame, MULTIPLAYER_CONFIG } from '../../config/arcadeConfig';
 import type { MultiplayerGameId, MultiplayerSession } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 
 interface MultiplayerWaitingModalProps {
   session: MultiplayerSession;
@@ -31,10 +32,10 @@ export function MultiplayerWaitingModal({ session, onCancel, onPlayVsBot }: Mult
         style={{ borderColor: '#E8C596' }}
       >
         <div
-          className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border-2 text-3xl shadow-sm"
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border-2 p-1.5 shadow-sm"
           style={{ background: game.accentBg, borderColor: game.accentBorder }}
         >
-          {game.icon}
+          <GameIcon src={game.iconPath} size={48} />
         </div>
 
         <h2 className="mt-3 text-[18px] font-extrabold text-[#4A3428]">

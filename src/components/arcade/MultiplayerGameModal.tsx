@@ -1,6 +1,7 @@
 import { ArrowLeft, Heart, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { getArcadeGame, MULTIPLAYER_CONFIG } from '../../config/arcadeConfig';
 import type { MultiplayerSession } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 import { Connect4Board } from './Connect4Board';
 import { VanishingTTTBoard } from './VanishingTTTBoard';
 
@@ -36,14 +37,14 @@ export function MultiplayerGameModal({
       ? 'Your Turn!'
       : `${session.turn}\u2019s Turn\u2026`;
 
-  const renderPlayerPill = (name: string, token: string, bg: string, border: string, active: boolean) => (
+  const renderPlayerPill = (name: string, tokenPath: string, bg: string, border: string, active: boolean) => (
     <div
       className={`flex items-center gap-1.5 rounded-2xl border-2 px-2.5 py-1.5 transition ${
         active ? 'scale-[1.03] shadow-md' : 'opacity-70'
       }`}
       style={{ backgroundColor: bg, borderColor: active ? '#4A3428' : border }}
     >
-      <span className="text-lg leading-none">{token}</span>
+      <GameIcon src={tokenPath} size={22} />
       <span className="max-w-[82px] truncate text-[12px] font-extrabold text-[#4A3428]">
         {name === myName ? 'You' : name}
       </span>
@@ -73,8 +74,9 @@ export function MultiplayerGameModal({
           </button>
 
           <div className="min-w-0 text-center leading-tight">
-            <h2 className="truncate text-[15px] font-extrabold text-[#4A3428]">
-              {game.icon} {game.title}
+            <h2 className="flex items-center justify-center gap-1.5 truncate text-[15px] font-extrabold text-[#4A3428]">
+              <GameIcon src={game.iconPath} size={20} />
+              <span className="truncate">{game.title}</span>
             </h2>
             <p className="text-[10px] font-bold text-[#86624B]">
               {isBotMode ? 'Practice vs Freya Bot' : 'Live 2-Player Match'} &bull; 0 {'\u20B1'}
@@ -89,7 +91,7 @@ export function MultiplayerGameModal({
         {/* Players & Turn Indicator */}
         <div className="flex flex-col items-center px-3.5 pb-3.5 pt-3">
           <div className="flex w-full items-center justify-between gap-2">
-            {renderPlayerPill(session.host, MULTIPLAYER_CONFIG.hostToken, MULTIPLAYER_CONFIG.hostBg, MULTIPLAYER_CONFIG.hostBorder, !isFinished && isHostTurn)}
+            {renderPlayerPill(session.host, MULTIPLAYER_CONFIG.hostTokenPath, MULTIPLAYER_CONFIG.hostBg, MULTIPLAYER_CONFIG.hostBorder, !isFinished && isHostTurn)}
             <span
               className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold shadow-sm"
               style={{
@@ -99,7 +101,7 @@ export function MultiplayerGameModal({
             >
               {badgeText}
             </span>
-            {renderPlayerPill(session.guest, MULTIPLAYER_CONFIG.guestToken, MULTIPLAYER_CONFIG.guestBg, MULTIPLAYER_CONFIG.guestBorder, !isFinished && !isHostTurn)}
+            {renderPlayerPill(session.guest, MULTIPLAYER_CONFIG.guestTokenPath, MULTIPLAYER_CONFIG.guestBg, MULTIPLAYER_CONFIG.guestBorder, !isFinished && !isHostTurn)}
           </div>
 
           {/* Board */}

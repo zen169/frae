@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { calcShellGameCoins, getShellRoundParams, SHELL_GAME_CONFIG } from '../../config/arcadeConfig';
+import { FOOD_ICON_PATHS, MINIGAME_ICON_PATHS } from '../../utils/iconRegistry';
 import { playSound } from '../../utils/sound';
+import { GameIcon } from '../shared/GameIcon';
 import { SoloWinCard } from './SoloWinCard';
 
 interface ShellGameProps {
@@ -161,11 +163,11 @@ export function ShellGame({ soundMuted, onReportHud, onFinishRound, onExit }: Sh
             >
               {/* Hidden Golden Bone underneath */}
               <span
-                className={`pointer-events-none absolute bottom-1 text-[34px] leading-none transition-opacity duration-150 ${
+                className={`pointer-events-none absolute bottom-1 flex items-center justify-center transition-opacity duration-150 ${
                   hasBone && isLifted ? 'opacity-100 arcade-mark-pop' : 'opacity-0'
                 }`}
               >
-                {'\uD83E\uDDB4'}
+                <GameIcon src={FOOD_ICON_PATHS.bone} size={40} />
               </span>
 
               <button
@@ -183,7 +185,7 @@ export function ShellGame({ soundMuted, onReportHud, onFinishRound, onExit }: Sh
                   transition: phase === 'shuffle' ? `transform ${Math.round(swapMs * 0.5)}ms ease-in-out` : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
                 }}
               >
-                <span className="text-[40px] leading-none drop-shadow-sm">{'\uD83E\uDD63'}</span>
+                <GameIcon src={MINIGAME_ICON_PATHS.bowl} size={52} className="drop-shadow-sm" />
               </button>
             </div>
           );

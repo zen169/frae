@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bnWood" x1="10" y1="16" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EBC496"/>
+      <stop offset="55%" stop-color="#C68E55"/>
+      <stop offset="100%" stop-color="#9B6636"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="54" rx="24" ry="3.5" fill="#4A2E1E" opacity="0.2"/>
+  <!-- Legs -->
+  <rect x="13" y="38" width="6.5" height="15" rx="2.5" fill="#8C5930" stroke="#4D2F1B" stroke-width="2.2"/>
+  <rect x="44.5" y="38" width="6.5" height="15" rx="2.5" fill="#8C5930" stroke="#4D2F1B" stroke-width="2.2"/>
+  <!-- Backrest slats -->
+  <rect x="8" y="15" width="48" height="8" rx="3.5" fill="url(#bnWood)" stroke="#5A391E" stroke-width="2.2"/>
+  <rect x="8" y="25.5" width="48" height="8" rx="3.5" fill="url(#bnWood)" stroke="#5A391E" stroke-width="2.2"/>
+  <!-- Support posts -->
+  <rect x="14" y="13" width="5" height="26" rx="2" fill="#9E6A3C" stroke="#4D2F1B" stroke-width="1.8"/>
+  <rect x="45" y="13" width="5" height="26" rx="2" fill="#9E6A3C" stroke="#4D2F1B" stroke-width="1.8"/>
+  <!-- Wide seat plank -->
+  <rect x="6" y="34.5" width="52" height="9" rx="4" fill="#F2CE9E" stroke="#5A391E" stroke-width="2.4"/>
+  <path d="M12 37.5 H46" stroke="#FFF4E0" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+  <path d="M13 17.8 H38" stroke="#FFF1D8" stroke-width="1.8" stroke-linecap="round" opacity="0.62"/>
+</svg>
+

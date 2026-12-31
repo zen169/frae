@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="vtttBg" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7E2"/>
+      <stop offset="100%" stop-color="#F6D59B"/>
+    </linearGradient>
+    <linearGradient id="vtttHeart" x1="36" y1="12" x2="52" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFA5BE"/>
+      <stop offset="100%" stop-color="#E25A80"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="52" height="52" rx="14" fill="url(#vtttBg)" stroke="#7D4E28" stroke-width="2.6"/>
+  <!-- 3x3 grid lines -->
+  <path d="M23.5 13 V51 M40.5 13 V51 M13 23.5 H51 M13 40.5 H51" stroke="#C99660" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Top-left bone token -->
+  <g transform="translate(15.5 15.5) rotate(-30)" fill="#FFFBF2" stroke="#6E4424" stroke-width="1.6">
+    <circle cx="-4" cy="-1.6" r="1.8"/><circle cx="-4" cy="1.6" r="1.8"/>
+    <circle cx="4" cy="-1.6" r="1.8"/><circle cx="4" cy="1.6" r="1.8"/>
+    <rect x="-3.8" y="-1.7" width="7.6" height="3.4" stroke="none"/>
+    <path d="M-3 -1.6 H3 M-3 1.6 H3"/>
+  </g>
+  <!-- Center fading dashed circle/token cue -->
+  <circle cx="32" cy="32" r="5.8" fill="#FFE7CC" stroke="#E06F55" stroke-width="2.2" stroke-dasharray="3.2 2.4"/>
+  <!-- Top-right heart token -->
+  <path d="M48.5 20.5 C48.5 20.5 43.2 17.3 43.2 14.1 C43.2 12.4 44.6 11.2 46.2 11.2 C47.3 11.2 48.1 11.8 48.5 12.7 C48.9 11.8 49.7 11.2 50.8 11.2 C52.4 11.2 53.8 12.4 53.8 14.1 C53.8 17.3 48.5 20.5 48.5 20.5 Z" fill="url(#vtttHeart)" stroke="#6B2438" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Bottom-right bone token -->
+  <g transform="translate(48.5 48.5) rotate(-30)" fill="#FFFBF2" stroke="#6E4424" stroke-width="1.6">
+    <circle cx="-4" cy="-1.6" r="1.8"/><circle cx="-4" cy="1.6" r="1.8"/>
+    <circle cx="4" cy="-1.6" r="1.8"/><circle cx="4" cy="1.6" r="1.8"/>
+    <rect x="-3.8" y="-1.7" width="7.6" height="3.4" stroke="none"/>
+    <path d="M-3 -1.6 H3 M-3 1.6 H3"/>
+  </g>
+  <!-- Bottom-left heart token -->
+  <path d="M15.5 53.2 C15.5 53.2 10.6 50.2 10.6 47.2 C10.6 45.6 11.9 44.5 13.4 44.5 C14.4 44.5 15.1 45 15.5 45.9 C15.9 45 16.6 44.5 17.6 44.5 C19.1 44.5 20.4 45.6 20.4 47.2 C20.4 50.2 15.5 53.2 15.5 53.2 Z" fill="url(#vtttHeart)" stroke="#6B2438" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Subtle sparkle -->
+  <path d="M32 10 L33 12.6 L35.6 13.6 L33 14.6 L32 17.2 L31 14.6 L28.4 13.6 L31 12.6 Z" fill="#FFE06B" stroke="#8A5C12" stroke-width="0.9"/>
+</svg>
+

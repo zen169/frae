@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="thRim" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC2D4"/>
+      <stop offset="55%" stop-color="#EC759C"/>
+      <stop offset="100%" stop-color="#BC426B"/>
+    </linearGradient>
+    <radialGradient id="thFill" cx="38%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#FFB6C8"/>
+      <stop offset="100%" stop-color="#E04E78"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="25" fill="url(#thRim)" stroke="#6B2239" stroke-width="2.8"/>
+  <circle cx="32" cy="32" r="19" fill="#FFF4F7" stroke="#E086A4" stroke-width="2"/>
+  <path d="M16 20 C20 13.5 27 11 33 11.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+  <!-- Crisp glossy heart emblem -->
+  <path
+    d="M32 45 C32 45 19 37.2 19 27.6 C19 22.8 22.8 19.5 27 19.5 C29.6 19.5 31.3 21.1 32 23 C32.7 21.1 34.4 19.5 37 19.5 C41.2 19.5 45 22.8 45 27.6 C45 37.2 32 45 32 45 Z"
+    fill="url(#thFill)"
+    stroke="#6B2239"
+    stroke-width="2.2"
+    stroke-linejoin="round"
+  />
+  <path d="M23.5 26 C23.5 23.6 25.2 22.3 27 22.3" stroke="#FFEBF0" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+</svg>
+

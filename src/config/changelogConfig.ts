@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.45.0';
+export const APP_VERSION = '0.46.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.46.0',
+    date: 'Jan 1, 2027',
+    title: 'Emoji-Free Arcade Art',
+    highlights: [
+      'Emoji-Free Arcade Art: Custom cartoon vector icons across all 8 solo and 2-player mini-games!',
+      'Added 23 cohesive vector SVGs in public/assets/minigames/ for all 8 Arcade covers, multiplayer tokens, Freya, garden obstacles, squeaky toys, and memory cards',
+      'Reused existing food and HUD icons across Treat Merge, Treat Path, Shell Game, Squeaky Pop, and Puppy Match for one unified warm art style',
+      'Zero system emojis remain anywhere in the entire app or SVG asset folders'
+    ]
+  },
   {
     version: '0.45.0',
     date: 'Jan 1, 2027',

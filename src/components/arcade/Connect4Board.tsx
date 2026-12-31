@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { CONNECT_4_CONFIG, MULTIPLAYER_CONFIG } from '../../config/arcadeConfig';
 import type { MultiplayerSession } from '../../types/game';
 import { getDropRow } from '../../utils/connect4Logic';
+import { GameIcon } from '../shared/GameIcon';
 
 interface Connect4BoardProps {
   session: MultiplayerSession;
@@ -16,7 +17,7 @@ export function Connect4Board({ session, isMyTurn, onSelectColumn }: Connect4Boa
   const [hoverCol, setHoverCol] = useState<number | null>(null);
   const winLine = new Set(session.extra.winLine ?? []);
   const canPlay = session.status === 'active' && isMyTurn;
-  const myMarkToken = session.turn === session.host ? MULTIPLAYER_CONFIG.hostToken : MULTIPLAYER_CONFIG.guestToken;
+  const myMarkTokenPath = session.turn === session.host ? MULTIPLAYER_CONFIG.hostTokenPath : MULTIPLAYER_CONFIG.guestTokenPath;
 
   return (
     <div className="flex flex-col items-center">
@@ -37,7 +38,9 @@ export function Connect4Board({ session, isMyTurn, onSelectColumn }: Connect4Boa
               className="flex h-6 items-center justify-center rounded-full text-sm transition"
               style={{ opacity: highlighted ? 1 : open ? 0.45 : 0 }}
             >
-              <span className={highlighted ? 'scale-110 transition-transform' : ''}>{myMarkToken}</span>
+              <span className={`inline-flex items-center justify-center ${highlighted ? 'scale-110 transition-transform' : ''}`}>
+                <GameIcon src={myMarkTokenPath} size={20} />
+              </span>
             </button>
           );
         })}
@@ -88,11 +91,11 @@ export function Connect4Board({ session, isMyTurn, onSelectColumn }: Connect4Boa
                       : 'linear-gradient(180deg, #FFEBF2 0%, #F093B2 100%)',
                     borderColor: isHostMark ? '#C98324' : '#C95A82'
                   }}
-                  className={`flex h-full w-full items-center justify-center rounded-full border-2 text-[19px] leading-none shadow-sm sm:text-[21px] ${
+                  className={`flex h-full w-full items-center justify-center rounded-full border-2 p-0.5 shadow-sm ${
                     isLastDrop ? 'c4-token-drop' : ''
                   }`}
                 >
-                  {isHostMark ? MULTIPLAYER_CONFIG.hostToken : MULTIPLAYER_CONFIG.guestToken}
+                  <GameIcon src={isHostMark ? MULTIPLAYER_CONFIG.hostTokenPath : MULTIPLAYER_CONFIG.guestTokenPath} className="h-[88%] w-[88%]" />
                 </span>
               )}
             </button>

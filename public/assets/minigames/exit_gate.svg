@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="egFrame" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE696"/>
+      <stop offset="55%" stop-color="#F2B13F"/>
+      <stop offset="100%" stop-color="#C87E1E"/>
+    </linearGradient>
+    <linearGradient id="egGlow" x1="18" y1="12" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF0"/>
+      <stop offset="100%" stop-color="#B9F5CF"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer wooden arched garden gate frame -->
+  <path d="M14 54 V24 C14 14.5 22 8 32 8 C42 8 50 14.5 50 24 V54 Z" fill="url(#egFrame)" stroke="#6B4214" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Glowing exit opening -->
+  <path d="M20 52 V25 C20 18.5 25.2 14 32 14 C38.8 14 44 18.5 44 25 V52 Z" fill="url(#egGlow)" stroke="#6B4214" stroke-width="2"/>
+  <!-- Swinging open pickets on left -->
+  <path d="M22 25 L31 28 V52 L22 50 Z" fill="#FFF2D6" stroke="#7A4C1E" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M22 36 L31 38" stroke="#C99252" stroke-width="2"/>
+  <!-- Big bold exit arrow -->
+  <path d="M29 36 H46 M40.5 29.5 L47.5 36 L40.5 42.5" stroke="#2D9E5D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 36 H46 M40.5 29.5 L47.5 36 L40.5 42.5" stroke="#62E094" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Little floor base bar -->
+  <rect x="10" y="51" width="44" height="6" rx="3" fill="#B5752A" stroke="#5A3916" stroke-width="2.2"/>
+</svg>
+

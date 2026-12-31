@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Flower2, Leaf, RotateCcw, Sprout, Star } from 'lucide-react';
 import { calcTreatPathCoins, calcTreatPathStars, TREAT_PATH_CONFIG } from '../../config/arcadeConfig';
+import { FOOD_ICON_PATHS, MINIGAME_ICON_PATHS } from '../../utils/iconRegistry';
 import { playSound } from '../../utils/sound';
 import {
   computeTreatPathFlow, scrambleTreatPath, type PipeKind, type TreatPathLevelDef
 } from '../../utils/treatPathLogic';
+import { GameIcon } from '../shared/GameIcon';
 import { SoloWinCard } from './SoloWinCard';
 import { TREAT_PATH_LEVELS } from './treatPathLevels';
 
@@ -15,7 +17,8 @@ interface TreatPathGameProps {
   onExit: () => void;
 }
 
-const DECO = ['\uD83C\uDF3C', '\uD83C\uDF3F', '\uD83C\uDF40', '\uD83C\uDF38'];
+const DECO_ICONS = [Flower2, Leaf, Sprout, Flower2] as const;
+const DECO_COLORS = ['#E59A38', '#4F9A58', '#3F8E4E', '#E37A9C'] as const;
 function loadStars(): Record<number, number> {
   try { return JSON.parse(localStorage.getItem(TREAT_PATH_CONFIG.progressKey) ?? '{}') as Record<number, number>; } catch { return {}; }
 }
@@ -79,7 +82,7 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
     setStarsMap(nextStars);
     saveStars(nextStars);
     const totalStars = Object.values(nextStars).reduce((a, b) => a + b, 0);
-    const msg = `cleared Treat Path #${level.stage} (${stars}\u2605${flow.gotBerry ? ' + Berry' : ''}, +\u20B1${coins})`;
+    const msg = `cleared Treat Path #${level.stage} (${stars} star${stars === 1 ? '' : 's'}${flow.gotBerry ? ' + Berry' : ''}, +\u20B1${coins})`;
     const tid = window.setTimeout(() => {
       const res = onFinishRound(totalStars, coins, TREAT_PATH_CONFIG.happiness, msg);
       playSound('levelup', soundMuted);
@@ -116,11 +119,18 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
           return (
             <button
               key={lv.stage} type="button" onClick={() => startStage(i)}
-              className={`shrink-0 rounded-xl border px-2 py-1 text-[10px] font-extrabold transition ${
+              className={`inline-flex shrink-0 items-center gap-0.5 rounded-xl border px-2 py-1 text-[10px] font-extrabold transition ${
                 active ? 'border-[#57B385] bg-[#DCF5E8] text-[#1F6A47] shadow-sm' : 'border-[#E6CEB2] bg-[#FFF8EE] text-[#7B5B40]'
               }`}
             >
-              #{lv.stage}{st > 0 ? ` ${'\u2605'.repeat(st)}` : ''}
+              <span>#{lv.stage}</span>
+              {st > 0 && (
+                <span className="ml-0.5 inline-flex items-center">
+                  {Array.from({ length: st }, (_, k) => (
+                    <Star key={k} className="h-2.5 w-2.5 fill-[#E5A93A] text-[#B87A14]" />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}
@@ -131,8 +141,9 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
         <span className="truncate text-[#4A3428]">{level.name} ({level.size}&times;{level.size})</span>
         <div className="flex shrink-0 items-center gap-1.5">
           {hasBerry && (
-            <span className={`rounded-full px-2 py-0.5 text-[10px] ${flow.gotBerry ? 'bg-[#FFE0EA] text-[#B32E5A]' : 'bg-[#F4E6D5] text-[#86624B]'}`}>
-              {'\uD83C\uDF53'} {flow.gotBerry ? `+\u20B1${TREAT_PATH_CONFIG.berryBonusCoins}!` : `+\u20B1${TREAT_PATH_CONFIG.berryBonusCoins}`}
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] ${flow.gotBerry ? 'bg-[#FFE0EA] text-[#B32E5A]' : 'bg-[#F4E6D5] text-[#86624B]'}`}>
+              <GameIcon src={FOOD_ICON_PATHS.strawberry} size={13} />
+              <span>{flow.gotBerry ? `+\u20B1${TREAT_PATH_CONFIG.berryBonusCoins}!` : `+\u20B1${TREAT_PATH_CONFIG.berryBonusCoins}`}</span>
             </span>
           )}
           <span className="rounded-full bg-[#FFF0CF] px-2 py-0.5 text-[#8A5B14] tabular-nums">
@@ -148,8 +159,8 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
           {Array.from({ length: level.size }, (_, r) => (
             <div key={r} className="flex items-center justify-center">
               {r === level.startRow && (
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#39B57E] bg-[#DCF8EA] text-lg shadow-sm">
-                  {'\uD83D\uDC36'}
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#39B57E] bg-[#DCF8EA] p-0.5 shadow-sm">
+                  <GameIcon src={MINIGAME_ICON_PATHS.freyaFace} size={28} />
                 </div>
               )}
             </div>
@@ -168,9 +179,11 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
             const lit = flow.connected.has(idx);
             const isBerry = idx === berryIdx;
             if (t.kind === '.') {
+              const di = (idx + level.stage) % DECO_ICONS.length;
+              const DecoIcon = DECO_ICONS[di];
               return (
-                <div key={idx} className="flex items-center justify-center rounded-xl bg-[#CDE5C1]/65 text-base opacity-70">
-                  {DECO[(idx + level.stage) % DECO.length]}
+                <div key={idx} className="flex items-center justify-center rounded-xl bg-[#CDE5C1]/65 opacity-75">
+                  <DecoIcon className="h-5 w-5" style={{ color: DECO_COLORS[di] }} strokeWidth={2.2} />
                 </div>
               );
             }
@@ -194,7 +207,11 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
                 >
                   <PipeSvg kind={t.kind} lit={lit} berry={isBerry} />
                 </div>
-                {isBerry && <span className="pointer-events-none absolute text-sm leading-none">{'\uD83C\uDF53'}</span>}
+                {isBerry && (
+                  <span className="pointer-events-none absolute flex items-center justify-center">
+                    <GameIcon src={FOOD_ICON_PATHS.strawberry} size={20} />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -206,11 +223,11 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
             <div key={r} className="flex items-center justify-center">
               {r === level.goalRow && (
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 text-lg shadow-sm transition ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 p-0.5 shadow-sm transition ${
                     flow.solved ? 'arcade-win-cell border-[#E5A93A] bg-[#FFF0B8]' : 'border-[#D4B084] bg-[#FFF4E3]'
                   }`}
                 >
-                  {'\uD83E\uDDB4'}
+                  <GameIcon src={FOOD_ICON_PATHS.bone} size={26} />
                 </div>
               )}
             </div>

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowRight, RotateCcw, Star, Undo2 } from 'lucide-react';
 import { calcUnblockFreyaCoins, calcUnblockFreyaStars, UNBLOCK_FREYA_CONFIG } from '../../config/arcadeConfig';
+import { MINIGAME_ICON_PATHS } from '../../utils/iconRegistry';
 import { playSound } from '../../utils/sound';
 import {
   getBlockSlideBounds, isFreyaUnblocked, moveYardBlock, type YardBlockDef, type YardBlockKind
 } from '../../utils/unblockFreyaLogic';
+import { GameIcon } from '../shared/GameIcon';
 import { SoloWinCard } from './SoloWinCard';
 import { UNBLOCK_FREYA_LEVELS } from './unblockFreyaLevels';
 
@@ -16,12 +18,12 @@ interface UnblockFreyaGameProps {
 }
 
 const SIZE = UNBLOCK_FREYA_CONFIG.gridSize;
-const STYLE: Record<YardBlockKind, { bg: string; border: string; emoji: string }> = {
-  freya: { bg: 'linear-gradient(135deg, #FFE0B8 0%, #F29F7E 100%)', border: '#C95E45', emoji: '\uD83D\uDC36' },
-  crate: { bg: 'linear-gradient(135deg, #E8C59B 0%, #C89763 100%)', border: '#8F6237', emoji: '\uD83D\uDCE6' },
-  bench: { bg: 'linear-gradient(135deg, #D5B391 0%, #A97A50 100%)', border: '#754F2D', emoji: '\uD83E\uDEB5' },
-  house: { bg: 'linear-gradient(135deg, #EFE5FF 0%, #CBB3F0 100%)', border: '#7D60B5', emoji: '\uD83C\uDFE0' },
-  bush: { bg: 'linear-gradient(135deg, #CBEFB8 0%, #7CC47C 100%)', border: '#46874A', emoji: '\uD83C\uDF3F' }
+const STYLE: Record<YardBlockKind, { bg: string; border: string; iconPath: string }> = {
+  freya: { bg: 'linear-gradient(135deg, #FFE0B8 0%, #F29F7E 100%)', border: '#C95E45', iconPath: MINIGAME_ICON_PATHS.freyaFace },
+  crate: { bg: 'linear-gradient(135deg, #E8C59B 0%, #C89763 100%)', border: '#8F6237', iconPath: MINIGAME_ICON_PATHS.crate },
+  bench: { bg: 'linear-gradient(135deg, #D5B391 0%, #A97A50 100%)', border: '#754F2D', iconPath: MINIGAME_ICON_PATHS.bench },
+  house: { bg: 'linear-gradient(135deg, #EFE5FF 0%, #CBB3F0 100%)', border: '#7D60B5', iconPath: MINIGAME_ICON_PATHS.doghouse },
+  bush: { bg: 'linear-gradient(135deg, #CBEFB8 0%, #7CC47C 100%)', border: '#46874A', iconPath: MINIGAME_ICON_PATHS.bush }
 };
 
 function loadStars(): Record<number, number> {
@@ -72,7 +74,7 @@ export function UnblockFreyaGame({ soundMuted, onReportHud, onFinishRound, onExi
     const nextStars = { ...starsMap, [level.stage]: Math.max(starsMap[level.stage] ?? 0, stars) };
     setStarsMap(nextStars); saveStars(nextStars);
     const totalStars = Object.values(nextStars).reduce((a, b) => a + b, 0);
-    const msg = `unblocked Freya on #${level.stage} (${stars}\u2605, +\u20B1${coins})`;
+    const msg = `unblocked Freya on #${level.stage} (${stars} star${stars === 1 ? '' : 's'}, +\u20B1${coins})`;
     window.setTimeout(() => {
       const res = onFinishRound(totalStars, coins, UNBLOCK_FREYA_CONFIG.happiness, msg);
       playSound('levelup', soundMuted);
@@ -132,11 +134,18 @@ export function UnblockFreyaGame({ soundMuted, onReportHud, onFinishRound, onExi
           return (
             <button
               key={lv.stage} type="button" onClick={() => startStage(i)}
-              className={`shrink-0 rounded-xl border px-2 py-1 text-[10px] font-extrabold transition ${
+              className={`inline-flex shrink-0 items-center gap-0.5 rounded-xl border px-2 py-1 text-[10px] font-extrabold transition ${
                 active ? 'border-[#967FE0] bg-[#EFE8FF] text-[#4C368A] shadow-sm' : 'border-[#E6CEB2] bg-[#FFF8EE] text-[#7B5B40]'
               }`}
             >
-              #{lv.stage}{st > 0 ? ` ${'\u2605'.repeat(st)}` : ''}
+              <span>#{lv.stage}</span>
+              {st > 0 && (
+                <span className="ml-0.5 inline-flex items-center">
+                  {Array.from({ length: st }, (_, k) => (
+                    <Star key={k} className="h-2.5 w-2.5 fill-[#E5A93A] text-[#B87A14]" />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}
@@ -199,8 +208,8 @@ export function UnblockFreyaGame({ soundMuted, onReportHud, onFinishRound, onExi
                   className="flex h-full w-full items-center justify-center gap-1 rounded-xl border-2 shadow-md"
                   style={{ background: st.bg, borderColor: st.border }}
                 >
-                  <span className="text-xl leading-none">{st.emoji}</span>
-                  {b.kind === 'freya' && <span className="text-[11px] font-extrabold text-[#5E281B]">{'\u2794'}</span>}
+                  <GameIcon src={st.iconPath} size={b.kind === 'freya' ? 32 : 30} />
+                  {b.kind === 'freya' && <ArrowRight className="h-4 w-4 text-[#5E281B]" strokeWidth={3} />}
                 </div>
               </div>
             );
@@ -212,7 +221,7 @@ export function UnblockFreyaGame({ soundMuted, onReportHud, onFinishRound, onExi
           className="pointer-events-none absolute right-0 flex w-7 flex-col items-center justify-center rounded-r-xl border-2 border-l-0 border-[#C98A3A] bg-[#FFE7A6] shadow-sm"
           style={{ top: `${(UNBLOCK_FREYA_CONFIG.exitRow / SIZE) * 100}%`, height: `${(1 / SIZE) * 100}%` }}
         >
-          <span className="text-lg leading-none">{'\uD83D\uDEAA'}</span>
+          <GameIcon src={MINIGAME_ICON_PATHS.exitGate} size={24} />
         </div>
       </div>
 

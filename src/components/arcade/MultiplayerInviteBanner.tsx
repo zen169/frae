@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { getArcadeGame } from '../../config/arcadeConfig';
 import type { MultiplayerSession } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 
 interface MultiplayerInviteBannerProps {
   invite: MultiplayerSession;
@@ -23,11 +24,11 @@ export function MultiplayerInviteBanner({ invite, onAccept, onDecline }: Multipl
       }}
     >
       <div
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-2xl shadow-sm"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border p-1 shadow-sm"
         style={{ background: game.accentBg, borderColor: game.accentBorder }}
         aria-hidden="true"
       >
-        {game.icon}
+        <GameIcon src={game.iconPath} size={34} />
       </div>
 
       <div className="min-w-0 flex-1 leading-tight">

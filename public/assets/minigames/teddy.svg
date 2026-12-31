@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="tdFur" cx="40%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#E8B988"/>
+      <stop offset="60%" stop-color="#C28854"/>
+      <stop offset="100%" stop-color="#925F32"/>
+    </radialGradient>
+    <radialGradient id="tdBelly" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#FFF5E4"/>
+      <stop offset="100%" stop-color="#EDD0AC"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="18" ry="3.2" fill="#4A2E1E" opacity="0.18"/>
+  <!-- Round ears -->
+  <circle cx="19" cy="14" r="6.8" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.4"/>
+  <circle cx="19" cy="14" r="3.2" fill="#F2CFA8"/>
+  <circle cx="45" cy="14" r="6.8" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.4"/>
+  <circle cx="45" cy="14" r="3.2" fill="#F2CFA8"/>
+  <!-- Stubby arms & feet -->
+  <ellipse cx="16" cy="38" rx="6.2" ry="8" transform="rotate(24 16 38)" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.3"/>
+  <ellipse cx="48" cy="38" rx="6.2" ry="8" transform="rotate(-24 48 38)" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.3"/>
+  <ellipse cx="32" cy="43" rx="15" ry="12.5" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.4"/>
+  <ellipse cx="32" cy="44" rx="9" ry="7.8" fill="url(#tdBelly)"/>
+  <!-- Feet pads -->
+  <circle cx="21" cy="51.5" r="6.2" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.2"/>
+  <circle cx="21" cy="51.5" r="3.1" fill="#F2CFA8"/>
+  <circle cx="43" cy="51.5" r="6.2" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.2"/>
+  <circle cx="43" cy="51.5" r="3.1" fill="#F2CFA8"/>
+  <!-- Round teddy head -->
+  <circle cx="32" cy="24" r="14.2" fill="url(#tdFur)" stroke="#5A3620" stroke-width="2.5"/>
+  <ellipse cx="32" cy="28.2" rx="6.8" ry="5.2" fill="url(#tdBelly)"/>
+  <!-- Cute face -->
+  <circle cx="26.5" cy="22" r="2.2" fill="#3B2518"/>
+  <circle cx="27.2" cy="21.3" r="0.7" fill="#FFFFFF"/>
+  <circle cx="37.5" cy="22" r="2.2" fill="#3B2518"/>
+  <circle cx="38.2" cy="21.3" r="0.7" fill="#FFFFFF"/>
+  <ellipse cx="32" cy="26.5" rx="2.6" ry="1.9" fill="#4A2E1E"/>
+  <path d="M32 28.4 V30.2 M29.4 30.2 Q32 32 34.6 30.2" stroke="#5A3620" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Little red ribbon bow -->
+  <circle cx="32" cy="36.2" r="2" fill="#F06A88" stroke="#6B2438" stroke-width="1.2"/>
+  <path d="M26 34.5 L30.2 36.2 L26 38.2 Z M38 34.5 L33.8 36.2 L38 38.2 Z" fill="#F06A88" stroke="#6B2438" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>
+

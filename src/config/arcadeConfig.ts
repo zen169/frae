@@ -1,4 +1,5 @@
 import type { ArcadeCategory, ArcadeGameId, MultiplayerGameId, SoloGameId } from '../types/game';
+import { FOOD_ICON_PATHS, GAME_ICONS, MINIGAME_ICON_PATHS } from '../utils/iconRegistry';
 
 /** Editable reward & balance definition for every game in the Frae Arcade (Food ₱15–₱120, Clothes ₱65+). */
 export interface ArcadeRewardConfig {
@@ -6,16 +7,19 @@ export interface ArcadeRewardConfig {
   happiness: number; nonWinHappinessRatio?: number; botHappinessRatio?: number;
 }
 export interface ArcadeGameDef {
-  id: ArcadeGameId; category: ArcadeCategory; title: string; icon: string; tagline: string;
+  id: ArcadeGameId; category: ArcadeCategory; title: string; iconPath: string; tagline: string;
   accentBg: string; accentBorder: string; status: 'ready' | 'soon'; rewards: ArcadeRewardConfig;
 }
-export interface MergeTileMeta { label: string; emoji: string; bg: string; border: string; text: string; }
-export interface SqueakyItemDef { id: string; emoji: string; label: string; points: number; weight: number; showMs: number; hazard?: boolean; }
+export interface MergeTileMeta { label: string; iconPath: string; bg: string; border: string; text: string; }
+export interface SqueakyItemDef { id: string; iconPath: string; label: string; points: number; weight: number; showMs: number; hazard?: boolean; }
 
 /** Shared tokens & invite timing for live 2-player arcade matches (always 0 ₱). */
 export const MULTIPLAYER_CONFIG = {
-  hostToken: '\uD83E\uDDB4', guestToken: '\uD83E\uDE77', hostBg: '#FFF0CE', hostBorder: '#E5A94C',
-  guestBg: '#FFE3EC', guestBorder: '#E685A5', botName: 'Freya Bot', botEmoji: '\uD83D\uDC36',
+  hostTokenPath: MINIGAME_ICON_PATHS.tokenBone,
+  guestTokenPath: MINIGAME_ICON_PATHS.tokenHeart,
+  hostBg: '#FFF0CE', hostBorder: '#E5A94C',
+  guestBg: '#FFE3EC', guestBorder: '#E685A5',
+  botName: 'Freya Bot', botIconPath: MINIGAME_ICON_PATHS.freyaFace,
   inviteTimeoutMs: 60_000, waitingBotHintMs: 10_000, botMinThinkMs: 480, notificationIcon: '/icon-192.png'
 } as const;
 export const VANISHING_TTT_CONFIG = { size: 3, maxMarksPerPlayer: 3, botThinkMs: 540 } as const;
@@ -27,16 +31,16 @@ export const TREAT_MERGE_CONFIG = {
   spawnTwoChance: 0.9, minSwipePx: 22, happiness: 14,
   tileTierBonus: { 64: 2, 128: 4, 256: 7, 512: 10, 1024: 14 } as Record<number, number>,
   tiles: {
-    2: { label: 'Kibble', emoji: '\uD83E\uDD63', bg: '#FFF7E8', border: '#E8CFB0', text: '#6D4C32' },
-    4: { label: 'Bone', emoji: '\uD83E\uDDB4', bg: '#FFEFD1', border: '#E6B97D', text: '#6B4626' },
-    8: { label: 'Apple', emoji: '\uD83C\uDF4E', bg: '#FFE2DC', border: '#E79A8B', text: '#8C3629' },
-    16: { label: 'Milk', emoji: '\uD83E\uDD5B', bg: '#E6F5FF', border: '#8EC4E6', text: '#265E82' },
-    32: { label: 'Pup-Cup', emoji: '\uD83E\uDDC1', bg: '#FFE8F2', border: '#E89DC0', text: '#8A335C' },
-    64: { label: 'Salmon', emoji: '\uD83D\uDC1F', bg: '#FFE4D0', border: '#EB9D68', text: '#8A441A' },
-    128: { label: 'Pup-Cake', emoji: '\uD83C\uDF82', bg: '#EFE7FF', border: '#AE97E8', text: '#4C368A' },
-    256: { label: 'Collar', emoji: '\uD83E\uDE77', bg: '#FFD8E6', border: '#E0799F', text: '#852449' },
-    512: { label: 'Crown', emoji: '\uD83D\uDC51', bg: '#FFF0B3', border: '#E5AE30', text: '#7A5208' },
-    1024: { label: 'Trophy', emoji: '\uD83C\uDFC6', bg: '#FFE38A', border: '#D49117', text: '#613D00' }
+    2: { label: 'Kibble', iconPath: FOOD_ICON_PATHS.kibble, bg: '#FFF7E8', border: '#E8CFB0', text: '#6D4C32' },
+    4: { label: 'Bone', iconPath: FOOD_ICON_PATHS.bone, bg: '#FFEFD1', border: '#E6B97D', text: '#6B4626' },
+    8: { label: 'Apple', iconPath: FOOD_ICON_PATHS.apple, bg: '#FFE2DC', border: '#E79A8B', text: '#8C3629' },
+    16: { label: 'Milk', iconPath: FOOD_ICON_PATHS.milk, bg: '#E6F5FF', border: '#8EC4E6', text: '#265E82' },
+    32: { label: 'Pup-Cup', iconPath: FOOD_ICON_PATHS.pupcup, bg: '#FFE8F2', border: '#E89DC0', text: '#8A335C' },
+    64: { label: 'Salmon', iconPath: FOOD_ICON_PATHS.salmon, bg: '#FFE4D0', border: '#EB9D68', text: '#8A441A' },
+    128: { label: 'Pup-Cake', iconPath: FOOD_ICON_PATHS.pupcake, bg: '#EFE7FF', border: '#AE97E8', text: '#4C368A' },
+    256: { label: 'Collar', iconPath: GAME_ICONS.wardrobeCollar, bg: '#FFD8E6', border: '#E0799F', text: '#852449' },
+    512: { label: 'Crown', iconPath: GAME_ICONS.crown, bg: '#FFF0B3', border: '#E5AE30', text: '#7A5208' },
+    1024: { label: 'Trophy', iconPath: GAME_ICONS.trophy, bg: '#FFE38A', border: '#D49117', text: '#613D00' }
   } as Record<number, MergeTileMeta>
 } as const;
 
@@ -68,17 +72,26 @@ export const SQUEAKY_POP_CONFIG = {
   baseSpawnMs: 740, minSpawnMs: 420, spawnRampPerSec: 10.5,
   comboThresholds: { x2: 3, x3: 6 },
   items: [
-    { id: 'duck', emoji: '\uD83E\uDD86', label: 'Duck', points: 10, weight: 42, showMs: 1280 },
-    { id: 'bone', emoji: '\uD83E\uDDB4', label: 'Bone', points: 15, weight: 28, showMs: 1080 },
-    { id: 'crown', emoji: '\uD83D\uDC51', label: 'Crown', points: 30, weight: 10, showMs: 820 },
-    { id: 'bee', emoji: '\uD83D\uDC1D', label: 'Bee', points: -15, weight: 10, showMs: 1200, hazard: true },
-    { id: 'chili', emoji: '\uD83C\uDF36\uFE0F', label: 'Chili', points: -15, weight: 10, showMs: 1200, hazard: true }
+    { id: 'duck', iconPath: MINIGAME_ICON_PATHS.duck, label: 'Duck', points: 10, weight: 42, showMs: 1280 },
+    { id: 'bone', iconPath: FOOD_ICON_PATHS.bone, label: 'Bone', points: 15, weight: 28, showMs: 1080 },
+    { id: 'crown', iconPath: GAME_ICONS.crown, label: 'Crown', points: 30, weight: 10, showMs: 820 },
+    { id: 'bee', iconPath: MINIGAME_ICON_PATHS.bee, label: 'Bee', points: -15, weight: 10, showMs: 1200, hazard: true },
+    { id: 'chili', iconPath: MINIGAME_ICON_PATHS.chili, label: 'Chili', points: -15, weight: 10, showMs: 1200, hazard: true }
   ] as readonly SqueakyItemDef[]
 } as const;
 
-/** Puppy Match (4×4 3D flip memory) icons, lock timing & star payout formula. */
+/** Puppy Match (4×4 3D flip memory) custom icon pairs, lock timing & star payout formula. */
 export const PUPPY_MATCH_CONFIG = {
-  icons: ['\uD83D\uDC36', '\uD83E\uDDB4', '\uD83E\uDDF8', '\uD83D\uDC51', '\uD83E\uDD5B', '\uD83C\uDF53', '\uD83D\uDC3E', '\uD83D\uDEC1'] as const,
+  icons: [
+    { id: 'freya', label: 'Freya', iconPath: MINIGAME_ICON_PATHS.freyaFace },
+    { id: 'bone', label: 'Bone', iconPath: FOOD_ICON_PATHS.bone },
+    { id: 'teddy', label: 'Teddy', iconPath: MINIGAME_ICON_PATHS.teddy },
+    { id: 'crown', label: 'Crown', iconPath: GAME_ICONS.crown },
+    { id: 'milk', label: 'Milk', iconPath: FOOD_ICON_PATHS.milk },
+    { id: 'strawberry', label: 'Strawberry', iconPath: FOOD_ICON_PATHS.strawberry },
+    { id: 'ball', label: 'Ball', iconPath: MINIGAME_ICON_PATHS.ball },
+    { id: 'bathtub', label: 'Bathtub', iconPath: MINIGAME_ICON_PATHS.bathtubMini }
+  ] as const,
   pairCount: 8, mismatchDelayMs: 600,
   threeStarMaxMoves: 12, twoStarMaxMoves: 17,
   starCoins: { 1: 15, 2: 25, 3: 35 } as Record<1 | 2 | 3, number>,
@@ -124,14 +137,14 @@ export const calcPuppyMatchCoins = (stars: 1 | 2 | 3): number =>
   clampInt(PUPPY_MATCH_CONFIG.starCoins[stars] ?? PUPPY_MATCH_CONFIG.minCoins, PUPPY_MATCH_CONFIG.minCoins, PUPPY_MATCH_CONFIG.maxCoins);
 
 export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
-  { id: 'vanishing_ttt', category: 'multiplayer', title: 'Vanishing Tic-Tac-Toe', icon: '\u2B55', tagline: '3 marks max — oldest fades!', accentBg: 'linear-gradient(135deg, #FFF5DB 0%, #FFE4B8 100%)', accentBorder: '#E6B268', status: 'ready', rewards: { coins: 0, happiness: 12, nonWinHappinessRatio: 1, botHappinessRatio: 1 } },
-  { id: 'connect_4', category: 'multiplayer', title: 'Paws Connect 4', icon: '\uD83D\uDC3E', tagline: 'Drop 4 paws in a row!', accentBg: 'linear-gradient(135deg, #FFE8F0 0%, #FFD4E2 100%)', accentBorder: '#E499B2', status: 'ready', rewards: { coins: 0, happiness: 14, nonWinHappinessRatio: 1, botHappinessRatio: 1 } },
-  { id: 'treat_merge', category: 'solo', title: 'Treat Merge', icon: '\uD83C\uDF6A', tagline: 'Merge matching treats higher!', accentBg: 'linear-gradient(135deg, #FFF3E0 0%, #FFE0B5 100%)', accentBorder: '#E8B676', status: 'ready', rewards: { coins: 12, coinsMin: 12, coinsMax: 45, happiness: 14 } },
-  { id: 'treat_path', category: 'solo', title: 'Treat Path', icon: '\uD83D\uDDFA\uFE0F', tagline: 'Rotate pipes to reach the bone!', accentBg: 'linear-gradient(135deg, #E6F7EE 0%, #CBEFDB 100%)', accentBorder: '#79C49B', status: 'ready', rewards: { coins: 18, coinsMin: 18, coinsMax: 35, happiness: 12 } },
-  { id: 'unblock_freya', category: 'solo', title: 'Unblock Freya', icon: '\uD83E\uDDF1', tagline: 'Slide toys to clear Freya\u2019s way!', accentBg: 'linear-gradient(135deg, #EFEAFF 0%, #DFD4FF 100%)', accentBorder: '#A996E6', status: 'ready', rewards: { coins: 18, coinsMin: 18, coinsMax: 38, happiness: 12 } },
-  { id: 'shell_game', category: 'solo', title: 'Shell Game', icon: '\uD83E\uDD63', tagline: 'Track the hidden golden bone!', accentBg: 'linear-gradient(135deg, #FFF8DC 0%, #FCE9A4 100%)', accentBorder: '#DFB64E', status: 'ready', rewards: { coins: 10, coinsMin: 10, coinsMax: 35, happiness: 10 } },
-  { id: 'squeaky_pop', category: 'solo', title: 'Squeaky Pop', icon: '\uD83E\uDD86', tagline: 'Pop squeaky toys in 30 seconds!', accentBg: 'linear-gradient(135deg, #E5F3FF 0%, #CBE5FF 100%)', accentBorder: '#7CB6E8', status: 'ready', rewards: { coins: 10, coinsMin: 10, coinsMax: 35, happiness: 12 } },
-  { id: 'puppy_match', category: 'solo', title: 'Puppy Match', icon: '\uD83C\uDCCF', tagline: 'Flip & match cozy puppy pairs!', accentBg: 'linear-gradient(135deg, #FFEBF1 0%, #FFD6E3 100%)', accentBorder: '#E596B2', status: 'ready', rewards: { coins: 15, coinsMin: 15, coinsMax: 35, happiness: 12 } }
+  { id: 'vanishing_ttt', category: 'multiplayer', title: 'Vanishing Tic-Tac-Toe', iconPath: MINIGAME_ICON_PATHS.vanishingTtt, tagline: '3 marks max — oldest fades!', accentBg: 'linear-gradient(135deg, #FFF5DB 0%, #FFE4B8 100%)', accentBorder: '#E6B268', status: 'ready', rewards: { coins: 0, happiness: 12, nonWinHappinessRatio: 1, botHappinessRatio: 1 } },
+  { id: 'connect_4', category: 'multiplayer', title: 'Paws Connect 4', iconPath: MINIGAME_ICON_PATHS.connect4, tagline: 'Drop 4 paws in a row!', accentBg: 'linear-gradient(135deg, #FFE8F0 0%, #FFD4E2 100%)', accentBorder: '#E499B2', status: 'ready', rewards: { coins: 0, happiness: 14, nonWinHappinessRatio: 1, botHappinessRatio: 1 } },
+  { id: 'treat_merge', category: 'solo', title: 'Treat Merge', iconPath: MINIGAME_ICON_PATHS.treatMerge, tagline: 'Merge matching treats higher!', accentBg: 'linear-gradient(135deg, #FFF3E0 0%, #FFE0B5 100%)', accentBorder: '#E8B676', status: 'ready', rewards: { coins: 12, coinsMin: 12, coinsMax: 45, happiness: 14 } },
+  { id: 'treat_path', category: 'solo', title: 'Treat Path', iconPath: MINIGAME_ICON_PATHS.treatPath, tagline: 'Rotate pipes to reach the bone!', accentBg: 'linear-gradient(135deg, #E6F7EE 0%, #CBEFDB 100%)', accentBorder: '#79C49B', status: 'ready', rewards: { coins: 18, coinsMin: 18, coinsMax: 35, happiness: 12 } },
+  { id: 'unblock_freya', category: 'solo', title: 'Unblock Freya', iconPath: MINIGAME_ICON_PATHS.unblockFreya, tagline: 'Slide toys to clear Freya\u2019s way!', accentBg: 'linear-gradient(135deg, #EFEAFF 0%, #DFD4FF 100%)', accentBorder: '#A996E6', status: 'ready', rewards: { coins: 18, coinsMin: 18, coinsMax: 38, happiness: 12 } },
+  { id: 'shell_game', category: 'solo', title: 'Shell Game', iconPath: MINIGAME_ICON_PATHS.shellGame, tagline: 'Track the hidden golden bone!', accentBg: 'linear-gradient(135deg, #FFF8DC 0%, #FCE9A4 100%)', accentBorder: '#DFB64E', status: 'ready', rewards: { coins: 10, coinsMin: 10, coinsMax: 35, happiness: 10 } },
+  { id: 'squeaky_pop', category: 'solo', title: 'Squeaky Pop', iconPath: MINIGAME_ICON_PATHS.squeakyPop, tagline: 'Pop squeaky toys in 30 seconds!', accentBg: 'linear-gradient(135deg, #E5F3FF 0%, #CBE5FF 100%)', accentBorder: '#7CB6E8', status: 'ready', rewards: { coins: 10, coinsMin: 10, coinsMax: 35, happiness: 12 } },
+  { id: 'puppy_match', category: 'solo', title: 'Puppy Match', iconPath: MINIGAME_ICON_PATHS.puppyMatch, tagline: 'Flip & match cozy puppy pairs!', accentBg: 'linear-gradient(135deg, #FFEBF1 0%, #FFD6E3 100%)', accentBorder: '#E596B2', status: 'ready', rewards: { coins: 15, coinsMin: 15, coinsMax: 35, happiness: 12 } }
 ] as const;
 
 const GAME_MAP = new Map<ArcadeGameId, ArcadeGameDef>(ARCADE_GAMES.map((g) => [g.id, g]));
@@ -141,10 +154,13 @@ export const isMultiplayerGameId = (id: string): id is MultiplayerGameId => id =
 export const isPlayableSoloGameId = (id: string): id is SoloGameId =>
   id === 'treat_merge' || id === 'treat_path' || id === 'unblock_freya' || id === 'shell_game' || id === 'squeaky_pop' || id === 'puppy_match';
 
+export const isStarScoredGame = (game: ArcadeGameDef): boolean =>
+  game.id === 'treat_path' || game.id === 'unblock_freya' || game.id === 'puppy_match';
+
 export function formatArcadeBest(game: ArcadeGameDef, best: number): string {
   if (game.category === 'multiplayer') return `${best} ${best === 1 ? 'Win' : 'Wins'}`;
-  if (game.id === 'treat_path' || game.id === 'unblock_freya') return `${best}/30 \u2605`;
-  if (game.id === 'puppy_match') return `${best}/3 \u2605`;
+  if (game.id === 'treat_path' || game.id === 'unblock_freya') return `${best}/30`;
+  if (game.id === 'puppy_match') return `${best}/3`;
   if (game.id === 'shell_game') return `Rd ${best}`;
   return `${best.toLocaleString()}`;
 }

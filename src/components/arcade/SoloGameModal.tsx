@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ArrowLeft, Trophy } from 'lucide-react';
-import { formatArcadeBest, getArcadeGame } from '../../config/arcadeConfig';
+import { ArrowLeft, Star, Trophy } from 'lucide-react';
+import { formatArcadeBest, getArcadeGame, isStarScoredGame } from '../../config/arcadeConfig';
 import type { SoloGameId } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 import { PuppyMatchGame } from './PuppyMatchGame';
 import { ShellGame } from './ShellGame';
 import { SqueakyPopGame } from './SqueakyPopGame';
@@ -69,14 +70,19 @@ export function SoloGameModal({ gameId, bestScore, soundMuted, onFinishRound, on
           </button>
 
           <div className="min-w-0 flex-1 text-center leading-tight">
-            <h2 className="truncate text-[15px] font-extrabold text-[#4A3428]">{game.icon} {game.title}</h2>
+            <h2 className="flex items-center justify-center gap-1.5 truncate text-[15px] font-extrabold text-[#4A3428]">
+              <GameIcon src={game.iconPath} size={20} />
+              <span className="truncate">{game.title}</span>
+            </h2>
             <p className="text-[10px] font-bold text-[#86624B] tabular-nums">
               {hud.label}: {hud.value}
             </p>
           </div>
 
           <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#FFF0B8] px-2.5 text-[10px] font-extrabold text-[#875308] tabular-nums">
-            <Trophy className="h-3 w-3 text-[#C9830C]" /> {formatArcadeBest(game, bestScore)}
+            <Trophy className="h-3 w-3 text-[#C9830C]" />
+            <span>{formatArcadeBest(game, bestScore)}</span>
+            {isStarScoredGame(game) && <Star className="h-2.5 w-2.5 fill-[#E5A93A] text-[#B87A14]" />}
           </span>
         </div>
 

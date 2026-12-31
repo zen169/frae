@@ -11,7 +11,7 @@ You can add your own cozy textures, custom vector/PNG icons, and Blender `.glb` 
 | 2D Food Icons (`.svg`/`.png`) | `public/assets/foods/` | `src/data/foodsCatalog.json` |
 | 3D Food Models (`.glb`) | `public/models/foods/` | `src/data/foodsCatalog.json` (`glbPath`) |
 | HUD & UI Icons (`.svg`/`.png`) | `public/assets/icons/` | `src/utils/iconRegistry.ts` (or replace in place) |
-| Mini-Game Icons (`.svg`/`.png`) | `public/assets/minigames/` | *(Step 42B — Arcade icon catalog)* |
+| Mini-Game Icons (`.svg`/`.png`) | `public/assets/minigames/` | `src/config/arcadeConfig.ts` / `src/utils/iconRegistry.ts` |
 | Main Home Screen App Icon | `public/icon-192.png`, `public/icon-512.png`, `public/icon.svg` | Overwrite in place (`vite.config.ts` manifest) |
 
 > **Tip:** Save files with lowercase names and underscores (`wall_sage_floral.png`, `bed_cloud.glb`, `kibble.glb`, `santa_hat.glb`). Missing files never crash Frae — it falls back safely to the built-in stylized version or `<GameIcon>` fallback icon.
@@ -234,7 +234,17 @@ All HUD, affection, particle, wardrobe, decorate, and player badge icons use **`
 - **Decorate Slots:** `decor_furniture.svg`, `decor_wallpaper.svg`, `decor_floor.svg`
 
 ### Mini-Game Icons (`public/assets/minigames/`)
-Reserve **`public/assets/minigames/`** for custom Arcade game cards, tokens, and board art (`.svg` or transparent `.png`, square `128×128`–`256×256`). Step 42B will wire the Arcade hub and mini-games straight to `<GameIcon>` paths here.
+All 8 Arcade game cards, multiplayer tokens, and mini-game pieces render through **`<GameIcon>`** using `public/assets/minigames/` (plus shared food/HUD icons from `public/assets/foods/` and `public/assets/icons/`). Overwrite any SVG in place (or swap to a transparent `128×128`–`256×256` PNG and update its path in **`src/utils/iconRegistry.ts`** or **`src/config/arcadeConfig.ts`**):
+
+- **8 Game Cover Icons** (`ARCADE_GAMES` `iconPath` in `src/config/arcadeConfig.ts`): `vanishing_ttt.svg`, `connect_4.svg`, `treat_merge.svg`, `treat_path.svg`, `unblock_freya.svg`, `shell_game.svg`, `squeaky_pop.svg`, `puppy_match.svg`
+- **Multiplayer & Freya Tokens:** `freya_face.svg`, `token_bone.svg`, `token_heart.svg`
+- **Game Piece, Hazard & Tile Icons:** `bowl.svg` (Shell Game), `crate.svg`, `doghouse.svg`, `bench.svg`, `exit_gate.svg` (Unblock Freya), `duck.svg`, `bee.svg`, `chili.svg`, `bush.svg` (Squeaky Pop / Unblock Freya), `teddy.svg`, `ball.svg`, `bathtub_mini.svg` (Puppy Match)
+- **Shared Reused Icons:** Treat Merge tiers reuse `/assets/foods/*` + `wardrobe_collar.svg`, `crown.svg`, `trophy.svg`; Puppy Match reuses `bone.svg`, `crown.svg`, `milk.svg`, `strawberry.svg`, `paw.svg`; Treat Path reuses `strawberry.svg` and `bone.svg`.
+
+Example game cover entry in `src/config/arcadeConfig.ts`:
+```ts
+{ id: 'shell_game', category: 'solo', title: 'Shell Game', iconPath: '/assets/minigames/shell_game.svg', ... }
+```
 
 ### Replacing the Main App Icon (Home Screen / PWA)
 Overwrite these three files inside `public/` (already wired in `vite.config.ts` manifest):

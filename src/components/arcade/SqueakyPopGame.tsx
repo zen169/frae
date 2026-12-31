@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Leaf, Timer } from 'lucide-react';
 import {
   calcSqueakyPopCoins, getSqueakyComboMult, SQUEAKY_POP_CONFIG, type SqueakyItemDef
 } from '../../config/arcadeConfig';
+import { FOOD_ICON_PATHS, GAME_ICONS, MINIGAME_ICON_PATHS } from '../../utils/iconRegistry';
 import { playSound } from '../../utils/sound';
+import { GameIcon } from '../shared/GameIcon';
 import { SoloWinCard } from './SoloWinCard';
 
 interface SqueakyPopGameProps {
@@ -143,8 +146,9 @@ export function SqueakyPopGame({ soundMuted, onReportHud, onFinishRound, onExit 
   return (
     <div className="flex flex-col items-center px-3.5 pb-3.5 pt-2.5" style={{ touchAction: 'manipulation' }}>
       <div className="mb-2 flex w-full max-w-[330px] items-center justify-between gap-1.5 text-[11px] font-extrabold tabular-nums">
-        <span className={`rounded-full px-2.5 py-0.5 ${timeLeft <= 6 && phase === 'playing' ? 'bg-[#FFE0DC] text-[#A8382A]' : 'bg-[#FFF0CF] text-[#8A5B14]'}`}>
-          {'\u23F1'} {timeLeft}s
+        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${timeLeft <= 6 && phase === 'playing' ? 'bg-[#FFE0DC] text-[#A8382A]' : 'bg-[#FFF0CF] text-[#8A5B14]'}`}>
+          <Timer className="h-3 w-3" strokeWidth={2.5} />
+          <span>{timeLeft}s</span>
         </span>
         <span className={`rounded-full px-2.5 py-0.5 ${comboMult > 1 ? 'bg-[#FFE3EC] text-[#A43C5D]' : 'bg-[#EFE4D6] text-[#7A5B43]'}`}>
           Combo x{comboMult}
@@ -169,14 +173,14 @@ export function SqueakyPopGame({ soundMuted, onReportHud, onFinishRound, onExit 
               }`}
             >
               <span
-                className="pointer-events-none absolute bottom-5 text-[42px] leading-none transition-transform duration-150 ease-out"
+                className="pointer-events-none absolute bottom-6 flex items-center justify-center transition-transform duration-150 ease-out"
                 style={{ transform: visible ? 'translateY(0%)' : 'translateY(115%)' }}
               >
-                {slot?.item.emoji ?? ''}
+                {slot && <GameIcon src={slot.item.iconPath} size={46} />}
               </span>
               {/* Front bush lip mask */}
               <div className="pointer-events-none relative z-10 flex h-8 w-full items-center justify-center rounded-t-[18px] bg-[#4C8F4B] shadow-inner">
-                <span className="text-[11px] opacity-65">{'\uD83C\uDF3F'}</span>
+                <Leaf className="h-4 w-4 text-[#A9E8A0] opacity-75" strokeWidth={2.2} />
               </div>
               {pop && (
                 <span
@@ -195,7 +199,15 @@ export function SqueakyPopGame({ soundMuted, onReportHud, onFinishRound, onExit 
 
       {phase === 'ready' && (
         <div className="mt-2.5 w-full max-w-[330px] text-center">
-          <p className="text-[11px] font-bold text-[#7A5B43]">Tap {'\uD83E\uDD86'} +10, {'\uD83E\uDDB4'} +15, {'\uD83D\uDC51'} +30 &mdash; dodge {'\uD83D\uDC1D'} {'\uD83C\uDF36\uFE0F'}!</p>
+          <p className="flex flex-wrap items-center justify-center gap-1 text-[11px] font-bold text-[#7A5B43]">
+            <span>Tap</span>
+            <GameIcon src={MINIGAME_ICON_PATHS.duck} size={15} /><span>+10</span>
+            <GameIcon src={FOOD_ICON_PATHS.bone} size={15} /><span>+15</span>
+            <GameIcon src={GAME_ICONS.crown} size={15} /><span>+30</span>
+            <span>&mdash; dodge</span>
+            <GameIcon src={MINIGAME_ICON_PATHS.bee} size={15} />
+            <GameIcon src={MINIGAME_ICON_PATHS.chili} size={15} />
+          </p>
           <button
             type="button" onClick={startRound}
             className="mt-2 w-full rounded-xl py-2.5 text-[13px] font-extrabold text-white shadow-sm active:scale-[0.97]"

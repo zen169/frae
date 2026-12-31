@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tpBg" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6F8E2"/>
+      <stop offset="100%" stop-color="#A6DA9C"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="52" height="52" rx="14" fill="url(#tpBg)" stroke="#3D6B3D" stroke-width="2.6"/>
+  <!-- Subtle grass tile seams -->
+  <path d="M24 8 V56 M40 8 V56 M8 24 H56 M8 40 H56" stroke="#83B87A" stroke-width="1.4" opacity="0.6"/>
+  <!-- Glowing garden pipe path -->
+  <path d="M10 18 H28 C31.5 18 32 20 32 24 V42 C32 45 34 46 38 46 H54" stroke="#2D8A62" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 18 H28 C31.5 18 32 20 32 24 V42 C32 45 34 46 38 46 H54" stroke="#FBE082" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Tiny bonus berry center dot -->
+  <circle cx="32" cy="32" r="6.8" fill="#FFE6EE" stroke="#D9537A" stroke-width="2.2"/>
+  <circle cx="32" cy="32.6" r="3.4" fill="#EE4C73"/>
+  <path d="M32 29.5 V27.5" stroke="#489C56" stroke-width="2" stroke-linecap="round"/>
+  <!-- Start dot & Goal bone badge -->
+  <circle cx="14" cy="18" r="5" fill="#46BE88" stroke="#FFFFFF" stroke-width="2"/>
+  <circle cx="50" cy="46" r="6" fill="#FFE69A" stroke="#7A4C18" stroke-width="2"/>
+  <circle cx="50" cy="46" r="2.2" fill="#FFFDF5"/>
+</svg>
+

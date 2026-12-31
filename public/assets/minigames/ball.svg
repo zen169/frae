@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="blBase" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#A6E6FF"/>
+      <stop offset="55%" stop-color="#4FA8EB"/>
+      <stop offset="100%" stop-color="#286DA8"/>
+    </radialGradient>
+    <clipPath id="blClip"><circle cx="32" cy="31" r="22"/></clipPath>
+  </defs>
+  <ellipse cx="32" cy="56" rx="16" ry="3.2" fill="#2A3E52" opacity="0.2"/>
+  <circle cx="32" cy="31" r="22" fill="url(#blBase)" stroke="#244869" stroke-width="2.6"/>
+  <g clip-path="url(#blClip)">
+    <!-- Bouncy yellow & coral curved panels -->
+    <path d="M12 10 C22 22 22 42 12 54 L28 54 C36 40 36 24 28 10 Z" fill="#FFE070" opacity="0.9"/>
+    <path d="M36 10 C44 24 44 40 36 54 L54 54 C54 38 54 22 54 10 Z" fill="#F67E98" opacity="0.88"/>
+    <!-- Center crisp white button -->
+    <circle cx="32" cy="31" r="6" fill="#FFFDF8" stroke="#244869" stroke-width="2.2"/>
+    <!-- Glossy arc shine -->
+    <path d="M16 24 C17.5 17 22.5 13 28.5 12" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity="0.82"/>
+  </g>
+  <circle cx="32" cy="31" r="22" stroke="#244869" stroke-width="2.6"/>
+</svg>
+

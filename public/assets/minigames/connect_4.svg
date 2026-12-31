@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="c4Board" x1="8" y1="12" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7B987"/>
+      <stop offset="100%" stop-color="#B9824E"/>
+    </linearGradient>
+    <radialGradient id="c4Gold" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFF2A8"/>
+      <stop offset="100%" stop-color="#E6A129"/>
+    </radialGradient>
+    <radialGradient id="c4Pink" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFD6E4"/>
+      <stop offset="100%" stop-color="#E4648E"/>
+    </radialGradient>
+  </defs>
+  <!-- Stand feet -->
+  <rect x="6" y="48" width="9" height="8" rx="3" fill="#9A6638" stroke="#5A391E" stroke-width="2"/>
+  <rect x="49" y="48" width="9" height="8" rx="3" fill="#9A6638" stroke="#5A391E" stroke-width="2"/>
+  <!-- Board body -->
+  <rect x="8" y="13" width="48" height="40" rx="10" fill="url(#c4Board)" stroke="#5A391E" stroke-width="2.6"/>
+  <!-- Row 1 holes -->
+  <circle cx="19" cy="23" r="5" fill="#704B2D" stroke="#5A391E" stroke-width="1.4"/>
+  <circle cx="32" cy="23" r="5" fill="#704B2D" stroke="#5A391E" stroke-width="1.4"/>
+  <circle cx="45" cy="23" r="5" fill="url(#c4Gold)" stroke="#6B4414" stroke-width="1.8"/>
+  <!-- Row 2 holes -->
+  <circle cx="19" cy="34.5" r="5" fill="url(#c4Pink)" stroke="#6E2842" stroke-width="1.8"/>
+  <circle cx="32" cy="34.5" r="5" fill="url(#c4Gold)" stroke="#6B4414" stroke-width="1.8"/>
+  <circle cx="45" cy="34.5" r="5" fill="url(#c4Pink)" stroke="#6E2842" stroke-width="1.8"/>
+  <!-- Row 3 holes -->
+  <circle cx="19" cy="46" r="5" fill="url(#c4Gold)" stroke="#6B4414" stroke-width="1.8"/>
+  <circle cx="32" cy="46" r="5" fill="url(#c4Pink)" stroke="#6E2842" stroke-width="1.8"/>
+  <circle cx="45" cy="46" r="5" fill="url(#c4Gold)" stroke="#6B4414" stroke-width="1.8"/>
+  <!-- Diagonal glowing connect-line cue -->
+  <path d="M19 46 L45 23" stroke="#FFF9CC" stroke-width="2.6" stroke-linecap="round" opacity="0.65"/>
+  <!-- Falling gold chip above board -->
+  <circle cx="32" cy="7.5" r="5.5" fill="url(#c4Gold)" stroke="#6B4414" stroke-width="2"/>
+  <path d="M29.8 5.8 C30.8 4.8 32.4 4.8 33.4 5.5" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+</svg>
+

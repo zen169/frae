@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="beBody" x1="16" y1="22" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF08A"/>
+      <stop offset="55%" stop-color="#F8C236"/>
+      <stop offset="100%" stop-color="#D9941A"/>
+    </linearGradient>
+    <linearGradient id="beWing" x1="20" y1="8" x2="44" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D9F1FF"/>
+    </linearGradient>
+  </defs>
+  <!-- Cute fluttering translucent wings -->
+  <ellipse cx="26" cy="20" rx="9" ry="12" transform="rotate(-24 26 20)" fill="url(#beWing)" stroke="#618AA6" stroke-width="2"/>
+  <ellipse cx="38" cy="19" rx="8.5" ry="11.5" transform="rotate(20 38 19)" fill="url(#beWing)" stroke="#618AA6" stroke-width="2"/>
+  <!-- Tiny rear stinger -->
+  <path d="M12 37 L5.5 38.5 L12.5 41.5 Z" fill="#463126" stroke="#2D1E16" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Plump striped bee body -->
+  <ellipse cx="33" cy="38" rx="20" ry="14.5" fill="url(#beBody)" stroke="#463126" stroke-width="2.6"/>
+  <!-- Bold cocoa stripes -->
+  <path d="M22 25.5 C20 33.5 20 42.5 22 50.5" stroke="#463126" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M32.5 24 C31 33 31 43 32.5 52" stroke="#463126" stroke-width="6.5" stroke-linecap="round"/>
+  <!-- Mischievous cute face -->
+  <path d="M40.5 31.8 L45.5 33.8" stroke="#463126" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="43.5" cy="36.2" r="2.5" fill="#2D1E16"/>
+  <circle cx="44.2" cy="35.5" r="0.8" fill="#FFFFFF"/>
+  <ellipse cx="42" cy="41.5" rx="2.5" ry="1.4" fill="#F89AA0" opacity="0.62"/>
+  <path d="M46.5 41.2 Q48.2 42.8 50 40.8" stroke="#463126" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Glossy sheen -->
+  <path d="M24 29 C28 26.8 33 26.5 37 27.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.62"/>
+</svg>
+

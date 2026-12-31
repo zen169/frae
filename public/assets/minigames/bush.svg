@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bsMain" x1="12" y1="16" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A6E694"/>
+      <stop offset="52%" stop-color="#5EB662"/>
+      <stop offset="100%" stop-color="#357A3F"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="54" rx="23" ry="3.8" fill="#2A4A2E" opacity="0.2"/>
+  <path
+    d="M12 50 C6.5 48.5 5.5 39.5 10.5 34.5 C9.5 26 16.5 20.5 23.5 22.8 C25.5 14 38.5 12 42 20.8 C49.5 19.5 56 26.2 53.5 34 C58.5 38.5 57.5 48.5 51 50 Z"
+    fill="url(#bsMain)"
+    stroke="#25542C"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <!-- Soft lighter leaf puffs -->
+  <circle cx="24" cy="30" r="6.5" fill="#C4F2B3" opacity="0.45"/>
+  <circle cx="38" cy="28" r="5.5" fill="#C4F2B3" opacity="0.42"/>
+  <!-- Cute tiny pink garden blossoms -->
+  <g>
+    <circle cx="21" cy="39" r="3.6" fill="#FFC2D4" stroke="#8C3A52" stroke-width="1.2"/>
+    <circle cx="21" cy="39" r="1.4" fill="#FFE68C"/>
+    <circle cx="43" cy="36" r="3.4" fill="#FFF3BA" stroke="#9E731A" stroke-width="1.2"/>
+    <circle cx="43" cy="36" r="1.3" fill="#FF9EB0"/>
+  </g>
+</svg>
+

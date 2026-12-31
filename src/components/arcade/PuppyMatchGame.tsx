@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Star } from 'lucide-react';
 import { calcPuppyMatchCoins, calcPuppyMatchStars, PUPPY_MATCH_CONFIG } from '../../config/arcadeConfig';
+import { GAME_ICONS } from '../../utils/iconRegistry';
 import { playSound } from '../../utils/sound';
+import { GameIcon } from '../shared/GameIcon';
 import { SoloWinCard } from './SoloWinCard';
 
 interface PuppyMatchGameProps {
@@ -11,7 +13,7 @@ interface PuppyMatchGameProps {
   onExit: () => void;
 }
 
-interface MatchCard { id: number; icon: string; matched: boolean; }
+interface MatchCard { id: number; pairId: string; label: string; iconPath: string; matched: boolean; }
 
 function createDeck(): MatchCard[] {
   const doubled = [...PUPPY_MATCH_CONFIG.icons, ...PUPPY_MATCH_CONFIG.icons];
@@ -19,7 +21,7 @@ function createDeck(): MatchCard[] {
     const j = Math.floor(Math.random() * (i + 1));
     const tmp = doubled[i]; doubled[i] = doubled[j]; doubled[j] = tmp;
   }
-  return doubled.map((icon, id) => ({ id, icon, matched: false }));
+  return doubled.map((entry, id) => ({ id, pairId: entry.id, label: entry.label, iconPath: entry.iconPath, matched: false }));
 }
 
 /** 4×4 (8-pair) Puppy Match memory game with smooth CSS 3D flip & 600ms mismatch click-lock. */
@@ -55,7 +57,7 @@ export function PuppyMatchGame({ soundMuted, onReportHud, onFinishRound, onExit 
     const nextMoves = moves + 1;
     setMoves(nextMoves);
     const [a, b] = nextFlipped;
-    if (deck[a].icon === deck[b].icon) {
+    if (deck[a].pairId === deck[b].pairId) {
       playSound('catch', soundMuted);
       const nextDeck = deck.map((c, i) => (i === a || i === b ? { ...c, matched: true } : c));
       setDeck(nextDeck);
@@ -66,7 +68,7 @@ export function PuppyMatchGame({ soundMuted, onReportHud, onFinishRound, onExit 
         const stars = calcPuppyMatchStars(nextMoves);
         const coins = calcPuppyMatchCoins(stars);
         timerRef.current = window.setTimeout(() => {
-          const msg = `matched all pairs in ${nextMoves} moves (${stars}\u2605, +\u20B1${coins})`;
+          const msg = `matched all pairs in ${nextMoves} moves (${stars} star${stars === 1 ? '' : 's'}, +\u20B1${coins})`;
           const res = onFinishRound(stars, coins, PUPPY_MATCH_CONFIG.happiness, msg);
           playSound('levelup', soundMuted);
           setWinInfo({ stars, coins: res.coinsEarned, xp: res.xpEarned, happy: res.happinessGained });
@@ -101,24 +103,24 @@ export function PuppyMatchGame({ soundMuted, onReportHud, onFinishRound, onExit 
             <button
               key={card.id} type="button" onClick={() => handleFlip(idx)}
               disabled={locked || card.matched}
-              aria-label={isOpen ? `Card ${card.icon}` : 'Hidden memory card'}
+              aria-label={isOpen ? `Card ${card.label}` : 'Hidden memory card'}
               className="match-card-scene aspect-square cursor-pointer focus:outline-none disabled:cursor-default"
             >
               <div className={`match-card-inner ${isOpen ? 'is-flipped' : ''}`}>
                 {/* Back */}
                 <div
-                  className="match-card-face flex items-center justify-center rounded-2xl border-2 border-[#D882A2] text-xl shadow-sm"
+                  className="match-card-face flex items-center justify-center rounded-2xl border-2 border-[#D882A2] shadow-sm"
                   style={{ background: 'linear-gradient(135deg, #F6B3C9 0%, #DF7A99 100%)' }}
                 >
-                  <span className="opacity-85">{'\uD83D\uDC3E'}</span>
+                  <GameIcon src={GAME_ICONS.paw} size={28} className="opacity-85" />
                 </div>
                 {/* Front */}
                 <div
-                  className={`match-card-face match-card-front flex items-center justify-center rounded-2xl border-2 text-3xl shadow-sm ${
+                  className={`match-card-face match-card-front flex items-center justify-center rounded-2xl border-2 p-1 shadow-sm ${
                     card.matched ? 'border-[#57B385] bg-[#E8FCF1]' : 'border-[#E6C39A] bg-[#FFFBF4]'
                   }`}
                 >
-                  {card.icon}
+                  <GameIcon src={card.iconPath} size={42} />
                 </div>
               </div>
             </button>
@@ -128,7 +130,10 @@ export function PuppyMatchGame({ soundMuted, onReportHud, onFinishRound, onExit 
 
       {!winInfo ? (
         <div className="mt-2.5 flex w-full max-w-[324px] items-center justify-between gap-2">
-          <p className="text-[11px] font-bold text-[#7A5B43]">Find all 8 pairs for 3 {'\u2605'}!</p>
+          <p className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7A5B43]">
+            <span>Find all 8 pairs for 3</span>
+            <Star className="h-3 w-3 fill-[#F5B027] text-[#C9830C]" />
+          </p>
           <button
             type="button" onClick={resetGame}
             className="flex shrink-0 items-center gap-1 rounded-xl border border-[#DFC4A6] bg-[#FFF5E7] px-3 py-1.5 text-[11px] font-extrabold text-[#6D4C32] active:scale-95"

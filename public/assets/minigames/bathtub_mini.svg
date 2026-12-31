@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="btBody" x1="10" y1="28" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#E6F5FA"/>
+      <stop offset="100%" stop-color="#C2E4F0"/>
+    </linearGradient>
+    <linearGradient id="btRim" x1="6" y1="28" x2="58" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9BE6FF"/>
+      <stop offset="100%" stop-color="#51B8E0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="22" ry="3.2" fill="#2A4E5E" opacity="0.18"/>
+  <!-- Cute rounded faucet pipe -->
+  <path d="M13 31 V16 C13 11 19 10 21 15 V17" stroke="#A6BAC6" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M13 31 V16 C13 11 19 10 21 15 V17" stroke="#E4EEF2" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Fluffy bath bubbles -->
+  <g fill="#FFFFFF" stroke="#76BDD6" stroke-width="1.8">
+    <circle cx="24" cy="28" r="7.5"/>
+    <circle cx="34" cy="25" r="8.8"/>
+    <circle cx="44" cy="28.5" r="7"/>
+    <circle cx="48" cy="18" r="3.4"/>
+    <circle cx="40" cy="12" r="2.6"/>
+  </g>
+  <!-- Little claw feet -->
+  <rect x="14.5" y="48" width="6" height="6.5" rx="2.5" fill="#F2B854" stroke="#6B4416" stroke-width="1.8"/>
+  <rect x="43.5" y="48" width="6" height="6.5" rx="2.5" fill="#F2B854" stroke="#6B4416" stroke-width="1.8"/>
+  <!-- Porcelain tub body -->
+  <path d="M9 32 H55 L52 43 C50.5 48.5 46 51 40 51 H24 C18 51 13.5 48.5 12 43 Z" fill="url(#btBody)" stroke="#3B5B6E" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Aqua decorative stripe -->
+  <path d="M11 41 H53" stroke="#78D4B8" stroke-width="3.6"/>
+  <!-- Rounded top lip -->
+  <rect x="6" y="29" width="52" height="6.5" rx="3.2" fill="url(#btRim)" stroke="#325568" stroke-width="2.2"/>
+  <path d="M13 31.2 H32" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+</svg>
+

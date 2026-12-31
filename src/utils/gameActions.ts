@@ -126,7 +126,7 @@ export function applyArcadeGameAction(prev: GameState, input: ArcadeRewardInput,
   const arcadeHighScores = { ...base.arcadeHighScores, [input.gameId]: nextScore };
 
   let log = base.activityLog;
-  if (input.activityMessage) log = appendActivity(log, 'arcade', actor, 'lucide:gamepad', input.activityMessage, now);
+  if (input.activityMessage) log = appendActivity(log, 'arcade', actor, cfg.iconPath, input.activityMessage, now);
   else if (isNewBest) log = appendActivity(log, 'arcade', actor, '/assets/icons/trophy.svg', `new best in ${cfg.title}: ${input.scoreOrWins} pts!`, now);
 
   const activeMultiplayer = input.multiplayerSession && !input.isBot

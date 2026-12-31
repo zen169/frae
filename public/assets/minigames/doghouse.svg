@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="dhRoof" x1="10" y1="10" x2="54" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D2B9FA"/>
+      <stop offset="55%" stop-color="#9B7CD6"/>
+      <stop offset="100%" stop-color="#6F51A8"/>
+    </linearGradient>
+    <linearGradient id="dhWall" x1="16" y1="26" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="100%" stop-color="#F2DEC6"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="55" rx="22" ry="3.4" fill="#4A2E1E" opacity="0.2"/>
+  <!-- Wooden cabin walls -->
+  <path d="M14 27 L32 13 L50 27 V51 C50 53.2 48.2 54.5 46 54.5 H18 C15.8 54.5 14 53.2 14 51 Z" fill="url(#dhWall)" stroke="#5A3924" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Plank lines -->
+  <path d="M15 37 H49 M15 46 H49" stroke="#DFC7AB" stroke-width="1.4"/>
+  <!-- Cozy pitched roof -->
+  <path d="M6.5 30 L32 9.5 L57.5 30 C58.5 30.8 58 32.5 56.5 32.5 H51 L32 17 L13 32.5 H7.5 C6 32.5 5.5 30.8 6.5 30 Z" fill="url(#dhRoof)" stroke="#48326E" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Arched doorway -->
+  <path d="M23.5 54.5 V42 C23.5 36.8 27.2 33.5 32 33.5 C36.8 33.5 40.5 36.8 40.5 42 V54.5 Z" fill="#5D3C2B" stroke="#3F271B" stroke-width="2.1"/>
+  <!-- Mini bone nameplate -->
+  <g transform="translate(32 25.5)" fill="#FFE599" stroke="#6B4416" stroke-width="1.4">
+    <circle cx="-6" cy="-1.6" r="2"/><circle cx="-6" cy="1.6" r="2"/>
+    <circle cx="6" cy="-1.6" r="2"/><circle cx="6" cy="1.6" r="2"/>
+    <rect x="-5.8" y="-1.7" width="11.6" height="3.4" stroke="none"/>
+    <path d="M-4.6 -1.6 H4.6 M-4.6 1.6 H4.6"/>
+  </g>
+</svg>
+

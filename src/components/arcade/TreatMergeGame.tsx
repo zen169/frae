@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import { calcTreatMergeCoins, getMergeTileMeta, TREAT_MERGE_CONFIG } from '../../config/arcadeConfig';
 import { playSound } from '../../utils/sound';
 import { applyTreatMergeMove, createInitialTreatMerge, type MergeDirection, type TreatMergeState } from '../../utils/treatMergeLogic';
+import { GameIcon } from '../shared/GameIcon';
 import { SoloWinCard } from './SoloWinCard';
 
 export interface SoloCompletionSummary {
@@ -46,7 +47,7 @@ export function TreatMergeGame({ soundMuted, onReportHud, onFinishRound, onExit 
     setSummary({
       coinsEarned: res.coinsEarned, xpEarned: res.xpEarned, happinessGained: res.happinessGained,
       headline: reason === 'gameover' ? 'Board Full!' : coins > 0 ? 'Cashed Out!' : 'Round Ended',
-      detail: `Score ${stateToClaim.score.toLocaleString()} \u2022 Top: ${meta.emoji} ${meta.label}`
+      detail: `Score ${stateToClaim.score.toLocaleString()} \u2022 Top: ${meta.label}`
     });
   }, [onFinishRound, soundMuted]);
 
@@ -82,8 +83,9 @@ export function TreatMergeGame({ soundMuted, onReportHud, onFinishRound, onExit 
   return (
     <div className="flex flex-col items-center px-3.5 pb-3.5 pt-2.5">
       <div className="mb-2 flex w-full max-w-[324px] items-center justify-between gap-2 text-[11px] font-extrabold">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0CF] px-2.5 py-1 text-[#825115]">
-          {maxMeta.emoji} Top: {maxMeta.label} ({game.maxTile})
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0CF] px-2.5 py-1 text-[#825115]">
+          <GameIcon src={maxMeta.iconPath} size={17} />
+          <span>Top: {maxMeta.label} ({game.maxTile})</span>
         </span>
         <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F5E9] px-2.5 py-1 text-[#216B4C]">
           {projectedCoins > 0 ? `Cash out: \u20B1${projectedCoins}` : `${Math.max(0, minScore - game.score)} pts to \u20B1`}
@@ -131,7 +133,7 @@ export function TreatMergeGame({ soundMuted, onReportHud, onFinishRound, onExit 
                     isMerged ? 'arcade-merge-pop' : isSpawn ? 'arcade-mark-pop' : ''
                   }`}
                 >
-                  <span className="text-[26px] sm:text-[28px]">{meta.emoji}</span>
+                  <GameIcon src={meta.iconPath} size={34} />
                   <span className="mt-0.5 text-[11px] font-extrabold tabular-nums" style={{ color: meta.text }}>{val}</span>
                 </div>
               )}

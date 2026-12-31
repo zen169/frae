@@ -39,3 +39,29 @@ export const FOOD_ICON_PATHS = {
   pupcake: '/assets/foods/pupcake.svg'
 } as const;
 
+export const MINIGAME_ICON_PATHS = {
+  vanishingTtt: '/assets/minigames/vanishing_ttt.svg',
+  connect4: '/assets/minigames/connect_4.svg',
+  treatMerge: '/assets/minigames/treat_merge.svg',
+  treatPath: '/assets/minigames/treat_path.svg',
+  unblockFreya: '/assets/minigames/unblock_freya.svg',
+  shellGame: '/assets/minigames/shell_game.svg',
+  squeakyPop: '/assets/minigames/squeaky_pop.svg',
+  puppyMatch: '/assets/minigames/puppy_match.svg',
+  freyaFace: '/assets/minigames/freya_face.svg',
+  tokenBone: '/assets/minigames/token_bone.svg',
+  tokenHeart: '/assets/minigames/token_heart.svg',
+  bowl: '/assets/minigames/bowl.svg',
+  crate: '/assets/minigames/crate.svg',
+  doghouse: '/assets/minigames/doghouse.svg',
+  bench: '/assets/minigames/bench.svg',
+  exitGate: '/assets/minigames/exit_gate.svg',
+  duck: '/assets/minigames/duck.svg',
+  bee: '/assets/minigames/bee.svg',
+  chili: '/assets/minigames/chili.svg',
+  bush: '/assets/minigames/bush.svg',
+  teddy: '/assets/minigames/teddy.svg',
+  ball: '/assets/minigames/ball.svg',
+  bathtubMini: '/assets/minigames/bathtub_mini.svg'
+} as const;
+
