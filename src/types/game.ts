@@ -1,10 +1,17 @@
-import type { ActivityItem } from './couple';
+import type { ActivityItem, MultiplayerSession } from './couple';
 
 export type {
   ActivityItem,
   ActivityKind,
+  ArcadeCategory,
+  ArcadeGameId,
   CouplePlayer,
   DeviceProfile,
+  MultiplayerExtra,
+  MultiplayerGameId,
+  MultiplayerSession,
+  MultiplayerStatus,
+  SoloGameId,
   SyncStatus
 } from './couple';
 
@@ -14,7 +21,6 @@ export type {
   FoodCategory,
   FoodItem,
   FoodStoreCategoryDef,
-  MiniGameItemConfig,
   ParticleItem,
   ShopItem,
   ShopTab,
@@ -124,7 +130,8 @@ export interface GameState {
   xp: number;
   level: number;
   claimedLevelRewards: number[];
-  highScore: number;
+  arcadeHighScores: Record<string, number>;
+  activeMultiplayer: MultiplayerSession | null;
   needs: PetNeeds;
   isSleeping: boolean;
   lastUpdatedAt: number;

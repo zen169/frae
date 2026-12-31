@@ -34,16 +34,6 @@ export interface ShopItem {
   accentColor?: string;
 }
 
-export interface MiniGameItemConfig {
-  id: string;
-  name: string;
-  emoji: string;
-  points: number;
-  isHazard: boolean;
-  weight: number;
-  sizePx: number;
-}
-
 export interface ParticleItem {
   id: number;
   emoji: string;

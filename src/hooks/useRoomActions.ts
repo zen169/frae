@@ -8,6 +8,7 @@ import { THEME_CONFIG } from '../config/themeConfig';
 import type { RewardResult, useGameState } from './useGameState';
 import type { useRoomEffects } from './useRoomEffects';
 import type { ActionBarItem, AffectionType, ShopItem, StickyNoteColor, TouchPart } from '../types/game';
+import type { ArcadeRewardInput } from '../utils/gameActions';
 import { playSound } from '../utils/sound';
 
 interface UseRoomActionsParams {
@@ -145,10 +146,9 @@ export function useRoomActions({
     }
   }, [closeOverlays, fx, gs, setBathMode, setHappyPulseId, setShowPlay, showRewardToast, soundMuted]);
 
-  const handleMiniGameComplete = useCallback((score: number, coins: number, xp: number) => {
-    const res = gs.finishMiniGame(score, coins, xp);
-    return { isNewBest: res.isNewBest, xpEarned: res.xpEarned };
-  }, [gs.finishMiniGame]);
+  const handleArcadeReward = useCallback((input: ArcadeRewardInput) => {
+    return gs.finishArcadeGame(input);
+  }, [gs.finishArcadeGame]);
 
   const handleReviveStreak = useCallback(() => {
     const res = gs.reviveStreak();
@@ -168,6 +168,6 @@ export function useRoomActions({
   return {
     handleTouchPart, handleBuyFood, handleFeedFromInventory, handlePopBubble, handleCompleteToiletBooth, handleCompleteBath,
     handleClaimLevelReward, handleBuyOrEquip, handleSendAffection, handleSaveNote, handleSelectAction,
-    handleMiniGameComplete, handleReviveStreak, handleStartFreshStreak
+    handleArcadeReward, handleReviveStreak, handleStartFreshStreak
   };
 }

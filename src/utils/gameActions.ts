@@ -1,6 +1,6 @@
+import { getArcadeGame } from '../config/arcadeConfig';
 import { GAME_CONFIG, xpFromStatGain } from '../config/gameConfig';
-import { MINIGAME_CONFIG } from '../config/minigameConfig';
-import type { AffectionEvent, AffectionType, FoodItem, GameState, StickyNoteColor, TouchPart } from '../types/game';
+import type { AffectionEvent, AffectionType, ArcadeGameId, FoodItem, GameState, MultiplayerSession, StickyNoteColor, TouchPart } from '../types/game';
 import { appendActivity, applyElapsedDecay, applyElapsedDecayWithRewards, applyXpAndLevel, clampNeed, computeCompositeHygiene } from './gameStateHelpers';
 import { dismissBrokenStreak, recordStreakAction, reviveBrokenStreak } from './streakHelpers';
 
@@ -96,15 +96,49 @@ export function applySleepAction(prev: GameState, actor: string, now: number) {
   return { next: { ...base, isSleeping, activityLog: log, lastUpdatedAt: now }, isSleeping };
 }
 
-export function applyMiniGameAction(prev: GameState, score: number, coinsEarned: number, _rawXp: number, actor: string, now: number) {
+export interface ArcadeRewardInput {
+  gameId: ArcadeGameId;
+  /** Best score for solo games, or `1` to increment human win counter for 2-player games. */
+  scoreOrWins: number;
+  coinsEarned?: number;
+  happinessGain?: number;
+  activityMessage?: string;
+  /** When finalizing a live multiplayer match, atomically marks `rewardClaimed: true`. */
+  multiplayerSession?: MultiplayerSession;
+  isBot?: boolean;
+}
+
+/** Generalized arcade reward action (enforces `coins: 0` on all 2-player games, even vs Bot). */
+export function applyArcadeGameAction(prev: GameState, input: ArcadeRewardInput, actor: string, now: number) {
   const { state: base, leveledUp: sl } = applyElapsedDecayWithRewards(prev, now);
-  const isNewBest = score > base.highScore;
-  const happiness = clampNeed(base.needs.happiness + MINIGAME_CONFIG.happinessBoost);
+  const cfg = getArcadeGame(input.gameId);
+  const isMultiplayer = cfg.category === 'multiplayer';
+  const coinsEarned = isMultiplayer ? 0 : Math.max(0, Math.floor(input.coinsEarned ?? cfg.rewards.coins));
+  const rawHappy = input.happinessGain ?? cfg.rewards.happiness;
+  const happiness = clampNeed(base.needs.happiness + rawHappy);
+  const happinessGained = Math.max(0, Math.round(happiness - base.needs.happiness));
   const xpEarned = xpFromStatGain(Math.max(0, happiness - base.needs.happiness), GAME_CONFIG.xpPerStatPoint.happiness);
   const prog = applyXpAndLevel(base, xpEarned, coinsEarned);
-  const log = isNewBest ? appendActivity(base.activityLog, 'minigame', actor, '\uD83C\uDFC6', `new high score: ${score} pts!`, now) : base.activityLog;
-  const next: GameState = { ...base, coins: prog.coins, xp: prog.xp, level: prog.level, highScore: Math.max(base.highScore, score), activityLog: log, lastUpdatedAt: now, needs: { ...base.needs, happiness } };
-  return { next, result: { coinsEarned, xpEarned, isNewBest, leveledUp: sl || prog.leveledUp, newLevel: prog.newLevel } };
+
+  const prevScore = base.arcadeHighScores[input.gameId] ?? 0;
+  const nextScore = isMultiplayer ? prevScore + Math.max(0, Math.floor(input.scoreOrWins)) : Math.max(prevScore, Math.floor(input.scoreOrWins));
+  const isNewBest = !isMultiplayer && input.scoreOrWins > prevScore;
+  const arcadeHighScores = { ...base.arcadeHighScores, [input.gameId]: nextScore };
+
+  let log = base.activityLog;
+  if (input.activityMessage) log = appendActivity(log, 'arcade', actor, cfg.icon, input.activityMessage, now);
+  else if (isNewBest) log = appendActivity(log, 'arcade', actor, '\uD83C\uDFC6', `new best in ${cfg.title}: ${input.scoreOrWins} pts!`, now);
+
+  const activeMultiplayer = input.multiplayerSession && !input.isBot
+    ? { ...input.multiplayerSession, rewardClaimed: true, updatedAt: now, extra: { ...input.multiplayerSession.extra, xpEarned, happinessGained } }
+    : base.activeMultiplayer;
+
+  const next: GameState = {
+    ...base, coins: prog.coins, xp: prog.xp, level: prog.level,
+    arcadeHighScores, activeMultiplayer, activityLog: log, lastUpdatedAt: now,
+    needs: { ...base.needs, happiness }
+  };
+  return { next, result: { coinsEarned, xpEarned, happinessGained, isNewBest, leveledUp: sl || prog.leveledUp, newLevel: prog.newLevel } };
 }
 
 export function applyStickyNoteAction(prev: GameState, text: string, color: StickyNoteColor, actor: string, now: number): GameState {

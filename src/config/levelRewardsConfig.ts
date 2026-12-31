@@ -12,7 +12,7 @@ export interface LevelReward {
   emoji: string;
   /** Bonus ₱ granted when claimed (only when `kind === 'coins'`). */
   coins?: number;
-  /** Set `true` on the level that unlocks "Catch the Treats" (`kind === 'game'`). */
+  /** Set `true` on the level that unlocks "Arcade Games" (`kind === 'game'`). */
   unlockGame?: boolean;
   /** Pose command (or pair like Lay & Sleep) unlocked at this level (`kind === 'command'`). */
   unlockCommand?: PoseCommand | readonly PoseCommand[];
@@ -37,7 +37,7 @@ export const LEVEL_REWARDS_CONFIG = {
 
 export const LEVEL_REWARDS: readonly LevelReward[] = [
   { level: 2, kind: 'coins', title: '+₱40 Coins', emoji: '\uD83E\uDE99', coins: 40 },
-  { level: 3, kind: 'game', title: 'Catch the Treats', emoji: '\uD83C\uDFAE', unlockGame: true },
+  { level: 3, kind: 'game', title: 'Arcade Games', emoji: '\uD83C\uDFAE', unlockGame: true },
   { level: 4, kind: 'food', title: 'Berry Pup-Cup', emoji: '\uD83E\uDD64', unlockFood: 'pupcup' },
   { level: 5, kind: 'command', title: 'Lay & Sleep', emoji: '\u2601\uFE0F', unlockCommand: ['lay', 'sleep'] },
   { level: 6, kind: 'item', title: 'Sky Collar', emoji: '\uD83D\uDC99', freeItemId: 'collar_sky' },
@@ -88,7 +88,7 @@ export function getUnclaimedRewardCount(level: number, claimed: readonly number[
   return count;
 }
 
-/** Level required to unlock the "Catch the Treats" mini-game (defaults to 1 if unconfigured). */
+/** Level required to unlock Arcade Games (defaults to 1 if unconfigured). */
 export function getGameUnlockLevel(): number {
   const entry = LEVEL_REWARDS.find((r) => r.unlockGame);
   return entry ? entry.level : 1;

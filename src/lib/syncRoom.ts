@@ -53,3 +53,20 @@ export async function pushRoomState(state: GameState): Promise<void> {
   }
 }
 
+/** Push a targeted partial update (e.g. live multiplayer moves/invites) without stomping unrelated fields. */
+export async function pushRoomPatch(patch: Partial<GameState>): Promise<void> {
+  const ref = getRoomDocRef();
+  if (!ref) return;
+
+  try {
+    const clean = JSON.parse(JSON.stringify(patch)) as Partial<GameState>;
+    delete clean.soundMuted;
+    delete clean.bgmMuted;
+    delete clean.bgmVolume;
+    delete clean.sfxVolume;
+    await setDoc(ref, clean, { merge: true });
+  } catch (err) {
+    console.warn('[Frae] Failed to push room patch to Firestore:', err);
+  }
+}
+

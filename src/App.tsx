@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArcadeHubModal } from './components/arcade/ArcadeHubModal';
+import { MultiplayerGameModal } from './components/arcade/MultiplayerGameModal';
+import { MultiplayerInviteBanner } from './components/arcade/MultiplayerInviteBanner';
+import { MultiplayerWaitingModal } from './components/arcade/MultiplayerWaitingModal';
 import { BathOverlay } from './components/bath/BathOverlay';
 import { DecorateOverlay } from './components/decorate/DecorateOverlay';
 import { ActionBar } from './components/hud/ActionBar';
@@ -12,7 +16,6 @@ import { KitchenFoodTray } from './components/kitchen/KitchenFoodTray';
 import { ActivityLogModal } from './components/modals/ActivityLogModal';
 import { LevelRoadmapModal } from './components/modals/LevelRoadmapModal';
 import { LevelUpOverlay } from './components/hud/LevelUpOverlay';
-import { MiniGameModal } from './components/modals/MiniGameModal';
 import { PlayerGateModal } from './components/modals/PlayerGateModal';
 import { RadioModal } from './components/modals/RadioModal';
 import { ReviveStreakModal } from './components/modals/ReviveStreakModal';
@@ -32,6 +35,7 @@ import { useAppUpdates } from './hooks/useAppUpdates';
 import { useBathSession } from './hooks/useBathSession';
 import { useGameState } from './hooks/useGameState';
 import { useMoodAudio } from './hooks/useMoodAudio';
+import { useMultiplayerGame } from './hooks/useMultiplayerGame';
 import { usePoseCommands } from './hooks/usePoseCommands';
 import { useRoomActions } from './hooks/useRoomActions';
 import { useRoomEffects } from './hooks/useRoomEffects';
@@ -63,6 +67,10 @@ export function App() {
   const closeOverlays = useCallback(() => { setShowNote(false); setShowLog(false); setShowSettings(false); setShowRadio(false); setShowLevelRoadmap(false); setUiMode('room'); setDecorSlot(null); setDecorPreviewItemId(null); setBathMode(false); fx.clearBubbles(); }, [fx.clearBubbles]);
 
   const actions = useRoomActions({ gs, fx, soundMuted: state.soundMuted, setBathMode, setShowPlay, setHappyPulseId, setEatingTrigger, closeOverlays });
+  const mp = useMultiplayerGame({
+    activePlayer, syncedSession: state.activeMultiplayer, soundMuted: state.soundMuted,
+    onPatchMultiplayer: gs.patchMultiplayer, onFinishArcadeReward: actions.handleArcadeReward, onShowToast: fx.showToast
+  });
   const poseCmd = usePoseCommands({ soundMuted: state.soundMuted, showToast: fx.showToast, spawnEmojis: fx.spawnEmojis });
   const bath = useBathSession({ soundMuted: state.soundMuted, setUiMode, onFinishBath: actions.handleCompleteBath });
   const toilet = useToiletSequence({ activeRoom, soundMuted: state.soundMuted, onComplete: actions.handleCompleteToiletBooth });
@@ -119,7 +127,7 @@ export function App() {
   const isWardrobe = uiMode === 'wardrobe', isDecorate = uiMode === 'decorate', isFoodStore = uiMode === 'foodStore', isBath = uiMode === 'bath', isFullScreenOverlay = isWardrobe || isDecorate || isFoodStore, isModeOverlay = isFullScreenOverlay || isBath;
   const hasUnreadLog = Boolean(newestLog && newestLog.createdAt > lastReadLogAt && (!activePlayer || newestLog.actor !== activePlayer.name)), hasUnreadNote = Boolean(state.stickyNote.text.trim() && state.stickyNote.updatedAt > lastReadNoteAt && (!activePlayer || state.stickyNote.author !== activePlayer.name));
   const showRevive = Boolean(activePlayer && displayStreak.pendingBrokenCount && displayStreak.revivesLeft > 0), spotifyParsed = state.radioSpotifyUrl ? parseSpotifyEmbed(state.radioSpotifyUrl) : null;
-  const anyModal = showPlay || showNote || showLog || showSettings || showRadio || showSwitcher || showLevelRoadmap || showRevive || Boolean(gs.levelUpEvent) || Boolean(appUpdates.whatsNew) || !activePlayer;
+  const anyModal = showPlay || showNote || showLog || showSettings || showRadio || showSwitcher || showLevelRoadmap || showRevive || Boolean(gs.levelUpEvent) || Boolean(mp.liveGameSession) || Boolean(mp.waitingSession) || Boolean(appUpdates.whatsNew) || !activePlayer;
   useMoodAudio({ bgmMuted: state.bgmMuted, bgmVolume: state.bgmVolume, hasSpotifyRadio: Boolean(spotifyParsed), soundMuted: state.soundMuted, sfxVolume: state.sfxVolume, isSleeping: state.isSleeping, isWardrobe, uiMode, toiletPhase: toilet.toiletPhase, anyModal, needs: displayNeeds });
   const handleOpenRadio = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setShowRadio(true); }, [closeOverlays, state.soundMuted]), handleSetRadio = useCallback((url: string | null) => { gs.setRadioTrack(url); playSound('tap', state.soundMuted); fx.showToast(url ? 'Spotify Radio updated!' : 'Playing cozy game music!'); }, [fx.showToast, gs.setRadioTrack, state.soundMuted]);
   const effectiveWardrobe = isWardrobe ? { ...state.equippedWardrobe, [wardrobeCategory]: previewItemId } : state.equippedWardrobe, effectiveDecorByRoom = isDecorate && decorSlot ? { ...state.equippedDecorByRoom, [visualRoom]: { ...(state.equippedDecorByRoom[visualRoom] ?? {}), [decorSlot]: decorPreviewItemId } } : state.equippedDecorByRoom;
@@ -159,13 +167,16 @@ export function App() {
         {showLog && <ActivityLogModal items={state.activityLog} onClose={() => setShowLog(false)} />}
         {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} bgmMuted={state.bgmMuted} bgmVolume={state.bgmVolume} sfxVolume={state.sfxVolume} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onToggleBgmMute={gs.toggleBgmMute} onChangeBgmVolume={gs.setBgmVolume} onChangeSfxVolume={gs.setSfxVolume} onOpenWhatsNew={() => { playSound('tap', state.soundMuted); setShowSettings(false); appUpdates.openHistory(); }} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onClose={() => setShowSettings(false)} />}
         {appUpdates.whatsNew && activePlayer && <WhatsNewModal entries={appUpdates.whatsNew.entries} mode={appUpdates.whatsNew.mode} currentVersion={APP_VERSION} onDismiss={() => { playSound('tap', state.soundMuted); appUpdates.dismissWhatsNew(); }} />}
-        {showPlay && <MiniGameModal highScore={state.highScore} soundMuted={state.soundMuted} onComplete={actions.handleMiniGameComplete} onClose={() => setShowPlay(false)} />}
+        {mp.incomingInvite && <MultiplayerInviteBanner invite={mp.incomingInvite} onAccept={() => { closeOverlays(); setShowPlay(false); mp.acceptInvite(); }} onDecline={mp.declineInvite} />}
+        {showPlay && !mp.liveGameSession && !mp.waitingSession && <ArcadeHubModal partnerName={mp.partnerName} arcadeHighScores={state.arcadeHighScores} onInvitePartner={(id) => { setShowPlay(false); mp.invitePartner(id); }} onPlayVsBot={(id) => { setShowPlay(false); mp.playVsBot(id); }} onClose={() => setShowPlay(false)} />}
+        {mp.waitingSession && <MultiplayerWaitingModal session={mp.waitingSession} onCancel={mp.cancelWaiting} onPlayVsBot={(id) => { setShowPlay(false); mp.playVsBot(id); }} />}
+        {mp.liveGameSession && activePlayer && <MultiplayerGameModal session={mp.liveGameSession} myName={activePlayer.name} isBotMode={mp.isBotMode} onMove={mp.makeMove} onRematch={mp.rematch} onExit={mp.exitMatch} />}
         {showLevelRoadmap && <LevelRoadmapModal level={state.level} xp={state.xp} xpNeeded={gs.xpNeeded} xpProgress={xpProgress} claimedLevels={state.claimedLevelRewards} onClaimLevel={actions.handleClaimLevelReward} onClose={() => setShowLevelRoadmap(false)} />}
         {gs.levelUpEvent && activePlayer && <LevelUpOverlay event={gs.levelUpEvent} toXpProgress={xpProgress} frameRef={frameRef} levelBadgeRef={levelBadgeRef} soundMuted={state.soundMuted} hasUnclaimedReward={gs.unclaimedRewardCount > 0} onJoyPulse={() => setHappyPulseId((n) => n + 1)} onDone={gs.clearLevelUpEvent} />}
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}
         {!activePlayer && <PlayerGateModal mode="gate" currentPlayer={null} onUnlock={handleUnlockPlayer} />}
-        {!isFullScreenOverlay && <ActionBar level={state.level} activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} syncStatus={syncStatus} onOpenDecorate={handleOpenDecorate} onOpenMiniGame={() => { if (!isGameUnlocked(state.level)) return; playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
+        {!isFullScreenOverlay && <ActionBar level={state.level} activeRoom={activeRoom} isDecorateOpen={isDecorate} needs={displayNeeds} syncStatus={syncStatus} onOpenDecorate={handleOpenDecorate} onOpenArcade={() => { if (!isGameUnlocked(state.level)) return; playSound('tap', state.soundMuted); closeOverlays(); setShowPlay(true); }} onSelectRoom={handleSelectRoom} />}
       </main>
     </div>
   );

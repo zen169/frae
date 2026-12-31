@@ -1,10 +1,11 @@
+import { isMultiplayerGameId } from '../config/arcadeConfig';
 import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { COUPLE_CONFIG } from '../config/coupleConfig';
 import { GAME_CONFIG, xpFromStatGain } from '../config/gameConfig';
 import { DEFAULT_FOOD_INVENTORY } from '../config/shopConfig';
 import type {
   ActiveRoom, ActivityItem, ActivityKind, EquippedDecorByRoom, EquippedRoom,
-  GameState, PetNeeds, RoomDecorMap
+  GameState, MultiplayerSession, MultiplayerStatus, PetNeeds, RoomDecorMap
 } from '../types/game';
 import { parseSpotifyEmbed } from './spotifyEmbed';
 import { normalizeStreak } from './streakHelpers';
@@ -37,6 +38,45 @@ function sanitizeClaimedLevels(raw: unknown): number[] {
     if (typeof v === 'number' && Number.isInteger(v) && v >= 2) out.add(v);
   }
   return Array.from(out).sort((a, b) => a - b);
+}
+
+function sanitizeArcadeHighScores(raw: unknown, legacyHighScore: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[k] = Math.floor(v);
+    }
+  }
+  if (typeof legacyHighScore === 'number' && Number.isFinite(legacyHighScore) && legacyHighScore > 0 && out.legacy_catch === undefined) {
+    out.legacy_catch = Math.floor(legacyHighScore);
+  }
+  return out;
+}
+
+const VALID_MP_STATUS = new Set<MultiplayerStatus>(['pending', 'active', 'finished', 'declined']);
+
+function sanitizeMultiplayerSession(raw: unknown): MultiplayerSession | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const s = raw as Partial<MultiplayerSession>;
+  if (typeof s.matchId !== 'string' || !s.matchId) return null;
+  if (typeof s.gameId !== 'string' || !isMultiplayerGameId(s.gameId)) return null;
+  if (typeof s.host !== 'string' || typeof s.guest !== 'string' || typeof s.turn !== 'string') return null;
+  if (typeof s.status !== 'string' || !VALID_MP_STATUS.has(s.status as MultiplayerStatus)) return null;
+  const board = Array.isArray(s.board) ? s.board.map((v) => (v === 1 || v === 2 ? v : 0)) : [];
+  const extra = s.extra && typeof s.extra === 'object' && !Array.isArray(s.extra) ? s.extra : {};
+  return {
+    matchId: s.matchId,
+    gameId: s.gameId,
+    host: s.host,
+    guest: s.guest,
+    status: s.status as MultiplayerStatus,
+    turn: s.turn,
+    board,
+    extra,
+    winner: typeof s.winner === 'string' ? s.winner : null,
+    rewardClaimed: Boolean(s.rewardClaimed),
+    updatedAt: typeof s.updatedAt === 'number' && Number.isFinite(s.updatedAt) ? s.updatedAt : Date.now()
+  };
 }
 
 /** Migrate v4 `equippedRoom` safely into `equippedDecorByRoom.house` without losing equipped items. */
@@ -144,7 +184,8 @@ export function mergeGameState(
     equippedDecorByRoom,
     stickyNote: { ...base.stickyNote, ...(src.stickyNote ?? {}) },
     lastAffection: src.lastAffection ?? null,
-    highScore: typeof src.highScore === 'number' ? src.highScore : 0,
+    arcadeHighScores: sanitizeArcadeHighScores(src.arcadeHighScores, (src as { highScore?: unknown }).highScore),
+    activeMultiplayer: sanitizeMultiplayerSession(src.activeMultiplayer),
     streak: normalizeStreak(src.streak, now),
     activityLog: Array.isArray(src.activityLog) ? src.activityLog.slice(0, COUPLE_CONFIG.maxActivityLog) : [],
     soundMuted: localAudio ? localAudio.soundMuted : Boolean(src.soundMuted),

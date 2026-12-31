@@ -14,7 +14,7 @@ interface ActionBarProps {
   needs: PetNeeds;
   syncStatus?: SyncStatus;
   onOpenDecorate: () => void;
-  onOpenMiniGame: () => void;
+  onOpenArcade: () => void;
   onSelectRoom: (room: ActiveRoom) => void;
 }
 
@@ -22,15 +22,15 @@ const LONG_PRESS_MS = 380;
 
 /**
  * Floating 5-button bottom navigation (Furniture Decorate + 4 semantic liquid-fill rooms).
- * Main House reveals the Mini-Game button above it on PC hover (seamless bridge) or touch long-press (~380ms).
+ * Main House reveals the Arcade button above it on PC hover (seamless bridge) or touch long-press (~380ms).
  */
 export function ActionBar({
-  level, activeRoom, isDecorateOpen, needs, syncStatus = 'local', onOpenDecorate, onOpenMiniGame, onSelectRoom
+  level, activeRoom, isDecorateOpen, needs, syncStatus = 'local', onOpenDecorate, onOpenArcade, onSelectRoom
 }: ActionBarProps) {
   const gameUnlockLv = getGameUnlockLevel();
   const gameUnlocked = isGameUnlocked(level);
   const feedback = useStatFeedback(needs, syncStatus);
-  const [showMiniGame, setShowMiniGame] = useState(false);
+  const [showArcadeBtn, setShowArcadeBtn] = useState(false);
   const [pinnedByTouch, setPinnedByTouch] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
   const holdStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -43,14 +43,14 @@ export function ActionBar({
     holdStartRef.current = null;
   };
   useEffect(() => clearHoldTimer, []);
-  const closeMenu = () => { setShowMiniGame(false); setPinnedByTouch(false); };
+  const closeMenu = () => { setShowArcadeBtn(false); setPinnedByTouch(false); };
   const handleHousePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse') return;
     longPressedRef.current = false; clearHoldTimer();
     holdStartRef.current = { x: e.clientX, y: e.clientY };
     holdTimerRef.current = window.setTimeout(() => {
       holdTimerRef.current = null; longPressedRef.current = true;
-      setShowMiniGame(true); setPinnedByTouch(true); navigator.vibrate?.(18);
+      setShowArcadeBtn(true); setPinnedByTouch(true); navigator.vibrate?.(18);
     }, LONG_PRESS_MS);
   };
   const handleHousePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -62,7 +62,7 @@ export function ActionBar({
 
   return (
     <>
-      {showMiniGame && pinnedByTouch && (
+      {showArcadeBtn && pinnedByTouch && (
         <div className="absolute inset-0 z-10" aria-hidden="true" onClick={closeMenu} />
       )}
       <nav
@@ -78,23 +78,23 @@ export function ActionBar({
             icon={<ArmchairIcon color={g.shopIcon} />}
           />
 
-          {/* Seamless hover wrapper + touch long-press reveal for Mini-Game */}
+          {/* Seamless hover wrapper + touch long-press reveal for Arcade Hub */}
           <div
             className="relative flex flex-col items-center"
-            onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setShowMiniGame(true); setPinnedByTouch(false); } }}
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setShowArcadeBtn(true); setPinnedByTouch(false); } }}
             onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeMenu(); }}
           >
             {/* Invisible pb-2.5 bridge keeps hover alive moving cursor upward */}
             <div
               className={`absolute bottom-full left-1/2 z-30 -translate-x-1/2 pb-2.5 transition-all duration-200 ease-out ${
-                showMiniGame ? 'pointer-events-auto translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-3 scale-75 opacity-0'
+                showArcadeBtn ? 'pointer-events-auto translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-3 scale-75 opacity-0'
               }`}
-              aria-hidden={!showMiniGame}
+              aria-hidden={!showArcadeBtn}
             >
               <button
-                type="button" disabled={!gameUnlocked} tabIndex={showMiniGame && gameUnlocked ? 0 : -1}
-                aria-label={gameUnlocked ? 'Play mini-game' : `Mini-game locked until level ${gameUnlockLv}`}
-                onClick={() => { if (!gameUnlocked) return; closeMenu(); onOpenMiniGame(); }}
+                type="button" disabled={!gameUnlocked} tabIndex={showArcadeBtn && gameUnlocked ? 0 : -1}
+                aria-label={gameUnlocked ? 'Open Arcade Games' : `Arcade Games locked until level ${gameUnlockLv}`}
+                onClick={() => { if (!gameUnlocked) return; closeMenu(); onOpenArcade(); }}
                 className={`glossy-circle relative flex h-[50px] w-[50px] flex-col items-center justify-center ${
                   gameUnlocked ? 'hover:brightness-105' : 'cursor-not-allowed opacity-90'
                 }`}
@@ -122,7 +122,7 @@ export function ActionBar({
               <LiquidNavButton
                 label="Main House"
                 value={feedback.displayPercent.house}
-                showPercent={feedback.showPercent.house && !showMiniGame}
+                showPercent={feedback.showPercent.house && !showArcadeBtn}
                 isGlittering={feedback.isGlittering.house}
                 isActive={activeRoom === 'house' && !isDecorateOpen}
                 onClick={handleHouseClick}

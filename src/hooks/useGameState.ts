@@ -4,13 +4,14 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { getUnclaimedRewardCount } from '../config/levelRewardsConfig';
 import { FOOD_ITEMS, SHOP_ITEMS } from '../config/shopConfig';
 import { isFirebaseConfigured } from '../lib/firebase';
-import { pushRoomState, subscribeToRoom } from '../lib/syncRoom';
-import type { ActiveRoom, AffectionType, CouplePlayer, GameState, ShopItem, StickyNoteColor, SyncStatus, TouchPart, WardrobeSlot } from '../types/game';
+import { pushRoomPatch, pushRoomState, subscribeToRoom } from '../lib/syncRoom';
+import type { ActiveRoom, AffectionType, CouplePlayer, GameState, MultiplayerSession, ShopItem, StickyNoteColor, SyncStatus, TouchPart, WardrobeSlot } from '../types/game';
 import {
-  applyAffectionAction, applyBathAction, applyBuyAndEquipRoomDecorAction, applyBuyFoodAction, applyClaimLevelRewardAction,
-  applyClothingShopAction, applyFeedFromInventoryAction, applyFinishBathAction, applyMiniGameAction, applyReviveAction,
+  applyAffectionAction, applyArcadeGameAction, applyBathAction, applyBuyAndEquipRoomDecorAction, applyBuyFoodAction, applyClaimLevelRewardAction,
+  applyClothingShopAction, applyFeedFromInventoryAction, applyFinishBathAction, applyReviveAction,
   applySetRadioAction, applySetRoomDecorSlotAction, applySetWardrobeSlotAction, applySleepAction, applyStartFreshAction,
-  applyStickyNoteAction, applyTouchAction, applyUseToiletBoothAction, type ClaimLevelRewardResult, type RewardResult
+  applyStickyNoteAction, applyTouchAction, applyUseToiletBoothAction,
+  type ArcadeRewardInput, type ClaimLevelRewardResult, type RewardResult
 } from '../utils/gameActions';
 import { computeDecayedNeeds, getXpForNextLevel, loadGameState, mergeGameState, persistGameState } from '../utils/gameStateHelpers';
 import { syncSfx } from '../utils/sound';
@@ -123,9 +124,15 @@ export function useGameState(activePlayer: CouplePlayer | null) {
   const setRoomDecorSlot = useCallback((room: ActiveRoom, slot: string, itemId: string | null) => {
     const next = applySetRoomDecorSlotAction(stateRef.current, room, slot, itemId, Date.now()); if (next) commit(next);
   }, [commit]);
-  const finishMiniGame = useCallback((score: number, coins: number, xp: number) => {
-    const { next, result } = applyMiniGameAction(stateRef.current, score, coins, xp, actor, Date.now()); commit(next); return result;
+  const finishArcadeGame = useCallback((input: ArcadeRewardInput) => {
+    const { next, result } = applyArcadeGameAction(stateRef.current, input, actor, Date.now());
+    commit(next); return result;
   }, [actor, commit]);
+  const patchMultiplayer = useCallback((session: MultiplayerSession | null, pushRemote = true) => {
+    const now = Date.now(), next: GameState = { ...stateRef.current, activeMultiplayer: session };
+    stateRef.current = next; setState(next); persistGameState(next);
+    if (pushRemote && isUnlocked && isFirebaseConfigured) void pushRoomPatch({ activeMultiplayer: session, lastUpdatedAt: now });
+  }, [isUnlocked]);
   const updateStickyNote = useCallback((text: string, color: StickyNoteColor) => {
     commit(applyStickyNoteAction(stateRef.current, text, color, actor, Date.now()));
   }, [actor, commit]);
@@ -160,7 +167,7 @@ export function useGameState(activePlayer: CouplePlayer | null) {
     state, displayNeeds, displayStreak, syncStatus, xpNeeded, xpProgress: clamp01(state.xp / xpNeeded),
     levelUpEvent, clearLevelUpEvent, unclaimedRewardCount, claimLevelReward,
     rewardTouch, buyFood, feedFromInventory, popBathBubble, useToiletBooth: toiletBooth, finishBath, toggleSleep,
-    buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, setRoomDecorSlot, finishMiniGame,
+    buyAndEquipRoomDecor, buyOrEquipItem, setWardrobeSlot, setRoomDecorSlot, finishArcadeGame, patchMultiplayer,
     updateStickyNote, sendAffection, reviveStreak, startFreshStreak,
     toggleMute, toggleBgmMute, setBgmVolume, setSfxVolume, setRadioTrack
   };

@@ -69,7 +69,8 @@ export const GAME_CONFIG = {
     xp: 20,
     level: STARTING_LEVEL,
     claimedLevelRewards: [],
-    highScore: 0,
+    arcadeHighScores: {},
+    activeMultiplayer: null,
     needs: { hunger: 82, energy: 86, happiness: 88, hygiene: 90, cleanliness: 90, bladder: 90 },
     isSleeping: false,
     lastUpdatedAt: Date.now(),
@@ -169,7 +170,7 @@ export const GAME_CONFIG = {
     { id: 'bath', label: 'Bath', accentBg: '#DFF2FF', accentText: '#2F79AE', hint: 'Pop bubbles to clean Freya!' },
     { id: 'sleep', label: 'Sleep', accentBg: '#EAE4FF', accentText: '#5F4EA3', hint: 'Sweet dreams, Freya!' },
     { id: 'shop', label: 'Shop', accentBg: '#FFF1CE', accentText: '#A87918', hint: 'Wardrobe & Room Shop' },
-    { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Catch the Treats!' }
+    { id: 'play', label: 'Play', accentBg: '#DCF5E8', accentText: '#2D8560', hint: 'Arcade Games!' }
   ] satisfies ActionBarItem[]
 } as const;
 
