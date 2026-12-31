@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MouthScreenPos } from '../pet/FreyaModel';
 import { useFoodDrag } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 import { KitchenPantryGrid } from './KitchenPantryGrid';
 
 interface KitchenFoodTrayProps {
@@ -11,22 +12,33 @@ interface KitchenFoodTrayProps {
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   isPetPresent?: boolean;
+  hide2DDragGhost?: boolean;
+  onDragFoodChange?: (food: FoodItem | null) => void;
   onFeed: (foodId: string, clientX: number, clientY: number) => void;
   onBlockedFeed?: () => void;
   onOpenFoodStore: () => void;
 }
 
 /**
- * Clean floating Kitchen pantry bar above bottom nav (tabs & tutorial text removed).
- * Buying food now lives inside the clickable 3D Refrigerator (`Fridge3D` -> `FoodStoreOverlay`).
+ * Clean floating Kitchen pantry bar above bottom nav.
+ * Shows custom `<GameIcon>` while dragging, or hides the 2D ghost automatically when a 3D `.glb` food preview loads in `PetCanvas`.
  */
 export function KitchenFoodTray({
-  foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, isPetPresent = true, onFeed, onBlockedFeed, onOpenFoodStore
+  foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+  isPetPresent = true, hide2DDragGhost = false, onDragFoodChange,
+  onFeed, onBlockedFeed, onOpenFoodStore
 }: KitchenFoodTrayProps) {
   const [pantryPage, setPantryPage] = useState(0);
   const { activeDrag, isHovering, ghostRef, startDrag } = useFoodDrag({
     frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, onFeed
   });
+
+  useEffect(() => {
+    onDragFoodChange?.(activeDrag?.food ?? null);
+  }, [activeDrag?.food, onDragFoodChange]);
+
+  useEffect(() => () => { onDragFoodChange?.(null); }, [onDragFoodChange]);
+
   const handleStartDrag = (food: FoodItem, e: React.PointerEvent<HTMLButtonElement>) => {
     if (!isPetPresent) {
       e.preventDefault();
@@ -55,19 +67,21 @@ export function KitchenFoodTray({
         </div>
       </div>
 
-      {/* Background-free floating food sprite following finger/cursor */}
+      {/* Always mounted during drag so ghostRef tracks pointer; hidden when a 3D `.glb` food model renders */}
       {activeDrag && (
         <div
           ref={ghostRef}
-          className="pointer-events-none fixed left-0 top-0 z-50 flex items-center justify-center will-change-transform"
+          className={`pointer-events-none fixed left-0 top-0 z-50 flex items-center justify-center will-change-transform ${
+            hide2DDragGhost ? 'opacity-0' : 'opacity-100'
+          }`}
           style={{ transform: 'translate3d(-200px, -200px, 0)' }}
         >
           <span
-            className={`text-[58px] leading-none drop-shadow-[0_10px_14px_rgba(51,34,25,0.42)] transition-transform duration-150 ${
+            className={`inline-flex items-center justify-center drop-shadow-[0_10px_14px_rgba(51,34,25,0.42)] transition-transform duration-150 ${
               isHovering ? 'scale-125' : 'scale-105'
             }`}
           >
-            {activeDrag.food.emoji}
+            <GameIcon src={activeDrag.food.iconPath} size={62} />
           </span>
         </div>
       )}

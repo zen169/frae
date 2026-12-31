@@ -3,6 +3,7 @@ import { Check, Lock, Sparkles } from 'lucide-react';
 import type { LevelReward } from '../../config/levelRewardsConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import { getRewardCardMeta } from '../../utils/levelRewardFormat';
+import { AnyGameIcon } from '../shared/AnyGameIcon';
 
 interface LevelPassRowProps {
   reward: LevelReward;
@@ -92,7 +93,7 @@ export function LevelPassRow({
               style={{ backgroundColor: reached ? meta.iconBg : '#EAE0D4' }}
               aria-hidden="true"
             >
-              {reward.emoji}
+              <AnyGameIcon icon={reward.iconPath} size={26} color={reached ? meta.pillText : '#7E6652'} />
             </span>
             <div className="min-w-0 flex-1 leading-tight">
               <span

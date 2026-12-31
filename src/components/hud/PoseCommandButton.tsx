@@ -4,6 +4,8 @@ import { FREYA_POSES_CONFIG } from '../../config/freyaPosesConfig';
 import { getCommandRequiredLevel } from '../../config/levelRewardsConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FreyaPose, PoseCommand } from '../../types/game';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { AnyGameIcon } from '../shared/AnyGameIcon';
 
 interface PoseCommandButtonProps {
   level: number;
@@ -86,7 +88,11 @@ export function PoseCommandButton({
                     : '0 4px 10px rgba(74, 52, 40, 0.16)'
                 }}
               >
-                <span aria-hidden="true" className="text-[13px] leading-none">{isLocked ? '\uD83D\uDD12' : opt.emoji}</span>
+                <AnyGameIcon
+                  icon={isLocked ? GAME_ICONS.lock : opt.iconPath}
+                  size={15}
+                  color={isSelected ? cozy.creamLight : isLocked ? '#8A735E' : cozy.cocoa}
+                />
                 <span>{opt.label}</span>
                 {isLocked && (
                   <span className="rounded-full bg-[#DFCFC0] px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-[#6C5440]">

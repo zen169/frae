@@ -148,9 +148,9 @@ export function applyXpAndLevel(prev: GameState, xpGain: number, coinGain: numbe
 
 /** Prepend a shared activity item capped at `COUPLE_CONFIG.maxActivityLog`. */
 export function appendActivity(
-  log: ActivityItem[], kind: ActivityKind, actor: string, emoji: string, message: string, now: number = Date.now()
+  log: ActivityItem[], kind: ActivityKind, actor: string, iconPath: string, message: string, now: number = Date.now()
 ): ActivityItem[] {
-  const entry: ActivityItem = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, kind, actor, emoji, message, createdAt: now };
+  const entry: ActivityItem = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, kind, actor, iconPath, message, createdAt: now };
   return [entry, ...log].slice(0, COUPLE_CONFIG.maxActivityLog);
 }
 

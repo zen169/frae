@@ -1,11 +1,13 @@
 import { Check, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ShopItem } from '../../types/game';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { AnyGameIcon } from './AnyGameIcon';
 
 interface ItemCarouselBarProps {
   currentItem: ShopItem | null;
   emptyLabel?: string;
-  emptyEmoji?: string;
+  emptyIcon?: string;
   slotLabel?: string;
   isOwned: boolean;
   isEquipped: boolean;
@@ -17,13 +19,13 @@ interface ItemCarouselBarProps {
 }
 
 /**
- * Unified glossy bottom `<  Item Name | Equipped ✓ / Equip or Wear / 🔒 ₱ Price  >` selector bar
+ * Unified glossy bottom `<  Item Name | Equipped / Equip or Wear / Locked ₱ Price  >` selector bar
  * shared by Wardrobe Mode (`WardrobeOverlay`) and Decorate Mode (`DecorateOverlay`).
  */
 export function ItemCarouselBar({
   currentItem,
   emptyLabel = 'None',
-  emptyEmoji = '\u2728',
+  emptyIcon = GAME_ICONS.sparkle,
   slotLabel,
   isOwned,
   isEquipped,
@@ -63,7 +65,7 @@ export function ItemCarouselBar({
           </span>
         )}
         <div className="flex max-w-full items-center gap-1.5 truncate text-sm font-extrabold leading-tight">
-          <span aria-hidden="true">{currentItem ? currentItem.emoji : emptyEmoji}</span>
+          <AnyGameIcon icon={currentItem ? currentItem.iconPath : emptyIcon} size={20} color={cozy.cocoa} />
           <span className="truncate">{currentItem ? currentItem.name : emptyLabel}</span>
         </div>
         <button
@@ -99,4 +101,3 @@ export function ItemCarouselBar({
     </div>
   );
 }
-

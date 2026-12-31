@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="berryGrad" cx="36%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#FF9EB5"/>
+      <stop offset="48%" stop-color="#EE5476"/>
+      <stop offset="100%" stop-color="#B92C4E"/>
+    </radialGradient>
+    <linearGradient id="berryLeaf" x1="18" y1="9" x2="46" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9BE08A"/>
+      <stop offset="100%" stop-color="#4A9E58"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="55" rx="14" ry="3.5" fill="#4A2E1E" opacity="0.2"/>
+  <!-- Plump strawberry body -->
+  <path
+    d="M32 53.5 C25 53.5 14 42.5 14 28.8 C14 20.5 21 17 32 17 C43 17 50 20.5 50 28.8 C50 42.5 39 53.5 32 53.5 Z"
+    fill="url(#berryGrad)"
+    stroke="#612B37"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+  <!-- Glossy shine -->
+  <path d="M20.5 26 C19.2 29.8 19.5 33.8 20.8 37" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.78"/>
+  <!-- Tiny cream seeds -->
+  <g fill="#FFE8B5" stroke="#9C384E" stroke-width="0.6">
+    <ellipse cx="25" cy="27" rx="1.3" ry="2" transform="rotate(-12 25 27)"/>
+    <ellipse cx="32" cy="26" rx="1.3" ry="2"/>
+    <ellipse cx="39" cy="27" rx="1.3" ry="2" transform="rotate(12 39 27)"/>
+    <ellipse cx="22.5" cy="34.5" rx="1.3" ry="2" transform="rotate(-15 22.5 34.5)"/>
+    <ellipse cx="29" cy="33.5" rx="1.3" ry="2" transform="rotate(-5 29 33.5)"/>
+    <ellipse cx="35.5" cy="33.5" rx="1.3" ry="2" transform="rotate(5 35.5 33.5)"/>
+    <ellipse cx="42" cy="34.5" rx="1.3" ry="2" transform="rotate(15 42 34.5)"/>
+    <ellipse cx="26.5" cy="41.5" rx="1.3" ry="2" transform="rotate(-12 26.5 41.5)"/>
+    <ellipse cx="32" cy="40.5" rx="1.3" ry="2"/>
+    <ellipse cx="37.5" cy="41.5" rx="1.3" ry="2" transform="rotate(12 37.5 41.5)"/>
+    <ellipse cx="32" cy="47.2" rx="1.3" ry="1.9"/>
+  </g>
+  <!-- Leafy green calyx crown -->
+  <path
+    d="M32 10 L36.5 14 L46.5 12.5 C46 18 42.5 21.8 39 21.5 C36.5 21.2 35.5 23.2 32 23.2 C28.5 23.2 27.5 21.2 25 21.5 C21.5 21.8 18 18 17.5 12.5 L27.5 14 Z"
+    fill="url(#berryLeaf)"
+    stroke="#3A693F"
+    stroke-width="2.2"
+    stroke-linejoin="round"
+  />
+  <!-- Tiny green stem -->
+  <path d="M32 12 V7.5" stroke="#4D8A4B" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
+

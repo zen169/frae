@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sparkMain" x1="16" y1="10" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF2"/>
+      <stop offset="48%" stop-color="#FFE16E"/>
+      <stop offset="100%" stop-color="#F2AA2E"/>
+    </linearGradient>
+    <linearGradient id="sparkSub" x1="36" y1="12" x2="58" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFD966"/>
+    </linearGradient>
+  </defs>
+  <!-- Main 4-point sparkle -->
+  <path
+    d="M27 8 C28.6 20 32.8 24.4 45 26 C32.8 27.6 28.6 32 27 44 C25.4 32 21.2 27.6 9 26 C21.2 24.4 25.4 20 27 8 Z"
+    fill="url(#sparkMain)"
+    stroke="#9E6A1C"
+    stroke-width="2.3"
+    stroke-linejoin="round"
+  />
+  <!-- Secondary top-right sparkle -->
+  <path
+    d="M47 11 C48 18 50.4 20.4 57.5 21.5 C50.4 22.6 48 25 47 32 C46 25 43.6 22.6 36.5 21.5 C43.6 20.4 46 18 47 11 Z"
+    fill="url(#sparkSub)"
+    stroke="#A67222"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <!-- Small bottom-right sparkle -->
+  <path
+    d="M44 37 C44.8 42.5 46.8 44.5 52.2 45.3 C46.8 46.1 44.8 48.1 44 53.5 C43.2 48.1 41.2 46.1 35.8 45.3 C41.2 44.5 43.2 42.5 44 37 Z"
+    fill="url(#sparkMain)"
+    stroke="#9E6A1C"
+    stroke-width="1.9"
+    stroke-linejoin="round"
+  />
+  <!-- Soft center highlight -->
+  <circle cx="27" cy="26" r="3.4" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="15" cy="46" r="2.2" fill="#FFE794" stroke="#9E6A1C" stroke-width="1.2"/>
+</svg>
+

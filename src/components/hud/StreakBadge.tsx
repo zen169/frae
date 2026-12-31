@@ -2,6 +2,8 @@ import { Check } from 'lucide-react';
 import { COUPLE_CONFIG } from '../../config/coupleConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { StreakState } from '../../types/game';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { GameIcon } from '../shared/GameIcon';
 
 interface StreakBadgeProps {
   streak: StreakState;
@@ -28,7 +30,7 @@ function DailyCheck({ label, done }: { label: string; done: boolean }) {
   );
 }
 
-/** Compact HUD streak pill showing 🔥 count plus tiny Feed & Pet daily checks. */
+/** Compact HUD streak pill showing flame count plus tiny Feed & Pet daily checks. */
 export function StreakBadge({ streak, onPress }: StreakBadgeProps) {
   const hud = THEME_CONFIG.hud;
 
@@ -44,7 +46,7 @@ export function StreakBadge({ streak, onPress }: StreakBadgeProps) {
       }}
       title={`${streak.count}-day streak \u2022 ${streak.revivesLeft}/${COUPLE_CONFIG.revivesPerMonth} revives left`}
     >
-      <span className="text-[11px] leading-none" aria-hidden="true">{'\uD83D\uDD25'}</span>
+      <GameIcon src={GAME_ICONS.streakFlame} size={13} />
       <span className="text-[11px] font-extrabold leading-none">{streak.count}</span>
       <DailyCheck label="Feed" done={streak.fedToday} />
       <DailyCheck label="Pet" done={streak.pettedToday} />

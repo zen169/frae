@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="hatCrown" x1="14" y1="14" x2="50" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE09C"/>
+      <stop offset="52%" stop-color="#F2AA52"/>
+      <stop offset="100%" stop-color="#CC7330"/>
+    </linearGradient>
+    <linearGradient id="hatBrim" x1="12" y1="38" x2="54" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD08A"/>
+      <stop offset="100%" stop-color="#C97032"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="54" rx="22" ry="3.5" fill="#4A2E1E" opacity="0.18"/>
+  <!-- Cute round cap dome -->
+  <path
+    d="M14 39 C14 23 22 14 34 14 C44 14 50 22 50 38 Z"
+    fill="url(#hatCrown)"
+    stroke="#683B1D"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+  <!-- Cream ribbon stripe -->
+  <path d="M29 14.5 C26.5 22 25.5 30 25.5 38.5" stroke="#FFF4DF" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>
+  <path d="M36 14.5 C39.5 21.5 41 29.5 41 38" stroke="#D97E38" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+  <!-- Top cream button -->
+  <circle cx="33" cy="12" r="4" fill="#FFF7E6" stroke="#683B1D" stroke-width="2.2"/>
+  <!-- Curved cap visor / brim -->
+  <path
+    d="M12 39 C12 35.5 20 35 31 35 C42 35 55 37.5 55 43.2 C55 46.8 49.5 48.2 42 47 C32 45.5 22 46.2 15 45 C12.5 44.5 12 42 12 39 Z"
+    fill="url(#hatBrim)"
+    stroke="#683B1D"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+  <path d="M19 39.2 C27 38.5 39 39.2 48 41.8" stroke="#FFF1D6" stroke-width="2.2" stroke-linecap="round" opacity="0.78"/>
+  <!-- Tiny cute heart patch -->
+  <path d="M34 30.5 C34 30.5 30.5 28.4 30.5 26.2 C30.5 25 31.5 24.2 32.5 24.2 C33.2 24.2 33.7 24.6 34 25.2 C34.3 24.6 34.8 24.2 35.5 24.2 C36.5 24.2 37.5 25 37.5 26.2 C37.5 28.4 34 30.5 34 30.5 Z" fill="#FFF7E8"/>
+</svg>
+

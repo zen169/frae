@@ -1,8 +1,10 @@
 import { ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
-import { FOOD_ITEMS, KITCHEN_PANTRY_PAGE_SIZE } from '../../config/shopConfig';
+import { KITCHEN_PANTRY_PAGE_SIZE } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveFoodDrag } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
+import { FOOD_ITEMS } from '../../utils/foodCatalog';
+import { GameIcon } from '../shared/GameIcon';
 
 interface KitchenPantryGridProps {
   foodInventory: Record<string, number>;
@@ -79,9 +81,11 @@ export function KitchenPantryGrid({
                 draggingThis ? 'scale-90 opacity-40' : 'hover:scale-105 active:scale-95'
               } cursor-grab active:cursor-grabbing`}
             >
-              <span className="pointer-events-none text-[42px] leading-none drop-shadow-[0_5px_6px_rgba(51,34,25,0.34)]">
-                {food.emoji}
-              </span>
+              <GameIcon
+                src={food.iconPath}
+                size={46}
+                className="pointer-events-none drop-shadow-[0_5px_6px_rgba(51,34,25,0.34)]"
+              />
               <span
                 className="pointer-events-none absolute -right-1 -top-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white shadow-md"
                 style={{ backgroundColor: '#5B3D2C' }}

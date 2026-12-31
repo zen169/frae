@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="cupDrink" x1="18" y1="28" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC7D6"/>
+      <stop offset="55%" stop-color="#F68EAA"/>
+      <stop offset="100%" stop-color="#DC6484"/>
+    </linearGradient>
+    <linearGradient id="whipGrad" x1="20" y1="12" x2="44" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="72%" stop-color="#FFF2E8"/>
+      <stop offset="100%" stop-color="#F0DAC8"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="15" ry="3.5" fill="#4A2E1E" opacity="0.2"/>
+  <!-- Striped straw -->
+  <g transform="rotate(14 38 14)">
+    <rect x="36" y="4" width="5.5" height="22" rx="2.7" fill="#FFF7EE" stroke="#5E3E2E" stroke-width="1.9"/>
+    <path d="M36 9 L41.5 7 M36 14.5 L41.5 12.5 M36 20 L41.5 18" stroke="#F07D9E" stroke-width="2.6"/>
+  </g>
+  <!-- Clear tapered cup filled with berry cream -->
+  <path d="M18 28 L46 28 L42.2 51.5 C41.8 53.8 39.8 55 37.5 55 H26.5 C24.2 55 22.2 53.8 21.8 51.5 Z" fill="url(#cupDrink)" stroke="#5E3E2E" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Cream swirl stripe inside cup -->
+  <path d="M20 39 C25 36.5 29 41.5 34 38.5 C38 36 41.5 38.5 44.5 37" stroke="#FFF4F7" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
+  <path d="M21 46 C26 44 30 48 35 45.5 C38.5 44 41.5 45.5 43.2 44.5" stroke="#FFE2EA" stroke-width="2.6" stroke-linecap="round" opacity="0.65"/>
+  <!-- Cup sleeve/rim highlight -->
+  <path d="M22.5 32.5 L24.5 50" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.58"/>
+  <!-- Fluffy whipped cream dome -->
+  <path
+    d="M17.5 29.5 C15 24 20 20.5 23 20.5 C23.5 14 28.5 11.5 32 10.5 C35 12 37.5 14.5 39 18.5 C44.5 18.5 48.5 22.8 46.5 29.5 Z"
+    fill="url(#whipGrad)"
+    stroke="#5E3E2E"
+    stroke-width="2.3"
+    stroke-linejoin="round"
+  />
+  <path d="M22 23.5 C27 25.5 35 25.2 42 23" stroke="#EAD0BF" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Berry on top -->
+  <circle cx="29" cy="14" r="4.8" fill="#EE5577" stroke="#5E2D38" stroke-width="1.9"/>
+  <circle cx="27.4" cy="12.5" r="1.4" fill="#FFE6EC"/>
+  <!-- Glossy rim -->
+  <rect x="16" y="26.8" width="32" height="5" rx="2.5" fill="#FFFDF9" stroke="#5E3E2E" stroke-width="2.2"/>
+</svg>
+

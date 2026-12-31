@@ -2,7 +2,7 @@ import type { CouplePlayer } from '../types/couple';
 
 /**
  * Editable couple & room settings.
- * Change your secret PIN, display names/emojis, timezone, or monthly revives here.
+ * Change your secret PIN, display names/icons, timezone, or monthly revives here.
  */
 export const COUPLE_CONFIG = {
   /** Shared 4-digit PIN used for the Couple Gate and Firestore room path. */
@@ -10,8 +10,8 @@ export const COUPLE_CONFIG = {
 
   /** Players selectable on the "Who's playing?" unlock screen. */
   players: [
-    { id: 'p1', name: 'Zen', emoji: '\uD83D\uDC99' },
-    { id: 'p2', name: 'Shin', emoji: '\uD83E\uDE77' }
+    { id: 'p1', name: 'Zen', iconPath: '/assets/icons/player_1.svg' },
+    { id: 'p2', name: 'Shin', iconPath: '/assets/icons/player_2.svg' }
   ] satisfies readonly CouplePlayer[],
 
   /** IANA timezone used for daily streak reset and month rollovers. */

@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../../config/gameConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { AffectionType } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 
 interface AffectionButtonProps {
   onSend: (type: AffectionType) => void;
@@ -31,7 +32,7 @@ export function AffectionButton({ onSend }: AffectionButtonProps) {
               color: type === 'kiss' ? '#B83E67' : '#A85D22'
             }}
           >
-            <span className="text-sm leading-none" aria-hidden="true">{meta.emoji}</span>
+            <GameIcon src={meta.iconPath} size={16} />
             <span>{type === 'kiss' ? 'Kiss' : 'Hug'}</span>
           </button>
         );

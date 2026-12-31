@@ -1,7 +1,8 @@
 import { X } from 'lucide-react';
-import { FOOD_ITEMS } from '../../config/shopConfig';
+import { FOOD_ITEMS } from '../../utils/foodCatalog';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FoodItem } from '../../types/game';
+import { GameIcon } from '../shared/GameIcon';
 
 interface FoodTrayProps {
   coins: number;
@@ -47,7 +48,7 @@ export function FoodTray({ coins, onFeed, onClose }: FoodTrayProps) {
                 className="flex flex-col items-center gap-1 rounded-2xl border p-2 text-center transition active:scale-95 disabled:opacity-45"
                 style={{ backgroundColor: '#FFF9F2', borderColor: hud.border }}
               >
-                <span className="text-2xl leading-none">{food.emoji}</span>
+                <GameIcon src={food.iconPath} size={32} />
                 <span className="text-[10px] font-extrabold leading-tight">{food.name}</span>
                 <span
                   className="rounded-full px-1.5 py-0.5 text-[9px] font-extrabold"

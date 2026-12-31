@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FREYA_POSES_CONFIG } from '../config/freyaPosesConfig';
 import type { FreyaPose, PoseCommand } from '../types/game';
+import { GAME_ICONS } from '../utils/iconRegistry';
 import { playSound } from '../utils/sound';
 
 interface UsePoseCommandsParams {
   soundMuted: boolean;
   showToast: (text: string) => void;
-  spawnEmojis: (emojis: string[], color: string, count: number) => void;
+  spawnParticles: (icons: string[], color: string, count: number) => void;
 }
 
 /**
  * Manages Chat Bubble `commandedPose` state and the celebratory `Happy / Spin` trick trigger.
  */
-export function usePoseCommands({ soundMuted, showToast, spawnEmojis }: UsePoseCommandsParams) {
+export function usePoseCommands({ soundMuted, showToast, spawnParticles }: UsePoseCommandsParams) {
   const [commandedPose, setCommandedPose] = useState<FreyaPose | null>(null);
   const [spinTrigger, setSpinTrigger] = useState(0);
   const wagTimerRef = useRef<number | null>(null);
@@ -39,16 +40,20 @@ export function usePoseCommands({ soundMuted, showToast, spawnEmojis }: UsePoseC
       setSpinTrigger((n) => n + 1);
       playSound('bark', soundMuted);
       scheduleWag(soundMuted, 180);
-      spawnEmojis(['\u2728', '\uD83D\uDC9B', '\uD83D\uDC3E'], '#F6C278', 5);
+      spawnParticles([GAME_ICONS.sparkle, GAME_ICONS.heart, GAME_ICONS.paw], '#F6C278', 5);
       showToast(meta?.toast ?? 'Yay! Good girl, Freya!');
       return;
     }
     setCommandedPose(cmd);
     playSound(cmd === 'sleep' ? 'affection' : 'bark', soundMuted);
     if (cmd !== 'sleep') scheduleWag(soundMuted, 190);
-    spawnEmojis(cmd === 'sleep' ? ['\uD83D\uDCA4', '\u2728'] : ['\uD83D\uDC3E', '\u2728'], cmd === 'sleep' ? '#B7A9F0' : '#F6C278', cmd === 'sleep' ? 2 : 3);
+    spawnParticles(
+      cmd === 'sleep' ? [GAME_ICONS.sleepZzz, GAME_ICONS.sparkle] : [GAME_ICONS.paw, GAME_ICONS.sparkle],
+      cmd === 'sleep' ? '#B7A9F0' : '#F6C278',
+      cmd === 'sleep' ? 2 : 3
+    );
     showToast(meta?.toast ?? `Freya: ${cmd}`);
-  }, [scheduleWag, showToast, soundMuted, spawnEmojis]);
+  }, [scheduleWag, showToast, soundMuted, spawnParticles]);
 
   const clearSleepCommand = useCallback(() => {
     setCommandedPose((prev) => (prev === 'sleep' ? null : prev));

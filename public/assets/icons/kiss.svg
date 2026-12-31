@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lipUpper" x1="12" y1="18" x2="52" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9FB7"/>
+      <stop offset="55%" stop-color="#EE5C7E"/>
+      <stop offset="100%" stop-color="#C83C60"/>
+    </linearGradient>
+    <linearGradient id="lipLower" x1="12" y1="30" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F87899"/>
+      <stop offset="65%" stop-color="#DF476C"/>
+      <stop offset="100%" stop-color="#B12C4F"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-12 32 32)">
+    <!-- Upper plump lip -->
+    <path
+      d="M8.5 31.5 C15 24 21 18.5 26.8 18.5 C29.6 18.5 31.2 20.5 32 22 C32.8 20.5 34.4 18.5 37.2 18.5 C43 18.5 49 24 55.5 31.5 C48.5 33.8 40 34.2 32 31.6 C24 34.2 15.5 33.8 8.5 31.5 Z"
+      fill="url(#lipUpper)"
+      stroke="#6B2235"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <!-- Lower plump lip -->
+    <path
+      d="M9.5 32 C17 34.2 24.5 34.5 32 32 C39.5 34.5 47 34.2 54.5 32 C49.5 42 42 47.5 32 47.5 C22 47.5 14.5 42 9.5 32 Z"
+      fill="url(#lipLower)"
+      stroke="#6B2235"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <!-- Smile parting line -->
+    <path d="M13 32 C20 33.8 26 33.8 32 31.8 C38 33.8 44 33.8 51 32" stroke="#6B2235" stroke-width="2.1" stroke-linecap="round"/>
+    <!-- Glossy sparkles on lips -->
+    <path d="M21 25 C23.2 23.2 25.8 22.8 27.6 23.4" stroke="#FFE5EC" stroke-width="2.5" stroke-linecap="round" opacity="0.88"/>
+    <path d="M22 40.5 C26.5 42.5 34 42.8 39.5 40.8" stroke="#FFD6E2" stroke-width="3" stroke-linecap="round" opacity="0.82"/>
+    <circle cx="43.5" cy="38.5" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+  </g>
+</svg>
+

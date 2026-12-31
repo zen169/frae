@@ -4,7 +4,7 @@ import { ACESFilmicToneMapping, type Mesh, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
-import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FoodItem, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import { useManilaSky, type ManilaSkyState } from '../../utils/manilaSky';
 import { playSound } from '../../utils/sound';
@@ -13,6 +13,7 @@ import { BathFoam3D } from '../bath/BathFoam3D';
 import { DecorateHotspots3D } from '../decorate/DecorateHotspots3D';
 import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState, type RoomWhipState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
+import { DraggedFood3D } from './DraggedFood3D';
 import { FreyaModel, type MouthScreenPos } from './FreyaModel';
 import { MoodEffects3D } from './MoodEffects3D';
 import { Room3D } from './Room3D';
@@ -54,6 +55,8 @@ interface PetCanvasProps {
   isFoodHoveringRef?: React.MutableRefObject<boolean>;
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
+  draggedFood?: FoodItem | null;
+  onDraggedFoodGlbChange?: (loaded: boolean) => void;
   eatingTrigger?: number;
   happyPulseId: number;
   commandedPose?: FreyaPose | null;
@@ -96,7 +99,7 @@ function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRo
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, roomWhipRef, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
+  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, draggedFood = null, onDraggedFoodGlbChange, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
   onSelectDecorSlot, onClickHouseRadio, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
@@ -185,6 +188,15 @@ export function PetCanvas({
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy' && showFreyaInRoom} />
             <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && !isBath && toiletPhase === 'idle' && showFreyaInRoom} />
+            {foodPointerRef && isFoodHoveringRef && (
+              <DraggedFood3D
+                food={draggedFood}
+                active={activeRoom === 'kitchen' && !isFoodStore && !isDecorate && !isWardrobe && Boolean(draggedFood)}
+                foodPointerRef={foodPointerRef}
+                isFoodHoveringRef={isFoodHoveringRef}
+                onGlbActiveChange={onDraggedFoodGlbChange}
+              />
+            )}
             <BathEffects3D visible={isBath && activeRoom === 'toilet'} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} sparkleTrigger={bathState.sparkleTrigger} wetShakeTrigger={bathState.wetShakeTrigger} />
             <BathFoam3D visible={isBath && activeRoom === 'toilet'} sessionEpoch={bathState.sessionEpoch} cleanliness={needs.cleanliness} soundMuted={soundMuted} nodes={freyaNodes} soapDragRef={bathState.soapDragRef} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isBeingSoapedRef={bathState.isBeingSoapedRef} scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} scrubbedCountRef={bathState.scrubbedCountRef} rinsedFoamRef={bathState.rinsedFoamRef} onHasToRinseChange={bathState.onHasToRinseChange} onCompleteRinse={bathState.onCompleteRinse} />
             <FreyaModel

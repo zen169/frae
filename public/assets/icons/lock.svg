@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="shackleGrad" x1="20" y1="8" x2="44" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2F6FA"/>
+      <stop offset="55%" stop-color="#C8D2DC"/>
+      <stop offset="100%" stop-color="#8C99A8"/>
+    </linearGradient>
+    <linearGradient id="lockBody" x1="16" y1="26" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE18F"/>
+      <stop offset="52%" stop-color="#EEA93E"/>
+      <stop offset="100%" stop-color="#C4781E"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="16" ry="3.2" fill="#4A2E1E" opacity="0.18"/>
+  <!-- Shackle arch -->
+  <path
+    d="M21 29 V19.5 C21 12.8 25.8 8.5 32 8.5 C38.2 8.5 43 12.8 43 19.5 V29"
+    stroke="#4F5864"
+    stroke-width="9.5"
+    stroke-linecap="round"
+  />
+  <path
+    d="M21 29 V19.5 C21 12.8 25.8 8.5 32 8.5 C38.2 8.5 43 12.8 43 19.5 V29"
+    stroke="url(#shackleGrad)"
+    stroke-width="5.2"
+    stroke-linecap="round"
+  />
+  <!-- Rounded lock body -->
+  <rect x="14.5" y="26.5" width="35" height="28" rx="8.5" fill="url(#lockBody)" stroke="#684114" stroke-width="2.6"/>
+  <!-- Keyhole -->
+  <circle cx="32" cy="38.5" r="4.2" fill="#5A3918"/>
+  <path d="M30 40.5 H34 L35 48.5 H29 Z" fill="#5A3918"/>
+  <!-- Glossy top-left sheen -->
+  <path d="M20.5 32 H34" stroke="#FFF6CC" stroke-width="2.8" stroke-linecap="round" opacity="0.82"/>
+</svg>
+

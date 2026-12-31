@@ -103,6 +103,15 @@ export default defineConfig({
             }
           },
           {
+            urlPattern: /\/assets\/.*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'frae-assets-cache',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 7 }
+            }
+          },
+          {
             urlPattern: /\/sounds\/.*/i,
             handler: 'CacheFirst',
             options: {

@@ -2,6 +2,8 @@ import { Check } from 'lucide-react';
 import { COUPLE_CONFIG } from '../../config/coupleConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { StreakState } from '../../types/game';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { GameIcon } from '../shared/GameIcon';
 
 interface StreakPopoverProps {
   streak: StreakState;
@@ -22,7 +24,10 @@ export function StreakPopover({ streak, onClose }: StreakPopoverProps) {
       }}
     >
       <div className="flex items-center justify-between text-xs font-bold">
-        <span>{'\uD83D\uDD25'} {streak.count}-day streak</span>
+        <span className="inline-flex items-center gap-1">
+          <GameIcon src={GAME_ICONS.streakFlame} size={15} />
+          <span>{streak.count}-day streak</span>
+        </span>
         <button type="button" onClick={onClose} className="text-[10px] opacity-60 hover:opacity-100">
           Close
         </button>

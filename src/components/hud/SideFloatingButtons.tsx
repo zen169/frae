@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { FileText, Heart } from 'lucide-react';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { AffectionType, FreyaPose, PoseCommand } from '../../types/game';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { GameIcon } from '../shared/GameIcon';
 import { PoseCommandButton } from './PoseCommandButton';
 
 interface SideFloatingButtonsProps {
@@ -15,9 +17,9 @@ interface SideFloatingButtonsProps {
 
 const LONG_PRESS_MS = 380;
 
-const AFFECTION_OPTIONS: readonly { type: AffectionType; label: string; emoji: string; bg: string }[] = [
-  { type: 'kiss', label: 'Kiss', emoji: '\uD83D\uDC8B', bg: 'linear-gradient(180deg, #F8A5B8 0%, #E56A87 58%, #BC4462 100%)' },
-  { type: 'hug', label: 'Hug', emoji: '\uD83E\uDD17', bg: 'linear-gradient(180deg, #F8CA86 0%, #E89D4A 58%, #BD6F24 100%)' }
+const AFFECTION_OPTIONS: readonly { type: AffectionType; label: string; iconPath: string; bg: string }[] = [
+  { type: 'kiss', label: 'Kiss', iconPath: GAME_ICONS.kiss, bg: 'linear-gradient(180deg, #F8A5B8 0%, #E56A87 58%, #BC4462 100%)' },
+  { type: 'hug', label: 'Hug', iconPath: GAME_ICONS.hug, bg: 'linear-gradient(180deg, #F8CA86 0%, #E89D4A 58%, #BD6F24 100%)' }
 ];
 
 /**
@@ -134,9 +136,7 @@ export function SideFloatingButtons({
               >
                 <span className="glossy-circle flex h-[44px] w-[44px] items-center justify-center hover:brightness-105" style={{ background: opt.bg }}>
                   <span className="glossy-sheen" />
-                  <span className="game-icon-shadow relative z-10 text-[20px] leading-none" aria-hidden="true">
-                    {opt.emoji}
-                  </span>
+                  <GameIcon src={opt.iconPath} size={24} className="game-icon-shadow relative z-10" />
                 </span>
                 <span
                   className="rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none shadow-sm backdrop-blur-sm"

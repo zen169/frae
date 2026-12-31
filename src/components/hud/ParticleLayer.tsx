@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
 import type { ParticleItem } from '../../types/game';
+import { AnyGameIcon } from '../shared/AnyGameIcon';
 
 interface ParticleLayerProps {
   particles: ParticleItem[];
 }
 
-/** Lightweight CSS-animated 2D particle bursts (hearts, stars, sparkles). */
+/** Lightweight CSS-animated 2D custom vector particle bursts (hearts, stars, sparkles, crumbs, Zzz). */
 export function ParticleLayer({ particles }: ParticleLayerProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true">
@@ -13,8 +14,6 @@ export function ParticleLayer({ particles }: ParticleLayerProps) {
         const style = {
           left: `${p.xPct}%`,
           top: `${p.yPct}%`,
-          fontSize: `${p.sizePx}px`,
-          color: p.color,
           '--drift': `${p.driftX}px`,
           '--dur': `${p.durationMs}ms`,
           '--delay': `${p.delayMs}ms`
@@ -26,11 +25,10 @@ export function ParticleLayer({ particles }: ParticleLayerProps) {
             style={style}
             className="particle-float absolute select-none drop-shadow-sm"
           >
-            {p.emoji}
+            <AnyGameIcon icon={p.iconPath} size={p.sizePx} color={p.color} />
           </span>
         );
       })}
     </div>
   );
 }
-

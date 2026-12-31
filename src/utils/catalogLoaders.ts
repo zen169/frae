@@ -7,7 +7,7 @@ export interface FurnitureItemDef {
   room: ActiveRoom;
   slot: string;
   name: string;
-  emoji: string;
+  iconPath: string;
   price: number;
   isDefault: boolean;
   color: string;
@@ -25,7 +25,7 @@ export interface SurfaceItemDef {
   rooms: ActiveRoom[];
   defaultFor?: ActiveRoom[];
   name: string;
-  emoji: string;
+  iconPath: string;
   price: number;
   texturePath: string;
   repeat: [number, number];
@@ -98,7 +98,7 @@ export function furnitureToShopItem(def: FurnitureItemDef): ShopItem {
   return {
     id: def.id,
     name: def.name,
-    emoji: def.emoji,
+    iconPath: def.iconPath,
     price: def.price,
     category: 'decor',
     room: def.room,
@@ -113,7 +113,7 @@ export function surfaceToShopItem(def: SurfaceItemDef, room: ActiveRoom): ShopIt
   return {
     id: def.id,
     name: def.name,
-    emoji: def.emoji,
+    iconPath: def.iconPath,
     price: def.price,
     category: 'decor',
     room,

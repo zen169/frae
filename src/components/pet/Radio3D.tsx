@@ -21,16 +21,28 @@ const NOTE_SEEDS = [
   { x: 0.14, phase: 0.52, speed: 0.36 }
 ] as const;
 
-function createNoteTexture(glyph: string, color: string): CanvasTexture {
+function createNoteTexture(kind: 'single' | 'double', color: string): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 64;
   const ctx = c.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 64, 64);
     ctx.fillStyle = color;
-    ctx.font = 'bold 48px "Fredoka", system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(glyph, 32, 34);
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (kind === 'single') {
+      ctx.beginPath(); ctx.ellipse(25, 45, 9, 7, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(32, 43); ctx.lineTo(32, 13); ctx.bezierCurveTo(44, 15, 47, 25, 42, 31); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.ellipse(18, 46, 8, 6.2, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(42, 41, 8, 6.2, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(24, 44); ctx.lineTo(24, 16); ctx.lineTo(48, 12); ctx.lineTo(48, 39); ctx.stroke();
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(24, 17); ctx.lineTo(48, 13); ctx.stroke();
+    }
   }
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
@@ -48,8 +60,8 @@ export function Radio3D({ interactive, isPlayingMusic, isSpotifyActive, isSleepi
   const noteMatRefs = useRef<(SpriteMaterial | null)[]>([]);
   const clockRef = useRef(0);
 
-  const noteTexA = useMemo(() => createNoteTexture('\u266A', '#F6B94E'), []);
-  const noteTexB = useMemo(() => createNoteTexture('\u266B', '#6ED492'), []);
+  const noteTexA = useMemo(() => createNoteTexture('single', '#F6B94E'), []);
+  const noteTexB = useMemo(() => createNoteTexture('double', '#6ED492'), []);
   useEffect(() => () => { noteTexA.dispose(); noteTexB.dispose(); }, [noteTexA, noteTexB]);
 
   const woodCol = isSleeping ? '#6D5242' : (decor?.color ?? '#A86E44');

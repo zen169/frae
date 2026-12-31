@@ -44,23 +44,23 @@ export const GAME_CONFIG = {
   affectionMeta: {
     kiss: {
       label: 'Send Kiss',
-      emoji: '\uD83D\uDE18',
-      particleEmojis: ['\uD83D\uDE18', '\uD83D\uDC96', '\u2728'],
+      iconPath: '/assets/icons/kiss.svg',
+      particleIcons: ['/assets/icons/kiss.svg', '/assets/icons/heart.svg', '/assets/icons/sparkle.svg'],
       color: '#F07D9E',
       sentToast: 'Sent a Kiss to Freya & partner!',
       receivedVerb: 'sent a Kiss!'
     },
     hug: {
       label: 'Send Hug',
-      emoji: '\uD83E\uDD17',
-      particleEmojis: ['\uD83E\uDD17', '\uD83E\uDDE1', '\u2728'],
+      iconPath: '/assets/icons/hug.svg',
+      particleIcons: ['/assets/icons/hug.svg', '/assets/icons/heart.svg', '/assets/icons/sparkle.svg'],
       color: '#F4A261',
       sentToast: 'Sent a big cozy Hug!',
       receivedVerb: 'sent a Hug!'
     }
   } satisfies Record<
     AffectionType,
-    { label: string; emoji: string; particleEmojis: string[]; color: string; sentToast: string; receivedVerb: string }
+    { label: string; iconPath: string; particleIcons: string[]; color: string; sentToast: string; receivedVerb: string }
   >,
 
   startingState: {
@@ -130,17 +130,17 @@ export const GAME_CONFIG = {
   bathBubbleReward: { hygiene: 8, coins: 0 },
 
   needMeta: [
-    { key: 'hunger' as NeedKey, label: 'Food', emoji: '\uD83C\uDF57', color: '#F4A261' },
-    { key: 'energy' as NeedKey, label: 'Energy', emoji: '\u26A1', color: '#8B79D9' },
-    { key: 'happiness' as NeedKey, label: 'Happy', emoji: '\u2764\uFE0F', color: '#F07D62' },
-    { key: 'hygiene' as NeedKey, label: 'Clean', emoji: '\uD83E\uDEE7', color: '#68B2E8' }
+    { key: 'hunger' as NeedKey, label: 'Food', iconPath: '/assets/foods/kibble.svg', color: '#F4A261' },
+    { key: 'energy' as NeedKey, label: 'Energy', iconPath: 'lucide:zap', color: '#8B79D9' },
+    { key: 'happiness' as NeedKey, label: 'Happy', iconPath: '/assets/icons/heart.svg', color: '#F07D62' },
+    { key: 'hygiene' as NeedKey, label: 'Clean', iconPath: 'lucide:droplets', color: '#68B2E8' }
   ],
 
   touchRewards: {
-    head: { coins: 0, sound: 'bark', particleEmojis: ['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
-    nose: { coins: 0, sound: 'boop', particleEmojis: ['\u2B50', '\u2728', '\uD83D\uDC3E'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
-    body: { coins: 0, sound: 'pet_purr', particleEmojis: ['\u2728', '\uD83C\uDFB5', '\uD83E\uDDE1'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
-    paw: { coins: 0, sound: 'hop', particleEmojis: ['\uD83D\uDC3E', '\u2B50'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
+    head: { coins: 0, sound: 'bark', particleIcons: ['/assets/icons/heart.svg', '/assets/icons/sparkle.svg'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    nose: { coins: 0, sound: 'boop', particleIcons: ['/assets/icons/star.svg', '/assets/icons/sparkle.svg', '/assets/icons/paw.svg'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
+    body: { coins: 0, sound: 'pet_purr', particleIcons: ['/assets/icons/sparkle.svg', 'lucide:music', '/assets/icons/heart.svg'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
+    paw: { coins: 0, sound: 'hop', particleIcons: ['/assets/icons/paw.svg', '/assets/icons/star.svg'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
   } satisfies Record<TouchPart, TouchRewardConfig>,
 
   touchToasts: {

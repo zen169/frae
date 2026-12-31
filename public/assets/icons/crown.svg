@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="crownGold" x1="12" y1="14" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF099"/>
+      <stop offset="48%" stop-color="#F6BE3D"/>
+      <stop offset="100%" stop-color="#CC8218"/>
+    </linearGradient>
+    <linearGradient id="crownBand" x1="12" y1="42" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E79E28"/>
+      <stop offset="100%" stop-color="#B06B14"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="54" rx="20" ry="3.5" fill="#4A2E1E" opacity="0.18"/>
+  <path
+    d="M11.5 46 L8 22.5 L21.5 31.5 L32 13 L42.5 31.5 L56 22.5 L52.5 46 C52.2 48.2 50.4 49.5 48 49.5 H16 C13.6 49.5 11.8 48.2 11.5 46 Z"
+    fill="url(#crownGold)"
+    stroke="#6E4412"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+  <!-- Band -->
+  <path d="M12.5 41.5 H51.5 L51 46 C50.8 47.4 49.6 48.5 48 48.5 H16 C14.4 48.5 13.2 47.4 13 46 Z" fill="url(#crownBand)" stroke="#6E4412" stroke-width="1.6"/>
+  <!-- Round gold finials -->
+  <g fill="#FFE87D" stroke="#6E4412" stroke-width="2.1">
+    <circle cx="8" cy="21" r="3.6"/>
+    <circle cx="32" cy="11.5" r="4.4"/>
+    <circle cx="56" cy="21" r="3.6"/>
+  </g>
+  <!-- Jewels -->
+  <circle cx="32" cy="36.5" r="4.2" fill="#F06A8E" stroke="#6E283C" stroke-width="1.8"/>
+  <circle cx="20.5" cy="38.5" r="2.9" fill="#6EC2F2" stroke="#2D5773" stroke-width="1.5"/>
+  <circle cx="43.5" cy="38.5" r="2.9" fill="#6AD19B" stroke="#2C6348" stroke-width="1.5"/>
+  <!-- Shine -->
+  <circle cx="30.8" cy="35.3" r="1.2" fill="#FFE6EE"/>
+  <path d="M14 44.5 H26" stroke="#FFF3B8" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/>
+</svg>
+

@@ -3,6 +3,7 @@ import { Heart, Lock, X } from 'lucide-react';
 import { COUPLE_CONFIG } from '../../config/coupleConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { CouplePlayer } from '../../types/couple';
+import { GameIcon } from '../shared/GameIcon';
 
 interface PlayerGateModalProps {
   mode: 'gate' | 'switch';
@@ -139,7 +140,7 @@ export function PlayerGateModal({
                     color: hud.textPrimary
                   }}
                 >
-                  <span className="text-2xl leading-none" aria-hidden="true">{player.emoji}</span>
+                  <GameIcon src={player.iconPath} size={30} />
                   <span className="text-sm font-extrabold">{player.name}</span>
                 </button>
               );

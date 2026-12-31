@@ -2,6 +2,10 @@ import { X } from 'lucide-react';
 import { COUPLE_CONFIG } from '../../config/coupleConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActivityItem } from '../../types/couple';
+import { resolveActivityIcon } from '../../utils/iconLookup';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { AnyGameIcon } from '../shared/AnyGameIcon';
+import { GameIcon } from '../shared/GameIcon';
 
 interface ActivityLogModalProps {
   items: ActivityItem[];
@@ -54,8 +58,8 @@ export function ActivityLogModal({ items, onClose }: ActivityLogModalProps) {
 
         <div className="flex-1 overflow-y-auto p-3">
           {items.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-2xl">{'\uD83D\uDC3E'}</p>
+            <div className="flex flex-col items-center py-10 text-center">
+              <GameIcon src={GAME_ICONS.paw} size={36} />
               <p className="mt-1.5 text-xs font-bold" style={{ color: hud.textSecondary }}>
                 No memories yet &mdash; feed or pet Freya to start your log!
               </p>
@@ -69,10 +73,10 @@ export function ActivityLogModal({ items, onClose }: ActivityLogModalProps) {
                   style={{ backgroundColor: '#FFF6EE', borderColor: 'rgba(218,179,141,0.35)' }}
                 >
                   <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-base shadow-sm"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm"
                     aria-hidden="true"
                   >
-                    {item.emoji}
+                    <AnyGameIcon icon={resolveActivityIcon(item.kind, item.iconPath)} size={19} color={hud.textPrimary} />
                   </span>
                   <div className="min-w-0 flex-1 leading-tight">
                     <p className="text-xs font-bold">

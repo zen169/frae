@@ -3,7 +3,7 @@
 export interface CouplePlayer {
   id: string;
   name: string;
-  emoji: string;
+  iconPath: string;
 }
 
 export interface DeviceProfile {
@@ -35,7 +35,10 @@ export interface ActivityItem {
   id: string;
   kind: ActivityKind;
   actor: string;
-  emoji: string;
+  /** Custom icon path (`/assets/...`) or `lucide:...` token. */
+  iconPath?: string;
+  /** Legacy field preserved strictly as optional read-compatibility for older Firestore docs. */
+  emoji?: string;
   message: string;
   createdAt: number;
 }

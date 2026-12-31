@@ -3,12 +3,20 @@
     "id": "hat_party",
     "slot": "hat",
     "name": "Party Hat",
-    "emoji": "🎉",
+    "iconPath": "/assets/icons/wardrobe_hat.svg",
     "price": 45,
     "glbPath": null,
     "attachTo": "Anchor_Hat",
-    "offset": [0, -0.025, 0.06],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      -0.025,
+      0.06
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#F4A261",
     "accentColor": "#FFE599"
@@ -17,12 +25,20 @@
     "id": "hat_crown",
     "slot": "hat",
     "name": "Golden Crown",
-    "emoji": "👑",
+    "iconPath": "/assets/icons/crown.svg",
     "price": 90,
     "glbPath": null,
     "attachTo": "Anchor_Hat",
-    "offset": [0, -0.028, 0.06],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      -0.028,
+      0.06
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#F5C451",
     "accentColor": "#F08CA2"
@@ -31,12 +47,20 @@
     "id": "hat_bow",
     "slot": "hat",
     "name": "Pink Bow",
-    "emoji": "🎀",
+    "iconPath": "/assets/icons/wardrobe_hat.svg",
     "price": 35,
     "glbPath": null,
     "attachTo": "Anchor_Hat",
-    "offset": [0.102, -0.015, 0.055],
-    "rotation": [0.1, 0.25, -0.35],
+    "offset": [
+      0.102,
+      -0.015,
+      0.055
+    ],
+    "rotation": [
+      0.1,
+      0.25,
+      -0.35
+    ],
     "scale": 1,
     "color": "#F08CA2",
     "accentColor": "#FFE4EC"
@@ -45,12 +69,20 @@
     "id": "glasses_shades",
     "slot": "glasses",
     "name": "Cool Shades",
-    "emoji": "😎",
+    "iconPath": "/assets/icons/wardrobe_shades.svg",
     "price": 60,
     "glbPath": null,
     "attachTo": "Anchor_Glasses",
-    "offset": [0, -0.002, 0.036],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      -0.002,
+      0.036
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#2B2422",
     "accentColor": "#566475"
@@ -59,12 +91,20 @@
     "id": "glasses_round",
     "slot": "glasses",
     "name": "Cozy Specs",
-    "emoji": "👓",
+    "iconPath": "/assets/icons/wardrobe_shades.svg",
     "price": 50,
     "glbPath": null,
     "attachTo": "Anchor_Glasses",
-    "offset": [0, -0.002, 0.036],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      -0.002,
+      0.036
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#C98A4B",
     "accentColor": "#CBE8FF"
@@ -73,12 +113,20 @@
     "id": "collar_mint",
     "slot": "collar",
     "name": "Mint Collar",
-    "emoji": "💚",
+    "iconPath": "/assets/icons/wardrobe_collar.svg",
     "price": 40,
     "glbPath": null,
     "attachTo": "Anchor_Collar",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#5CB08B",
     "accentColor": "#FFE599"
@@ -87,12 +135,20 @@
     "id": "collar_berry",
     "slot": "collar",
     "name": "Berry Collar",
-    "emoji": "💗",
+    "iconPath": "/assets/icons/wardrobe_collar.svg",
     "price": 45,
     "glbPath": null,
     "attachTo": "Anchor_Collar",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#E06D94",
     "accentColor": "#FFF8EE"
@@ -101,12 +157,20 @@
     "id": "collar_sky",
     "slot": "collar",
     "name": "Sky Collar",
-    "emoji": "💙",
+    "iconPath": "/assets/icons/wardrobe_collar.svg",
     "price": 40,
     "glbPath": null,
     "attachTo": "Anchor_Collar",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#68B2E8",
     "accentColor": "#F5C451"
@@ -115,12 +179,20 @@
     "id": "outfit_pink_tee",
     "slot": "outfit",
     "name": "Pink Heart Shirt",
-    "emoji": "👚",
+    "iconPath": "/assets/icons/wardrobe_outfit.svg",
     "price": 55,
     "glbPath": null,
     "attachTo": "Spine",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#F59BB8",
     "accentColor": "#FFE6F0"
@@ -129,12 +201,20 @@
     "id": "outfit_sweater",
     "slot": "outfit",
     "name": "Cozy Sweater",
-    "emoji": "🧶",
+    "iconPath": "/assets/icons/wardrobe_outfit.svg",
     "price": 65,
     "glbPath": null,
     "attachTo": "Spine",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#E07A6A",
     "accentColor": "#FFF3E2"
@@ -143,12 +223,20 @@
     "id": "outfit_vest",
     "slot": "outfit",
     "name": "Puffer Vest",
-    "emoji": "🦺",
+    "iconPath": "/assets/icons/wardrobe_outfit.svg",
     "price": 75,
     "glbPath": null,
     "attachTo": "Spine",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#5C9E7D",
     "accentColor": "#F5E9C8"
@@ -157,15 +245,22 @@
     "id": "outfit_hoodie",
     "slot": "outfit",
     "name": "Starry Hoodie",
-    "emoji": "🧥",
+    "iconPath": "/assets/icons/wardrobe_outfit.svg",
     "price": 85,
     "glbPath": null,
     "attachTo": "Spine",
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0],
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1,
     "color": "#6C72C9",
     "accentColor": "#FFE599"
   }
 ]
-

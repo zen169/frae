@@ -59,7 +59,7 @@ export function applyClaimLevelRewardAction(prev: GameState, targetLevel: number
     message = `${reward.title} unlocked in Pose menu!`;
   }
 
-  const log = appendActivity(base.activityLog, 'level', actor, reward.emoji, logVerb, now);
+  const log = appendActivity(base.activityLog, 'level', actor, reward.iconPath, logVerb, now);
   return {
     next: { ...base, coins, ownedItems, claimedLevelRewards, activityLog: log, lastUpdatedAt: now },
     result: { reward, coinsAdded, giftItemName, giftAlreadyOwned, sfx, message } satisfies ClaimLevelRewardResult

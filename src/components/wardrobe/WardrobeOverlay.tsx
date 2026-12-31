@@ -4,6 +4,7 @@ import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 import type { EquippedWardrobe, ShopItem, WardrobeSlot } from '../../types/game';
 import { getOutfitsForSlot, outfitToShopItem } from '../../utils/outfitCatalog';
 import { PesoCoin } from '../hud/PesoCoin';
+import { GameIcon } from '../shared/GameIcon';
 import { ItemCarouselBar } from '../shared/ItemCarouselBar';
 
 interface WardrobeOverlayProps {
@@ -58,7 +59,7 @@ export function WardrobeOverlay({
           style={{ background: `linear-gradient(180deg, #FFFDF5 0%, ${cat.tint} 100%)`, boxShadow: active ? g.activeGlow : undefined, transform: active ? 'scale(1.08)' : 'scale(1)' }}
         >
           <span className="glossy-sheen" />
-          <span className="game-icon-shadow relative z-10 text-[24px] leading-none" aria-hidden="true">{cat.emoji}</span>
+          <GameIcon src={cat.iconPath} size={30} className="game-icon-shadow relative z-10" />
         </span>
         <span className="rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ backgroundColor: active ? cozy.cocoa : 'rgba(255, 249, 238, 0.92)', color: active ? cozy.cream : cozy.cocoa }}>
           {cat.label}

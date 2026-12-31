@@ -35,7 +35,7 @@ export interface PosePostureOffsets {
 export interface PoseCommandOption {
   id: PoseCommand;
   label: string;
-  emoji: string;
+  iconPath: string;
   toast: string;
 }
 
@@ -98,12 +98,12 @@ export const FREYA_POSES_CONFIG = {
 
   /** Interactive options displayed inside the Chat Bubble pose command menu. */
   poseCommands: [
-    { id: 'stand', label: 'Stand', emoji: '\uD83D\uDC3E', toast: 'Stand tall, Freya!' },
-    { id: 'sit', label: 'Sit', emoji: '\uD83D\uDC36', toast: 'Good sit, Freya!' },
-    { id: 'lay', label: 'Lay', emoji: '\u2601\uFE0F', toast: 'Cozy lay down!' },
-    { id: 'sleep', label: 'Sleep', emoji: '\uD83D\uDCA4', toast: 'Sweet nap, Freya!' },
-    { id: 'happy', label: 'Happy / Spin', emoji: '\u2728', toast: 'Yay! Good girl, Freya!' },
-    { id: 'auto', label: 'Auto', emoji: '\uD83D\uDD04', toast: 'Auto pose cycling on' }
+    { id: 'stand', label: 'Stand', iconPath: '/assets/icons/paw.svg', toast: 'Stand tall, Freya!' },
+    { id: 'sit', label: 'Sit', iconPath: '/assets/icons/star.svg', toast: 'Good sit, Freya!' },
+    { id: 'lay', label: 'Lay', iconPath: 'lucide:cloud', toast: 'Cozy lay down!' },
+    { id: 'sleep', label: 'Sleep', iconPath: '/assets/icons/sleep_zzz.svg', toast: 'Sweet nap, Freya!' },
+    { id: 'happy', label: 'Happy / Spin', iconPath: '/assets/icons/sparkle.svg', toast: 'Yay! Good girl, Freya!' },
+    { id: 'auto', label: 'Auto', iconPath: 'lucide:refresh', toast: 'Auto pose cycling on' }
   ] as readonly PoseCommandOption[],
 
   /** Forced target poses during specific care states / rooms. */

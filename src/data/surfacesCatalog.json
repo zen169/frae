@@ -2,169 +2,261 @@
   {
     "id": "wall_cozy_cream",
     "slot": "wallpaper",
-    "rooms": ["house"],
-    "defaultFor": ["house"],
+    "rooms": [
+      "house"
+    ],
+    "defaultFor": [
+      "house"
+    ],
     "name": "Warm Cream Wall",
-    "emoji": "🍦",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 0,
     "texturePath": "/textures/wall_template_cozy.png",
-    "repeat": [2, 1],
+    "repeat": [
+      2,
+      1
+    ],
     "tint": "#FFF8EE",
     "roughness": 0.9
   },
   {
     "id": "wall_cozy_lavender",
     "slot": "wallpaper",
-    "rooms": ["bedroom"],
-    "defaultFor": ["bedroom"],
+    "rooms": [
+      "bedroom"
+    ],
+    "defaultFor": [
+      "bedroom"
+    ],
     "name": "Soft Lavender Wall",
-    "emoji": "💜",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 0,
     "texturePath": "/textures/wall_template_cozy.png",
-    "repeat": [2, 1],
+    "repeat": [
+      2,
+      1
+    ],
     "tint": "#EFE8F8",
     "roughness": 0.9
   },
   {
     "id": "wall_tile_butter",
     "slot": "wallpaper",
-    "rooms": ["kitchen"],
-    "defaultFor": ["kitchen"],
+    "rooms": [
+      "kitchen"
+    ],
+    "defaultFor": [
+      "kitchen"
+    ],
     "name": "Buttercream Tile",
-    "emoji": "🧈",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 0,
     "texturePath": "/textures/wall_template_tile.png",
-    "repeat": [4, 4],
+    "repeat": [
+      4,
+      4
+    ],
     "tint": "#FFF4E0",
     "roughness": 0.56
   },
   {
     "id": "wall_tile_aqua",
     "slot": "wallpaper",
-    "rooms": ["toilet"],
-    "defaultFor": ["toilet"],
+    "rooms": [
+      "toilet"
+    ],
+    "defaultFor": [
+      "toilet"
+    ],
     "name": "Pastel Aqua Tile",
-    "emoji": "🫧",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 0,
     "texturePath": "/textures/wall_template_tile.png",
-    "repeat": [4, 4],
+    "repeat": [
+      4,
+      4
+    ],
     "tint": "#DDF6FC",
     "roughness": 0.34
   },
   {
     "id": "wall_blush_wainscot",
     "slot": "wallpaper",
-    "rooms": ["house", "kitchen", "bedroom"],
+    "rooms": [
+      "house",
+      "kitchen",
+      "bedroom"
+    ],
     "defaultFor": [],
     "name": "Blush Wainscot",
-    "emoji": "🌸",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 50,
     "texturePath": "/textures/wall_template_cozy.png",
-    "repeat": [2, 1],
+    "repeat": [
+      2,
+      1
+    ],
     "tint": "#FCE6EB",
     "roughness": 0.9
   },
   {
     "id": "wall_sage_wainscot",
     "slot": "wallpaper",
-    "rooms": ["house", "kitchen", "bedroom"],
+    "rooms": [
+      "house",
+      "kitchen",
+      "bedroom"
+    ],
     "defaultFor": [],
     "name": "Sage Wainscot",
-    "emoji": "🌿",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 50,
     "texturePath": "/textures/wall_template_cozy.png",
-    "repeat": [2, 1],
+    "repeat": [
+      2,
+      1
+    ],
     "tint": "#E3F2E7",
     "roughness": 0.9
   },
   {
     "id": "wall_tile_mint",
     "slot": "wallpaper",
-    "rooms": ["kitchen", "toilet"],
+    "rooms": [
+      "kitchen",
+      "toilet"
+    ],
     "defaultFor": [],
     "name": "Mint Subway Tile",
-    "emoji": "🍃",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 55,
     "texturePath": "/textures/wall_template_tile.png",
-    "repeat": [4, 4],
+    "repeat": [
+      4,
+      4
+    ],
     "tint": "#DCF5EB",
     "roughness": 0.42
   },
   {
     "id": "wall_tile_peach",
     "slot": "wallpaper",
-    "rooms": ["kitchen", "toilet"],
+    "rooms": [
+      "kitchen",
+      "toilet"
+    ],
     "defaultFor": [],
     "name": "Peach Subway Tile",
-    "emoji": "🍑",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 55,
     "texturePath": "/textures/wall_template_tile.png",
-    "repeat": [4, 4],
+    "repeat": [
+      4,
+      4
+    ],
     "tint": "#FFE9DC",
     "roughness": 0.42
   },
   {
     "id": "wall_tile_lilac",
     "slot": "wallpaper",
-    "rooms": ["toilet", "bedroom"],
+    "rooms": [
+      "toilet",
+      "bedroom"
+    ],
     "defaultFor": [],
     "name": "Lilac Spa Tile",
-    "emoji": "🪻",
+    "iconPath": "/assets/icons/decor_wallpaper.svg",
     "price": 55,
     "texturePath": "/textures/wall_template_tile.png",
-    "repeat": [4, 4],
+    "repeat": [
+      4,
+      4
+    ],
     "tint": "#EDE5FA",
     "roughness": 0.38
   },
   {
     "id": "floor_honey_wood",
     "slot": "floor",
-    "rooms": ["house", "kitchen", "bedroom"],
-    "defaultFor": ["house", "kitchen", "bedroom"],
+    "rooms": [
+      "house",
+      "kitchen",
+      "bedroom"
+    ],
+    "defaultFor": [
+      "house",
+      "kitchen",
+      "bedroom"
+    ],
     "name": "Honey Wood Planks",
-    "emoji": "🪵",
+    "iconPath": "/assets/icons/decor_floor.svg",
     "price": 0,
     "texturePath": "/textures/floor_template_wood.png",
-    "repeat": [7, 5],
+    "repeat": [
+      7,
+      5
+    ],
     "tint": "#FFFFFF",
     "roughness": 0.74
   },
   {
     "id": "floor_walnut_wood",
     "slot": "floor",
-    "rooms": ["house", "kitchen", "bedroom"],
+    "rooms": [
+      "house",
+      "kitchen",
+      "bedroom"
+    ],
     "defaultFor": [],
     "name": "Warm Walnut Wood",
-    "emoji": "🤎",
+    "iconPath": "/assets/icons/decor_floor.svg",
     "price": 55,
     "texturePath": "/textures/floor_template_wood.png",
-    "repeat": [7, 5],
+    "repeat": [
+      7,
+      5
+    ],
     "tint": "#D2AE90",
     "roughness": 0.72
   },
   {
     "id": "floor_birch_wood",
     "slot": "floor",
-    "rooms": ["house", "kitchen", "bedroom"],
+    "rooms": [
+      "house",
+      "kitchen",
+      "bedroom"
+    ],
     "defaultFor": [],
     "name": "Light Birch Wood",
-    "emoji": "🌾",
+    "iconPath": "/assets/icons/decor_floor.svg",
     "price": 55,
     "texturePath": "/textures/floor_template_wood.png",
-    "repeat": [7, 5],
+    "repeat": [
+      7,
+      5
+    ],
     "tint": "#FFF2DE",
     "roughness": 0.76
   },
   {
     "id": "floor_pastel_tile",
     "slot": "floor",
-    "rooms": ["toilet"],
-    "defaultFor": ["toilet"],
+    "rooms": [
+      "toilet"
+    ],
+    "defaultFor": [
+      "toilet"
+    ],
     "name": "Pastel Bath Tile",
-    "emoji": "🩵",
+    "iconPath": "/assets/icons/decor_floor.svg",
     "price": 0,
     "texturePath": "/textures/floor_template_tile.png",
-    "repeat": [8, 6],
+    "repeat": [
+      8,
+      6
+    ],
     "tint": "#D8F4FD",
     "roughness": 0.26,
     "metalness": 0.05
@@ -172,13 +264,19 @@
   {
     "id": "floor_mint_tile",
     "slot": "floor",
-    "rooms": ["kitchen", "toilet"],
+    "rooms": [
+      "kitchen",
+      "toilet"
+    ],
     "defaultFor": [],
     "name": "Mint Square Tile",
-    "emoji": "💚",
+    "iconPath": "/assets/icons/decor_floor.svg",
     "price": 55,
     "texturePath": "/textures/floor_template_tile.png",
-    "repeat": [8, 6],
+    "repeat": [
+      8,
+      6
+    ],
     "tint": "#DAF5E9",
     "roughness": 0.28,
     "metalness": 0.04
@@ -186,16 +284,22 @@
   {
     "id": "floor_cream_tile",
     "slot": "floor",
-    "rooms": ["house", "kitchen", "toilet"],
+    "rooms": [
+      "house",
+      "kitchen",
+      "toilet"
+    ],
     "defaultFor": [],
     "name": "Cream Ceramic Tile",
-    "emoji": "🤍",
+    "iconPath": "/assets/icons/decor_floor.svg",
     "price": 55,
     "texturePath": "/textures/floor_template_tile.png",
-    "repeat": [8, 6],
+    "repeat": [
+      8,
+      6
+    ],
     "tint": "#FFF7EA",
     "roughness": 0.3,
     "metalness": 0.04
   }
 ]
-

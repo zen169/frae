@@ -21,7 +21,7 @@ interface DecorateOverlayProps {
 /**
  * 3D Furniture, Wallpaper & Floor Decorate Mode overlay:
  * - Reads all options dynamically from `furnitureCatalog.json` + `surfacesCatalog.json`
- * - Shows each slot's real JSON default item name & emoji (no generic blank default)
+ * - Shows each slot's real JSON default item name & icon (no generic blank default)
  */
 export function DecorateOverlay({
   activeRoom,

@@ -2,6 +2,7 @@ import { Html } from '@react-three/drei';
 import { DECORATE_CONFIG } from '../../config/decorateConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom } from '../../types/game';
+import { AnyGameIcon } from '../shared/AnyGameIcon';
 
 interface DecorateHotspots3DProps {
   activeRoom: ActiveRoom;
@@ -70,9 +71,12 @@ export function DecorateHotspots3D({ activeRoom, selectedSlot, onSelectSlot }: D
                   }}
                 >
                   <span className="glossy-sheen" />
-                  <span className="game-icon-shadow relative z-10 text-[18px] leading-none" aria-hidden="true">
-                    {spot.emoji}
-                  </span>
+                  <AnyGameIcon
+                    icon={spot.iconPath}
+                    size={21}
+                    color={isSelected ? cozy.cream : cozy.cocoa}
+                    className="game-icon-shadow relative z-10"
+                  />
                 </span>
               </span>
 

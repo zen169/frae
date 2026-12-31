@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="zzzGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D2C7FF"/>
+      <stop offset="55%" stop-color="#9A88E8"/>
+      <stop offset="100%" stop-color="#6F5CC4"/>
+    </linearGradient>
+  </defs>
+  <!-- Largest top-right Z -->
+  <path
+    d="M33 11 H53 L35 28 H54"
+    stroke="#4E3F8A"
+    stroke-width="9.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M33 11 H53 L35 28 H54"
+    stroke="url(#zzzGrad)"
+    stroke-width="5.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Middle Z -->
+  <path
+    d="M17 29 H33 L18.5 42.5 H33.5"
+    stroke="#4E3F8A"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M17 29 H33 L18.5 42.5 H33.5"
+    stroke="url(#zzzGrad)"
+    stroke-width="4.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Smallest bottom Z -->
+  <path
+    d="M35 43.5 H47 L36.5 53.5 H47.5"
+    stroke="#4E3F8A"
+    stroke-width="7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M35 43.5 H47 L36.5 53.5 H47.5"
+    stroke="url(#zzzGrad)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Little sleepy sparkle dot -->
+  <path d="M16 14 L17.3 17.2 L20.5 18.5 L17.3 19.8 L16 23 L14.7 19.8 L11.5 18.5 L14.7 17.2 Z" fill="#FFE68F" stroke="#7A5E1E" stroke-width="1"/>
+</svg>
+

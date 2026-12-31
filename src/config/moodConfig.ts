@@ -45,8 +45,7 @@ export const MOOD_CONFIG = {
     tuckTongueAtSeverity: 2 as MoodSeverity,
     cravingIntervalSec: 4.8,
     cravingDurationSec: 2.1,
-    grumbleWiggleAmp: 0.07,
-    cravingEmoji: '\uD83C\uDF56'
+    grumbleWiggleAmp: 0.07
   },
 
   hygiene: {

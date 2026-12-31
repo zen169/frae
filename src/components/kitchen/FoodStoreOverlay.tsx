@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getFoodRequiredLevel } from '../../config/levelRewardsConfig';
-import { FOOD_ITEMS, FOOD_STORE_CATEGORIES, FOOD_STORE_SHELF_COUNT } from '../../config/shopConfig';
+import { FOOD_STORE_CATEGORIES, FOOD_STORE_SHELF_COUNT } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FoodItem } from '../../types/game';
+import { FOOD_ITEMS } from '../../utils/foodCatalog';
 import { PesoCoin } from '../hud/PesoCoin';
+import { GameIcon } from '../shared/GameIcon';
 import { FoodStoreCart } from './FoodStoreCart';
 import { FoodStoreShelf } from './FoodStoreShelf';
 
-interface FlyingFood { id: number; emoji: string; startX: number; startY: number; dx: number; dy: number; }
+interface FlyingFood { id: number; iconPath: string; startX: number; startY: number; dx: number; dy: number; }
 interface FoodStoreOverlayProps {
   level: number;
   coins: number;
@@ -49,7 +51,7 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
     const startY = btnRect.top + btnRect.height * 0.34 - rootRect.top;
     const dx = cartRect.left + cartRect.width / 2 - rootRect.left - startX;
     const dy = cartRect.top + cartRect.height * 0.42 - rootRect.top - startY;
-    setFlying((prev) => [...prev, { id, emoji: food.emoji, startX, startY, dx, dy }]);
+    setFlying((prev) => [...prev, { id, iconPath: food.iconPath, startX, startY, dx, dy }]);
     timersRef.current.push(window.setTimeout(() => {
       setFlying((prev) => prev.filter((item) => item.id !== id));
       setCartBounce(false);
@@ -117,10 +119,10 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
       {flying.map((item) => (
         <span
           key={item.id} aria-hidden="true"
-          className="food-fly-to-cart pointer-events-none absolute left-0 top-0 z-50 text-[46px] leading-none drop-shadow-xl"
+          className="food-fly-to-cart pointer-events-none absolute left-0 top-0 z-50 drop-shadow-xl"
           style={{ left: `${item.startX}px`, top: `${item.startY}px`, '--dx': `${item.dx}px`, '--dy': `${item.dy}px` } as React.CSSProperties}
         >
-          {item.emoji}
+          <GameIcon src={item.iconPath} size={48} />
         </span>
       ))}
     </div>

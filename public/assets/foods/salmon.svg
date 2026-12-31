@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="riceGrad" x1="12" y1="30" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#F6EDE2"/>
+      <stop offset="100%" stop-color="#DECAB5"/>
+    </linearGradient>
+    <linearGradient id="salmonTop" x1="10" y1="16" x2="54" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFA58A"/>
+      <stop offset="52%" stop-color="#F6795C"/>
+      <stop offset="100%" stop-color="#DC5B42"/>
+    </linearGradient>
+    <linearGradient id="noriGrad" x1="26" y1="16" x2="38" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A644B"/>
+      <stop offset="100%" stop-color="#2D4130"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="52" rx="22" ry="4.5" fill="#4A2E1E" opacity="0.2"/>
+  <!-- Rice pillow base -->
+  <rect x="13" y="31" width="38" height="19" rx="9.5" fill="url(#riceGrad)" stroke="#5E3E2E" stroke-width="2.4"/>
+  <!-- Soft rice grain bumps -->
+  <g stroke="#D9C5B0" stroke-width="1.5" stroke-linecap="round" opacity="0.7">
+    <path d="M19 42.5 Q22 44.5 25 42.5"/>
+    <path d="M40 41.5 Q43 43.5 46 41.5"/>
+    <path d="M21 37.5 Q23 39 25 37.5"/>
+    <path d="M39 46 Q41.5 47.2 44 46"/>
+  </g>
+  <!-- Juicy draped salmon fillet -->
+  <path
+    d="M8.5 31.5 C9 20.5 18 14.5 32 14.5 C46 14.5 55 20.5 55.5 31.5 C55.5 36.2 51.5 38.5 47 36.5 C42.5 34.8 38.5 34 32 34 C25.5 34 21.5 34.8 17 36.5 C12.5 38.5 8.5 36.2 8.5 31.5 Z"
+    fill="url(#salmonTop)"
+    stroke="#5E3626"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+  <!-- Classic cream marbling stripes -->
+  <g stroke="#FFE2D4" stroke-width="3.2" stroke-linecap="round" opacity="0.88">
+    <path d="M16.5 32.5 C18.5 25.5 21 21 24.5 17.8"/>
+    <path d="M23.5 31.5 C25 25 27.2 20 30.2 16.5"/>
+    <path d="M38.5 31.8 C40.2 25.2 42.2 20.6 45 17.5"/>
+    <path d="M45.5 33.2 C47 28 48.6 24.2 50.6 21.5"/>
+  </g>
+  <!-- Glossy sheen -->
+  <path d="M15 22 C19.5 18.2 25.2 17 30 16.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+  <!-- Cute nori wrap band -->
+  <path d="M27.5 14.2 L36.5 14.2 L37.2 50.5 L26.8 50.5 Z" fill="url(#noriGrad)" stroke="#233124" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M30.5 17.5 L30.2 46" stroke="#759477" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+  <!-- Tiny sparkle dot -->
+  <circle cx="48" cy="14" r="2.2" fill="#FFE8A3" opacity="0.9"/>
+</svg>
+

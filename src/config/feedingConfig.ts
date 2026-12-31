@@ -61,7 +61,7 @@ export const FEEDING_CONFIG = {
   },
 
   /** Crumb + heart celebration particles spawned on successful feed. */
-  crumbEmojis: ['\u2764\uFE0F', '\u2728', '\uD83C\uDF6A'],
+  crumbIcons: ['/assets/icons/heart.svg', '/assets/icons/sparkle.svg', '/assets/foods/bone.svg'],
   crumbColor: '#F6C278',
   crumbCount: 7
 } as const;

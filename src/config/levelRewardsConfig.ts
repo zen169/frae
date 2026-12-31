@@ -9,7 +9,7 @@ export interface LevelReward {
   level: number;
   kind: LevelRewardKind;
   title: string;
-  emoji: string;
+  iconPath: string;
   /** Bonus ₱ granted when claimed (only when `kind === 'coins'`). */
   coins?: number;
   /** Set `true` on the level that unlocks "Arcade Games" (`kind === 'game'`). */
@@ -36,18 +36,18 @@ export const LEVEL_REWARDS_CONFIG = {
 } as const;
 
 export const LEVEL_REWARDS: readonly LevelReward[] = [
-  { level: 2, kind: 'coins', title: '+₱40 Coins', emoji: '\uD83E\uDE99', coins: 40 },
-  { level: 3, kind: 'game', title: 'Arcade Games', emoji: '\uD83C\uDFAE', unlockGame: true },
-  { level: 4, kind: 'food', title: 'Berry Pup-Cup', emoji: '\uD83E\uDD64', unlockFood: 'pupcup' },
-  { level: 5, kind: 'command', title: 'Lay & Sleep', emoji: '\u2601\uFE0F', unlockCommand: ['lay', 'sleep'] },
-  { level: 6, kind: 'item', title: 'Sky Collar', emoji: '\uD83D\uDC99', freeItemId: 'collar_sky' },
-  { level: 7, kind: 'command', title: 'Happy / Spin', emoji: '\u2728', unlockCommand: 'happy' },
-  { level: 8, kind: 'food', title: 'Salmon Bite', emoji: '\uD83C\uDF63', unlockFood: 'salmon' },
-  { level: 9, kind: 'food', title: 'Golden Pup-Cake', emoji: '\uD83E\uDDC1', unlockFood: 'pupcake' },
-  { level: 10, kind: 'item', title: 'Royal Crown', emoji: '\uD83D\uDC51', freeItemId: 'hat_crown' },
-  { level: 11, kind: 'coins', title: '+₱80 Coins', emoji: '\uD83D\uDCB0', coins: 80 },
-  { level: 12, kind: 'item', title: 'Heart Rug', emoji: '\uD83D\uDC96', freeItemId: 'rug_heart' },
-  { level: 13, kind: 'item', title: 'Sage Drapes', emoji: '\uD83C\uDF3F', freeItemId: 'curtain_sage' }
+  { level: 2, kind: 'coins', title: '+₱40 Coins', iconPath: 'lucide:coins', coins: 40 },
+  { level: 3, kind: 'game', title: 'Arcade Games', iconPath: 'lucide:gamepad', unlockGame: true },
+  { level: 4, kind: 'food', title: 'Berry Pup-Cup', iconPath: '/assets/foods/pupcup.svg', unlockFood: 'pupcup' },
+  { level: 5, kind: 'command', title: 'Lay & Sleep', iconPath: '/assets/icons/sleep_zzz.svg', unlockCommand: ['lay', 'sleep'] },
+  { level: 6, kind: 'item', title: 'Sky Collar', iconPath: '/assets/icons/wardrobe_collar.svg', freeItemId: 'collar_sky' },
+  { level: 7, kind: 'command', title: 'Happy / Spin', iconPath: '/assets/icons/sparkle.svg', unlockCommand: 'happy' },
+  { level: 8, kind: 'food', title: 'Salmon Bite', iconPath: '/assets/foods/salmon.svg', unlockFood: 'salmon' },
+  { level: 9, kind: 'food', title: 'Golden Pup-Cake', iconPath: '/assets/foods/pupcake.svg', unlockFood: 'pupcake' },
+  { level: 10, kind: 'item', title: 'Royal Crown', iconPath: '/assets/icons/crown.svg', freeItemId: 'hat_crown' },
+  { level: 11, kind: 'coins', title: '+₱80 Coins', iconPath: 'lucide:coins', coins: 80 },
+  { level: 12, kind: 'item', title: 'Heart Rug', iconPath: '/assets/icons/heart.svg', freeItemId: 'rug_heart' },
+  { level: 13, kind: 'item', title: 'Sage Drapes', iconPath: 'lucide:window', freeItemId: 'curtain_sage' }
 ];
 
 const REWARD_BY_LEVEL = new Map<number, LevelReward>(LEVEL_REWARDS.map((r) => [r.level, r]));
@@ -66,7 +66,7 @@ export function getLevelReward(level: number): LevelReward {
   const explicit = REWARD_BY_LEVEL.get(level);
   if (explicit) return explicit;
   const coins = fallbackLevelCoins(level);
-  return { level, kind: 'coins', title: `+₱${coins.toLocaleString()} Coins`, emoji: '\uD83E\uDE99', coins };
+  return { level, kind: 'coins', title: `+₱${coins.toLocaleString()} Coins`, iconPath: 'lucide:coins', coins };
 }
 
 /** Bonus ₱ awarded if a milestone's `freeItemId` is already owned by the player. */

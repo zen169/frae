@@ -1,15 +1,20 @@
-# Frae Asset Creation Guide (Textures, Furniture & Outfits)
+# Frae Asset Creation Guide (Textures, Furniture, Foods, Outfits & Icons)
 
-Welcome! Frae is **100% JSON-driven** for room wallpapers, floors, furniture, and Freya's wardrobe.  
-You can add your own cozy textures and custom Blender `.glb` models **without editing any React or TypeScript code**!
+Welcome! Frae is **100% JSON-driven** for room wallpapers, floors, furniture, foods, and Freya's wardrobe.  
+You can add your own cozy textures, custom vector/PNG icons, and Blender `.glb` models **without editing any React or TypeScript code**!
 
-| What you want to add | Put files in | Edit this JSON |
+| What you want to add | Put files in | Edit this JSON / file |
 | --- | --- | --- |
 | Wallpapers & Floors (PNG/JPG) | `public/textures/` | `src/data/surfacesCatalog.json` |
 | 3D Furniture (`.glb`) | `public/models/furniture/` | `src/data/furnitureCatalog.json` |
 | 3D Outfits, Hats, Shades & Collars (`.glb`) | `public/models/outfits/` | `src/data/outfitsCatalog.json` |
+| 2D Food Icons (`.svg`/`.png`) | `public/assets/foods/` | `src/data/foodsCatalog.json` |
+| 3D Food Models (`.glb`) | `public/models/foods/` | `src/data/foodsCatalog.json` (`glbPath`) |
+| HUD & UI Icons (`.svg`/`.png`) | `public/assets/icons/` | `src/utils/iconRegistry.ts` (or replace in place) |
+| Mini-Game Icons (`.svg`/`.png`) | `public/assets/minigames/` | *(Step 42B — Arcade icon catalog)* |
+| Main Home Screen App Icon | `public/icon-192.png`, `public/icon-512.png`, `public/icon.svg` | Overwrite in place (`vite.config.ts` manifest) |
 
-> **Tip:** Save files with lowercase names and underscores (`wall_sage_floral.png`, `bed_cloud.glb`, `santa_hat.glb`). Missing files never crash Frae — it falls back safely to the built-in stylized version.
+> **Tip:** Save files with lowercase names and underscores (`wall_sage_floral.png`, `bed_cloud.glb`, `kibble.glb`, `santa_hat.glb`). Missing files never crash Frae — it falls back safely to the built-in stylized version or `<GameIcon>` fallback icon.
 
 ---
 
@@ -51,7 +56,7 @@ Requirements:
   "rooms": ["house", "bedroom"],
   "defaultFor": [],
   "name": "Peach Floral Wall",
-  "emoji": "🌼",
+  "iconPath": "/assets/icons/decor_wallpaper.svg",
   "price": 60,
   "texturePath": "/textures/wall_peach_floral.png",
   "repeat": [2, 1],
@@ -104,7 +109,7 @@ Set each furniture object's **Origin at bottom-center (`Z = 0`)** so it rests fl
   "room": "house",
   "slot": "radio",
   "name": "Cat Vinyl Player",
-  "emoji": "🐈",
+  "iconPath": "lucide:radio",
   "price": 120,
   "isDefault": false,
   "color": "#FFF4E2",
@@ -145,9 +150,9 @@ It is ignored by Git (`*.blend*`) and never overwrites `blender/freya_rigged.ble
 5. **Select ONLY your outfit mesh(es)** (do NOT select `FreyaMesh`, `FreyaRig`, or anchors!).
 6. Go to **File → Export → glTF 2.0 (`.glb`)**:
    - **Format:** `glTF Binary (.glb)`
-   - **Include:** check **`Selected Objects`** ✅
-   - **Transform:** check **`+Y Up`** ✅
-   - **Data → Mesh:** check **`Apply Modifiers`** ✅
+   - **Include:** check **`Selected Objects`**
+   - **Transform:** check **`+Y Up`**
+   - **Data → Mesh:** check **`Apply Modifiers`**
    - Leave **Animation** & **Skinning** unchecked for rigid hats/glasses/collars/shirts.
    - Save into **`public/models/outfits/my_item.glb`** (create `public/models/outfits/` if needed).
 
@@ -159,7 +164,7 @@ Open `src/data/outfitsCatalog.json` and append one JSON block:
   "id": "hat_santa",
   "slot": "hat",
   "name": "Santa Hat",
-  "emoji": "🎅",
+  "iconPath": "/assets/icons/wardrobe_hat.svg",
   "price": 75,
   "glbPath": "/models/outfits/hat_santa.glb",
   "attachTo": "Anchor_Hat",
@@ -179,6 +184,68 @@ Open `src/data/outfitsCatalog.json` and append one JSON block:
 
 ---
 
-## 5. Refreshing Assets on Mobile
-Frae caches `/models/.*` and `/textures/.*` with a `NetworkFirst` rule, so after dropping a new file and rebuilding/deploying (or refreshing in `npm run dev`), it loads cleanly on both desktop and phone.
+## 5. Custom 2D/3D Foods (`foodsCatalog.json` + `public/models/foods/`)
+
+All 9 Kitchen foods (`kibble`, `bone`, `salmon`, `milk`, `apple`, `banana`, `strawberry`, `pupcup`, `pupcake`) live inside **`src/data/foodsCatalog.json`**.
+
+### Swapping a 2D Food Icon
+1. Save a square `.svg` or transparent `.png` (`128×128` or `256×256` recommended) inside **`public/assets/foods/`**.
+2. Either overwrite the existing file (e.g., `public/assets/foods/kibble.svg`) OR update `"iconPath"` in `src/data/foodsCatalog.json`:
+   ```json
+   {
+     "id": "kibble",
+     "category": "meals",
+     "shelf": 1,
+     "name": "Puppy Kibble",
+     "price": 15,
+     "hungerGain": 18,
+     "happinessRestore": 5,
+     "xpReward": 12,
+     "coinBonus": 0,
+     "iconPath": "/assets/foods/kibble.svg",
+     "glbPath": null,
+     "glbScale": 1,
+     "color": "#FFF0DC"
+   }
+   ```
+   *(Keep `"id"` unchanged so players' saved Kitchen `foodInventory` stays intact!)*
+
+### Adding a Custom 3D Food `.glb` (Previewed When Dragging!)
+1. Model your food item in Blender centered at origin `(0, 0, 0)`, roughly **`0.22–0.38 m` across** so it looks juicy right in front of Freya's mouth.
+2. Export with **File → Export → glTF 2.0 (`.glb`)**, check **`Selected Objects`**, **`+Y Up`**, and **`Apply Modifiers`**.
+3. Save into **`public/models/foods/`** (create the folder if needed), e.g., `public/models/foods/kibble.glb`.
+4. Set `"glbPath"` (and optionally tune `"glbScale"`, e.g. `1` or `[1, 1, 1]`) inside `src/data/foodsCatalog.json`:
+   ```json
+   "glbPath": "/models/foods/kibble.glb",
+   "glbScale": 1
+   ```
+5. When dragging that food in the Kitchen toward Freya, **`DraggedFood3D.tsx`** automatically replaces the 2D dragged icon with the real floating 3D `.glb`! If `"glbPath"` is `null` or the file isn't found, it falls back seamlessly to the 2D `<GameIcon>`.
+
+---
+
+## 6. Custom HUD/Game Icons, Mini-Game Icons & App Icon
+
+### HUD & UI Icons (`public/assets/icons/`)
+All HUD, affection, particle, wardrobe, decorate, and player badge icons use **`<GameIcon>`** (`src/components/shared/GameIcon.tsx`) with `draggable={false}` and smooth sizing. You can overwrite any SVG (or swap to a transparent PNG and update its path in `src/utils/iconRegistry.ts` or JSON):
+
+- **Core Icons:** `streak_flame.svg`, `kiss.svg`, `hug.svg`, `sparkle.svg`, `star.svg`, `paw.svg`, `heart.svg`, `crown.svg`, `sleep_zzz.svg`, `lock.svg`, `check.svg`, `trophy.svg`
+- **Players:** `player_1.svg`, `player_2.svg`
+- **Wardrobe Categories:** `wardrobe_hat.svg`, `wardrobe_shades.svg`, `wardrobe_collar.svg`, `wardrobe_outfit.svg`
+- **Decorate Slots:** `decor_furniture.svg`, `decor_wallpaper.svg`, `decor_floor.svg`
+
+### Mini-Game Icons (`public/assets/minigames/`)
+Reserve **`public/assets/minigames/`** for custom Arcade game cards, tokens, and board art (`.svg` or transparent `.png`, square `128×128`–`256×256`). Step 42B will wire the Arcade hub and mini-games straight to `<GameIcon>` paths here.
+
+### Replacing the Main App Icon (Home Screen / PWA)
+Overwrite these three files inside `public/` (already wired in `vite.config.ts` manifest):
+- **`public/icon-192.png`** — exact `192×192` PNG (`purpose: "any"`)
+- **`public/icon-512.png`** — exact `512×512` PNG (`purpose: "any maskable"`, keep the main subject inside the center `80%` safe zone so rounded Android/iOS masks never crop it)
+- **`public/icon.svg`** — crisp square SVG fallback for desktop browsers & tabs
+
+After replacing them, rebuild & redeploy (or reinstall the PWA on your phone to refresh the OS home screen icon cache).
+
+---
+
+## 7. Refreshing Assets on Mobile
+Frae caches `/models/.*`, `/textures/.*`, and `/assets/.*` with a `NetworkFirst` rule, so after dropping a new file and rebuilding/deploying (or refreshing in `npm run dev`), it loads cleanly on both desktop and phone.
 

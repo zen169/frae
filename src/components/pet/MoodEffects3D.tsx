@@ -38,21 +38,61 @@ const FLY_WING_MAT = new MeshBasicMaterial({
   color: MOOD_CONFIG.hygiene.flyWingColor, transparent: true, opacity: 0.72, side: DoubleSide, depthWrite: false
 });
 
-function createCravingBubbleTexture(emoji: string): CanvasTexture {
+function createCravingBubbleTexture(): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 128;
   const ctx = c.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 128, 128);
-    ctx.fillStyle = 'rgba(255, 248, 232, 0.95)';
-    ctx.strokeStyle = 'rgba(196, 154, 112, 0.75)';
+    // Warm cream thought bubble + trailing puffs
+    ctx.fillStyle = 'rgba(255, 249, 236, 0.96)';
+    ctx.strokeStyle = 'rgba(182, 134, 88, 0.85)';
     ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(64, 54, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(44, 98, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(33, 112, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.font = '50px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(emoji, 64, 56);
+    ctx.beginPath(); ctx.arc(64, 52, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(43, 98, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(31, 113, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Crisp vector bowl with little bone (zero OS emoji!)
+    ctx.save();
+    ctx.translate(64, 54);
+    // Tiny bone resting on top
+    ctx.fillStyle = '#FFF7E8';
+    ctx.strokeStyle = '#6B442A';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-13, -15, 5.2, 0, Math.PI * 2);
+    ctx.arc(-13, -7, 5.2, 0, Math.PI * 2);
+    ctx.arc(13, -15, 5.2, 0, Math.PI * 2);
+    ctx.arc(13, -7, 5.2, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(-13, -15, 26, 8);
+    ctx.beginPath();
+    ctx.moveTo(-10, -15); ctx.lineTo(10, -15);
+    ctx.moveTo(-10, -7); ctx.lineTo(10, -7);
+    ctx.stroke();
+
+    // Coral food bowl
+    const bowlGrad = ctx.createLinearGradient(-22, -4, 22, 20);
+    bowlGrad.addColorStop(0, '#F7947A');
+    bowlGrad.addColorStop(1, '#CC523E');
+    ctx.fillStyle = bowlGrad;
+    ctx.strokeStyle = '#5E3626';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -4);
+    ctx.bezierCurveTo(-24, 14, -17, 20, 0, 20);
+    ctx.bezierCurveTo(17, 20, 24, 14, 24, -4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Cream rim highlight
+    ctx.fillStyle = '#FFF5E6';
+    ctx.beginPath(); ctx.ellipse(0, -4, 25, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#A06238';
+    ctx.beginPath(); ctx.ellipse(0, -4.5, 19, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(0, 9, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
@@ -76,7 +116,7 @@ export function MoodEffects3D({ petPoseRef, needs, isSleeping, visible = true }:
   const clockRef = useRef(0);
 
   const smokeTex = useMemo(() => createWispySmokeTexture(), []);
-  const cravingTex = useMemo(() => createCravingBubbleTexture(MOOD_CONFIG.hunger.cravingEmoji), []);
+  const cravingTex = useMemo(() => createCravingBubbleTexture(), []);
   useEffect(() => () => { smokeTex.dispose(); cravingTex.dispose(); }, [smokeTex, cravingTex]);
 
   const dirtySev = isSleeping ? 0 : getNeedSeverity(needs.cleanliness);

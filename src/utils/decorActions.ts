@@ -15,7 +15,7 @@ export function applyBuyAndEquipRoomDecorAction(
   const nextVal = isDefault ? null : owned && roomMap[slot] === item.id ? null : item.id;
   const equippedDecorByRoom = { ...base.equippedDecorByRoom, [room]: { ...roomMap, [slot]: nextVal } };
   const equippedRoom: EquippedRoom = room === 'house' && slot === 'rug' ? { rug: nextVal } : base.equippedRoom;
-  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.emoji, `bought ${item.name} for ${room}`, now) : base.activityLog;
+  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.iconPath, `bought ${item.name} for ${room}`, now) : base.activityLog;
   return {
     status: !owned ? 'bought' : nextVal ? 'equipped' : 'unequipped',
     next: {
@@ -48,7 +48,7 @@ export function applyClothingShopAction(
   if (!owned && base.coins < item.price) return { next: null, status: 'insufficient' };
   const slot = item.slot as WardrobeSlot;
   const nextVal = owned && base.equippedWardrobe[slot] === item.id ? null : item.id;
-  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.emoji, `bought ${item.name}`, now) : base.activityLog;
+  const log = !owned ? appendActivity(base.activityLog, 'shop', actor, item.iconPath, `bought ${item.name}`, now) : base.activityLog;
   return {
     status: !owned ? 'bought' : nextVal ? 'equipped' : 'unequipped',
     next: {

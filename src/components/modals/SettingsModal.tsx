@@ -4,7 +4,9 @@ import { APP_VERSION } from '../../config/changelogConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { CouplePlayer, SyncStatus } from '../../types/game';
 import { checkForAppUpdate } from '../../utils/pwaUpdater';
+import { GAME_ICONS } from '../../utils/iconRegistry';
 import { playSound } from '../../utils/sound';
+import { GameIcon } from '../shared/GameIcon';
 import { VolumeSliderRow } from './VolumeSliderRow';
 
 interface SettingsModalProps {
@@ -103,7 +105,7 @@ export function SettingsModal({
 
           <div className="rounded-2xl border p-3" style={{ backgroundColor: '#FFF6EE', borderColor: hud.border }}>
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <span aria-hidden="true">{activePlayer?.emoji ?? '\uD83D\uDC99'}</span>
+              <GameIcon src={activePlayer?.iconPath ?? GAME_ICONS.player1} size={18} />
               <span>{activePlayer?.name ?? 'Guest'}</span>
               <span className="opacity-40">&bull;</span>
               <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: isLive ? '#DCFCE7' : '#EFECE8', color: isLive ? '#15803D' : '#6B7280' }}>

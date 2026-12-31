@@ -1,5 +1,6 @@
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { CouplePlayer, SyncStatus } from '../../types/couple';
+import { GameIcon } from '../shared/GameIcon';
 
 interface PlayerSyncPillProps {
   activePlayer: CouplePlayer | null;
@@ -26,7 +27,7 @@ export function PlayerSyncPill({
     >
       {activePlayer && (
         <span className="flex items-center gap-1">
-          <span aria-hidden="true">{activePlayer.emoji}</span>
+          <GameIcon src={activePlayer.iconPath} size={14} />
           <span>{activePlayer.name}</span>
         </span>
       )}

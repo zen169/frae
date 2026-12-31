@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.44.0';
+export const APP_VERSION = '0.45.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.45.0',
+    date: 'Jan 1, 2027',
+    title: 'Custom Game Art & Moddable Foods',
+    highlights: [
+      'Custom Game Art & Moddable Foods: Replaced system emojis across the game with cohesive custom vector icons, and added JSON + 3D .glb support for custom food models!',
+      'Added 30 handcrafted cartoon SVG icons in public/assets/foods/ and public/assets/icons/ powered by the swappable <GameIcon> component',
+      'Moved all 9 Kitchen foods into src/data/foodsCatalog.json with optional 3D glbPath preview when dragging toward Freya',
+      'Replaced hungry thought-bubble emoji and particle bursts with crisp vector illustrations and icons'
+    ]
+  },
   {
     version: '0.44.0',
     date: 'Jan 1, 2027',

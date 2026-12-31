@@ -11,21 +11,25 @@ export interface FoodStoreCategoryDef {
 export interface FoodItem {
   id: string;
   name: string;
-  emoji: string;
+  iconPath: string;
   price: number;
+  hungerGain: number;
   hungerRestore: number;
   happinessRestore: number;
   xpReward: number;
   coinBonus: number;
   category: FoodCategory;
   shelf: 0 | 1 | 2;
+  glbPath?: string | null;
+  glbScale?: number | [number, number, number];
+  color?: string;
   accentColor?: string;
 }
 
 export interface ShopItem {
   id: string;
   name: string;
-  emoji: string;
+  iconPath: string;
   price: number;
   category: 'clothing' | 'decor';
   room?: ActiveRoom;
@@ -37,7 +41,7 @@ export interface ShopItem {
 
 export interface ParticleItem {
   id: number;
-  emoji: string;
+  iconPath: string;
   color: string;
   xPct: number;
   yPct: number;
@@ -65,7 +69,7 @@ export interface ActionBarItem {
 export interface TouchRewardConfig {
   coins: number;
   sound: SoundKind;
-  particleEmojis: string[];
+  particleIcons: string[];
   particleColor: string;
   particleCount: number;
 }

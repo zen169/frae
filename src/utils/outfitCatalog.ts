@@ -15,7 +15,7 @@ export interface OutfitItemDef {
   id: string;
   slot: WardrobeSlot;
   name: string;
-  emoji: string;
+  iconPath: string;
   price: number;
   glbPath: string | null;
   attachTo: OutfitAttachTarget;
@@ -43,7 +43,7 @@ export function outfitToShopItem(def: OutfitItemDef): ShopItem {
   return {
     id: def.id,
     name: def.name,
-    emoji: def.emoji,
+    iconPath: def.iconPath,
     price: def.price,
     category: 'clothing',
     slot: def.slot,

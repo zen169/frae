@@ -1,6 +1,8 @@
 import { Flame } from 'lucide-react';
 import { COUPLE_CONFIG } from '../../config/coupleConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
+import { GAME_ICONS } from '../../utils/iconRegistry';
+import { GameIcon } from '../shared/GameIcon';
 
 interface ReviveStreakModalProps {
   brokenCount: number;
@@ -38,7 +40,7 @@ export function ReviveStreakModal({
         </p>
 
         <div className="mx-auto mt-3 inline-flex items-center gap-1 rounded-full bg-[#FFF0DD] px-3 py-1 text-[11px] font-extrabold text-[#B85E1E]">
-          <span>{'\u2764\uFE0F\u200D\uD83D\uDD25'}</span>
+          <GameIcon src={GAME_ICONS.streakFlame} size={14} />
           <span>
             {revivesLeft}/{COUPLE_CONFIG.revivesPerMonth} revives left this month
           </span>
