@@ -23,7 +23,7 @@ interface UseBathSessionParams {
  */
 export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathSessionParams) {
   const [activeSoapId, setActiveSoapId] = useState<SoapDef['id']>(BATHROOM_CONFIG.soaps[0].id);
-  const [sparkleTrigger, setSparkleTrigger] = useState(0);
+  const [dropSplashTrigger, setDropSplashTrigger] = useState(0);
   const [wetShakeTrigger, setWetShakeTrigger] = useState(0);
   const [hasToRinse, setHasToRinse] = useState(false);
   const [bathFinished, setBathFinished] = useState(false);
@@ -69,10 +69,10 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   const enterBath = useCallback(() => {
     resetBathState();
     setSessionEpoch((n) => n + 1);
-    playSound('bubble', soundMutedRef.current);
     splashTimerRef.current = window.setTimeout(() => {
       splashTimerRef.current = null;
       playSound('splash', soundMutedRef.current);
+      setDropSplashTrigger((n) => n + 1);
     }, MOOD_AUDIO_CONFIG.splashDelayMs);
     setUiMode('bath');
   }, [resetBathState, setUiMode]);
@@ -94,7 +94,6 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
     rewardedEpochRef.current = sessionEpoch;
     setBathFinished(true);
     setHasToRinse(false);
-    setSparkleTrigger((n) => n + 1);
     setWetShakeTrigger((n) => n + 1);
     playSound('water_shake', soundMutedRef.current);
     onFinishRef.current(soapName);
@@ -103,7 +102,7 @@ export function useBathSession({ soundMuted, setUiMode, onFinishBath }: UseBathS
   return {
     activeSoapId,
     activeSoap,
-    sparkleTrigger,
+    dropSplashTrigger,
     wetShakeTrigger,
     hasToRinse,
     setHasToRinse,

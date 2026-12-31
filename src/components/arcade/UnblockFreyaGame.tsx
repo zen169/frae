@@ -112,7 +112,7 @@ export function UnblockFreyaGame({ soundMuted, onReportHud, onFinishRound, onExi
     setBlocks(next);
     const nextMoves = moves + 1;
     setMoves(nextMoves);
-    playSound('tap', soundMuted);
+    playSound('block_slide', soundMuted);
     if (isFreyaUnblocked(next)) finishWin(nextMoves);
   };
 

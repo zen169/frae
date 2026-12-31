@@ -45,7 +45,7 @@ export const GAME_CONFIG = {
     kiss: {
       label: 'Send Kiss',
       iconPath: '/assets/icons/kiss.svg',
-      particleIcons: ['/assets/icons/kiss.svg', '/assets/icons/heart.svg', '/assets/icons/sparkle.svg'],
+      particleIcons: ['/assets/icons/kiss.svg', '/assets/icons/heart.svg'],
       color: '#F07D9E',
       sentToast: 'Sent a Kiss to Freya & partner!',
       receivedVerb: 'sent a Kiss!'
@@ -53,7 +53,7 @@ export const GAME_CONFIG = {
     hug: {
       label: 'Send Hug',
       iconPath: '/assets/icons/hug.svg',
-      particleIcons: ['/assets/icons/hug.svg', '/assets/icons/heart.svg', '/assets/icons/sparkle.svg'],
+      particleIcons: ['/assets/icons/hug.svg', '/assets/icons/heart.svg'],
       color: '#F4A261',
       sentToast: 'Sent a big cozy Hug!',
       receivedVerb: 'sent a Hug!'
@@ -137,10 +137,10 @@ export const GAME_CONFIG = {
   ],
 
   touchRewards: {
-    head: { coins: 0, sound: 'bark', particleIcons: ['/assets/icons/heart.svg', '/assets/icons/sparkle.svg'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
-    nose: { coins: 0, sound: 'boop', particleIcons: ['/assets/icons/star.svg', '/assets/icons/sparkle.svg', '/assets/icons/paw.svg'], particleColor: THEME_CONFIG.hud.accentHoney, particleCount: 3 },
-    body: { coins: 0, sound: 'pet_purr', particleIcons: ['/assets/icons/sparkle.svg', 'lucide:music', '/assets/icons/heart.svg'], particleColor: THEME_CONFIG.hud.accentMint, particleCount: 4 },
-    paw: { coins: 0, sound: 'hop', particleIcons: ['/assets/icons/paw.svg', '/assets/icons/star.svg'], particleColor: THEME_CONFIG.hud.accentSky, particleCount: 3 }
+    head: { coins: 0, sound: 'pet_purr', particleIcons: ['/assets/icons/heart.svg'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    nose: { coins: 0, sound: 'boop', particleIcons: ['/assets/icons/heart.svg'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 3 },
+    body: { coins: 0, sound: 'pet_purr', particleIcons: ['/assets/icons/heart.svg'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 4 },
+    paw: { coins: 0, sound: 'paw_hop', particleIcons: ['/assets/icons/heart.svg'], particleColor: THEME_CONFIG.hud.accentCoral, particleCount: 3 }
   } satisfies Record<TouchPart, TouchRewardConfig>,
 
   touchToasts: {

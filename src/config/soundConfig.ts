@@ -43,7 +43,6 @@ export const SOUND_FILES: Partial<Record<SoundKind, SoundFileEntry>> = {
   buy_coin: { file: '/sounds/buy_coin.mp3', volume: 0.5 },
   kiss: { file: '/sounds/kiss.mp3', volume: 0.56 },
   bark: { file: '/sounds/bark.mp3', volume: 0.46, rateJitter: 0.06 },
-  yip: { file: '/sounds/bark.mp3', volume: 0.42, rateJitter: 0.08 },
   pet_purr: { file: '/sounds/pet_purr.mp3', volume: 0.44 },
   wag: { file: '/sounds/wag.mp3', volume: 0.32, rateJitter: 0.08 }
 };

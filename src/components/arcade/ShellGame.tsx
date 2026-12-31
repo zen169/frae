@@ -77,7 +77,7 @@ export function ShellGame({ soundMuted, onReportHud, onFinishRound, onExit }: Sh
           const nextArc: [number, number, number] = [0, 0, 0];
           nextArc[a] = -18; nextArc[b] = 14;
           setArcs(nextArc); setPositions(cur);
-          playSound('tap', soundMuted);
+          playSound('bowl_shuffle', soundMuted);
           later(() => setArcs([0, 0, 0]), Math.round(speed * 0.58));
           later(() => runSwap(step + 1), speed + 45);
         };

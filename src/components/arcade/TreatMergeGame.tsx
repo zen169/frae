@@ -55,7 +55,7 @@ export function TreatMergeGame({ soundMuted, onReportHud, onFinishRound, onExit 
     if (summary || claimedRef.current) return;
     const next = applyTreatMergeMove(gameRef.current, dir);
     if (!next) return;
-    playSound(next.mergedIndices.length > 0 ? 'catch' : 'tap', soundMuted);
+    playSound(next.mergedIndices.length > 0 ? 'merge_pop' : 'block_slide', soundMuted);
     setGame(next);
     if (next.gameOver) finishRound(next, 'gameover');
   }, [finishRound, soundMuted, summary]);

@@ -60,8 +60,8 @@ export const FEEDING_CONFIG = {
     radiusYRatio: 0.12
   },
 
-  /** Crumb + heart celebration particles spawned on successful feed. */
-  crumbIcons: ['/assets/icons/heart.svg', '/assets/icons/sparkle.svg', '/assets/foods/bone.svg'],
+  /** Subtle heart particles spawned on successful feed (zero random clutter). */
+  crumbIcons: ['/assets/icons/heart.svg'],
   crumbColor: '#F6C278',
-  crumbCount: 7
+  crumbCount: 4
 } as const;

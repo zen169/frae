@@ -38,14 +38,14 @@ export function useRoomActions({
   const gulpTimersRef = useRef<number[]>([]);
   useEffect(() => () => { gulpTimersRef.current.forEach((id) => window.clearTimeout(id)); gulpTimersRef.current = []; }, []);
 
-  const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx: Parameters<typeof playSound>[0]) => {
+  const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx?: Parameters<typeof playSound>[0]) => {
     if (res.leveledUp) return; // Center-screen LevelUpOverlay owns level-up audio & visuals.
     if (res.streakCompleted) {
       playSound('levelup', soundMuted);
-      fx.spawnParticles([GAME_ICONS.streakFlame, GAME_ICONS.sparkle, 'lucide:party'], '#FF944D', 7);
+      fx.spawnParticles([GAME_ICONS.streakFlame, GAME_ICONS.heart], '#FF944D', 5);
       fx.showToast(`Daily streak! ${res.streakCount} days!`);
     } else {
-      playSound(sfx, soundMuted);
+      if (sfx) playSound(sfx, soundMuted);
       fx.showToast(fallbackText);
     }
   }, [fx.showToast, fx.spawnParticles, soundMuted]);
@@ -79,26 +79,24 @@ export function useRoomActions({
     showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, getFoodSoundKind(foodId));
   }, [fx.spawnParticles, fx.showToast, gs.feedFromInventory, gs.state.isSleeping, setEatingTrigger, showRewardToast]);
 
-  const handlePopBubble = useCallback((id: number, clientX: number, clientY: number) => {
+  const handlePopBubble = useCallback((id: number, _clientX: number, _clientY: number) => {
     const res = gs.popBathBubble();
-    fx.spawnParticles(['lucide:droplets', GAME_ICONS.sparkle], THEME_CONFIG.hud.accentSky, 3, clientX, clientY);
     fx.removeBubble(id, () => setBathMode(false));
     showRewardToast(res, 'Squeaky clean!', 'bubble');
-  }, [fx.removeBubble, fx.spawnParticles, gs.popBathBubble, setBathMode, showRewardToast]);
+  }, [fx.removeBubble, gs.popBathBubble, setBathMode, showRewardToast]);
 
   const handleCompleteToiletBooth = useCallback(() => {
     const res = gs.useToiletBooth();
     setHappyPulseId((n) => n + 1);
-    fx.spawnParticles([GAME_ICONS.sparkle, GAME_ICONS.star, 'lucide:droplets'], THEME_CONFIG.hud.accentSky, 7);
-    showRewardToast(res, 'All better!', 'yip');
-  }, [fx.spawnParticles, gs.useToiletBooth, setHappyPulseId, showRewardToast]);
+    showRewardToast(res, 'All better!', 'wag');
+  }, [gs.useToiletBooth, setHappyPulseId, showRewardToast]);
 
   const handleCompleteBath = useCallback((soapName: string) => {
     const res = gs.finishBath(soapName);
     setHappyPulseId((n) => n + 1);
-    fx.spawnParticles([GAME_ICONS.sparkle, 'lucide:droplets', GAME_ICONS.star], THEME_CONFIG.hud.accentSky, 9);
-    showRewardToast(res, 'Sparkling clean!', 'catch');
-  }, [fx.spawnParticles, gs.finishBath, setHappyPulseId, showRewardToast]);
+    // Pure 3D water splashing droplets + water_shake SFX (zero 2D SVG clutter or coin chime).
+    showRewardToast(res, 'Sparkling clean!');
+  }, [gs.finishBath, setHappyPulseId, showRewardToast]);
 
   const handleClaimLevelReward = useCallback((targetLevel: number): boolean => {
     const res = gs.claimLevelReward(targetLevel);
@@ -110,7 +108,8 @@ export function useRoomActions({
 
   const handleBuyOrEquip = useCallback((item: ShopItem) => {
     const status = gs.buyOrEquipItem(item);
-    playSound(status === 'bought' ? 'buy_coin' : 'tap', soundMuted);
+    const equipSfx = item.category === 'clothing' ? 'equip_cloth' : 'equip_decor';
+    playSound(status === 'bought' ? 'buy_coin' : status === 'insufficient' ? 'hazard' : equipSfx, soundMuted);
     const msg = status === 'bought' ? `Bought & equipped ${item.name}!`
       : status === 'equipped' ? `Equipped ${item.name}!`
       : status === 'unequipped' ? `Removed ${item.name}`
@@ -122,13 +121,13 @@ export function useRoomActions({
     const meta = GAME_CONFIG.affectionMeta[type];
     const res = gs.sendAffection(type);
     setHappyPulseId((n) => n + 1);
-    fx.spawnParticles(meta.particleIcons, meta.color, 6);
-    showRewardToast(res, meta.sentToast, type === 'kiss' ? 'kiss' : 'pet_purr');
+    fx.spawnParticles(meta.particleIcons, meta.color, 5);
+    showRewardToast(res, meta.sentToast, type === 'kiss' ? 'kiss' : 'hug');
   }, [fx.spawnParticles, gs.sendAffection, setHappyPulseId, showRewardToast]);
 
   const handleSaveNote = useCallback((text: string, color: StickyNoteColor) => {
     gs.updateStickyNote(text, color);
-    playSound('tap', soundMuted);
+    playSound('note_save', soundMuted);
     fx.showToast('Sticky note pinned!');
   }, [fx.showToast, gs.updateStickyNote, soundMuted]);
 
@@ -137,7 +136,7 @@ export function useRoomActions({
     if (item.id === 'pet') {
       closeOverlays(); setHappyPulseId((n) => n + 1);
       const res = gs.rewardTouch('head');
-      fx.spawnParticles([GAME_ICONS.heart, GAME_ICONS.sparkle], THEME_CONFIG.hud.accentCoral, 5);
+      fx.spawnParticles([GAME_ICONS.heart], THEME_CONFIG.hud.accentCoral, 4);
       showRewardToast(res, 'Head pat!', 'pet_purr');
     } else if (item.id === 'bath') {
       setBathMode((prev) => {
@@ -163,7 +162,7 @@ export function useRoomActions({
     if (!res) return;
     playSound('levelup', soundMuted);
     setHappyPulseId((n) => n + 1);
-    fx.spawnParticles([GAME_ICONS.streakFlame, GAME_ICONS.heart, GAME_ICONS.sparkle], '#FF944D', 8);
+    fx.spawnParticles([GAME_ICONS.streakFlame, GAME_ICONS.heart], '#FF944D', 6);
     fx.showToast(`Streak revived! ${res.restoredCount} days (${res.revivesLeft} left)`);
   }, [fx.showToast, fx.spawnParticles, gs.reviveStreak, setHappyPulseId, soundMuted]);
 

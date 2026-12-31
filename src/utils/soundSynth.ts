@@ -1,4 +1,5 @@
 import type { SoundKind } from '../types/game';
+import { playDistinctFoley } from './soundFoley';
 
 let fallbackSprayBuf: AudioBuffer | null = null;
 let synthVolumeScale = 1;
@@ -45,11 +46,12 @@ function noiseBurst(ctx: AudioContext, t0: number, dur: number, f0: number, f1: 
   src.start(t0); src.stop(t0 + dur + 0.02);
 }
 
-/** Synthesized Web Audio fallback for every one-shot SFX cue. */
+/** Synthesized Web Audio fallback and distinct tactile foley for every SFX cue. */
 export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScale = 1): void {
   if (volumeScale <= 0) return;
   synthVolumeScale = Math.max(0, Math.min(1, volumeScale));
   const now = ctx.currentTime;
+  if (playDistinctFoley(ctx, kind, now, tone, noiseBurst)) return;
   switch (kind) {
     case 'yip': case 'bark':
       tone(ctx, 'triangle', 520, 880, now, 0.13, 0.14);
@@ -143,10 +145,6 @@ export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScal
     case 'wag':
       noiseBurst(ctx, now, 0.14, 720, 1150, 1.8, 0.045);
       break;
-    case 'curtain_slide':
-      noiseBurst(ctx, now, 0.34, 620, 1180, 1.4, 0.055);
-      tone(ctx, 'sine', 780, 520, now + 0.04, 0.055, 0.032);
-      break;
     case 'snore':
       tone(ctx, 'sine', 140, 185, now, 0.36, 0.055);
       noiseBurst(ctx, now + 0.04, 0.32, 340, 260, 2.0, 0.035);
@@ -184,6 +182,7 @@ export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScal
       tone(ctx, 'sine', 420 + Math.random() * 160, 760 + Math.random() * 260, now + 0.04, 0.075, 0.085);
       break;
     case 'waterSpray':
+    default:
       break;
   }
 }

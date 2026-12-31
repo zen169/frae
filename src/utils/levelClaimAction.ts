@@ -7,7 +7,7 @@ export interface ClaimLevelRewardResult {
   coinsAdded: number;
   giftItemName?: string;
   giftAlreadyOwned?: boolean;
-  sfx: 'buy_coin' | 'levelup';
+  sfx: 'claim_reward';
   message: string;
 }
 
@@ -24,14 +24,13 @@ export function applyClaimLevelRewardAction(prev: GameState, targetLevel: number
   let coinsAdded = 0;
   let giftItemName: string | undefined;
   let giftAlreadyOwned = false;
-  let sfx: 'buy_coin' | 'levelup' = 'levelup';
+  const sfx: 'claim_reward' = 'claim_reward';
   let message = `Claimed ${reward.title}!`;
   let logVerb = `claimed Lv. ${targetLevel} reward: ${reward.title}`;
 
   if (reward.kind === 'coins' && (reward.coins ?? 0) > 0) {
     coinsAdded = reward.coins ?? 0;
     coins += coinsAdded;
-    sfx = 'buy_coin';
     message = `Claimed +₱${coinsAdded.toLocaleString()}!`;
     logVerb = `claimed Lv. ${targetLevel} bonus (+₱${coinsAdded.toLocaleString()})`;
   } else if (reward.kind === 'item') {
@@ -42,7 +41,6 @@ export function applyClaimLevelRewardAction(prev: GameState, targetLevel: number
         giftAlreadyOwned = true;
         coinsAdded = getDuplicateGiftBonus(gift.price);
         coins += coinsAdded;
-        sfx = 'buy_coin';
         message = `Owned ${gift.name} — +₱${coinsAdded.toLocaleString()}!`;
         logVerb = `claimed Lv. ${targetLevel} duplicate bonus (+₱${coinsAdded.toLocaleString()})`;
       } else {

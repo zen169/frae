@@ -135,7 +135,7 @@ export function SqueakyPopGame({ soundMuted, onReportHud, onFinishRound, onExit 
       scoreRef.current += pts;
       setStreak(streakRef.current); setScore(scoreRef.current);
       setFloats((f) => [...f.slice(-5), { id: popId, bush: idx, text: mult > 1 ? `+${pts} x${mult}` : `+${pts}`, bad: false }]);
-      playSound(active.item.id === 'crown' ? 'catch' : 'tap', soundMuted);
+      playSound(active.item.id === 'crown' ? 'catch' : 'squeak_pop', soundMuted);
     }
     window.setTimeout(() => setFloats((f) => f.filter((p) => p.id !== popId)), 640);
   };

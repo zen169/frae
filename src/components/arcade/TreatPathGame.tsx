@@ -95,7 +95,7 @@ export function TreatPathGame({ soundMuted, onReportHud, onFinishRound, onExit }
     if (flow.solved || winInfo) return;
     const tile = level.tiles[idx];
     if (tile.kind === '.' || tile.kind === 'X') return;
-    playSound('tap', soundMuted);
+    playSound('pipe_turn', soundMuted);
     setMoves((m) => m + 1);
     setBoard((cur) => {
       const rotations = [...cur.rotations];

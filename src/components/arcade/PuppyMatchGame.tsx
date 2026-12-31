@@ -44,12 +44,12 @@ export function PuppyMatchGame({ soundMuted, onReportHud, onFinishRound, onExit 
     if (timerRef.current !== null) { window.clearTimeout(timerRef.current); timerRef.current = null; }
     claimedRef.current = false;
     setDeck(createDeck()); setFlipped([]); setMoves(0); setLocked(false); setWinInfo(null);
-    playSound('tap', soundMuted);
+    playSound('card_flip', soundMuted);
   };
 
   const handleFlip = (idx: number) => {
     if (locked || winInfo || deck[idx].matched || flipped.includes(idx)) return;
-    playSound('tap', soundMuted);
+    playSound('card_flip', soundMuted);
     const nextFlipped = [...flipped, idx];
     setFlipped(nextFlipped);
     if (nextFlipped.length < 2) return;

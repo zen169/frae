@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.46.0';
+export const APP_VERSION = '0.47.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.47.0',
+    date: 'Jan 1, 2027',
+    title: 'Accurate Particles & Sound Polish',
+    highlights: [
+      'Accurate Particles & Sound Polish: Hearts-only petting, water-only bath/toilet splashes, and unique sound effects tailored to every interaction!',
+      'Petting (head, nose, body, paw & Pet button) now spawns clean hearts only — zero random stars, paws, or sparkles',
+      'Replaced bath finish sparkles with a pure 3D tub-drop water droplet splash alongside shower splashes and wet-shake droplets; Toilet completion stays clutter-free',
+      'Added 14 distinct tactile foley sounds (paw_hop, hug, curtain_swish, equip_cloth, equip_decor, claim_reward, note_save, card_flip, token_drop, pipe_turn, block_slide, bowl_shuffle, merge_pop, squeak_pop) and un-aliased yip from bark'
+    ]
+  },
   {
     version: '0.46.0',
     date: 'Jan 1, 2027',

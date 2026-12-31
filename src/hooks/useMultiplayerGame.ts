@@ -182,7 +182,7 @@ export function useMultiplayerGame({
     if (!s || s.status !== 'active' || s.turn !== myName) return;
     const next = applyMove(s, move, Date.now());
     if (!next) return;
-    playSound(s.gameId === 'connect_4' ? 'hop' : 'tap', soundMuted);
+    playSound('token_drop', soundMuted);
     if (isBotMode) setBotSession(next);
     else onPatchMultiplayer(next, true);
   }, [isBotMode, liveGameSession, myName, onPatchMultiplayer, soundMuted]);

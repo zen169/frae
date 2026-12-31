@@ -40,18 +40,16 @@ export function usePoseCommands({ soundMuted, showToast, spawnParticles }: UsePo
       setSpinTrigger((n) => n + 1);
       playSound('bark', soundMuted);
       scheduleWag(soundMuted, 180);
-      spawnParticles([GAME_ICONS.sparkle, GAME_ICONS.heart, GAME_ICONS.paw], '#F6C278', 5);
+      spawnParticles([GAME_ICONS.sparkle, GAME_ICONS.star], '#F6C278', 4);
       showToast(meta?.toast ?? 'Yay! Good girl, Freya!');
       return;
     }
     setCommandedPose(cmd);
     playSound(cmd === 'sleep' ? 'affection' : 'bark', soundMuted);
     if (cmd !== 'sleep') scheduleWag(soundMuted, 190);
-    spawnParticles(
-      cmd === 'sleep' ? [GAME_ICONS.sleepZzz, GAME_ICONS.sparkle] : [GAME_ICONS.paw, GAME_ICONS.sparkle],
-      cmd === 'sleep' ? '#B7A9F0' : '#F6C278',
-      cmd === 'sleep' ? 2 : 3
-    );
+    if (cmd === 'sleep') {
+      spawnParticles([GAME_ICONS.sleepZzz], '#B7A9F0', 1);
+    }
     showToast(meta?.toast ?? `Freya: ${cmd}`);
   }, [scheduleWag, showToast, soundMuted, spawnParticles]);
 

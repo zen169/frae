@@ -45,15 +45,18 @@ export type FreyaNodeName =
   | 'Paw_FL' | 'Paw_FR' | 'Paw_BL' | 'Paw_BR'
   | 'Leg_FL' | 'Leg_FR' | 'Leg_BL' | 'Leg_BR' | 'Collar';
 
-/** Sound cues played via preloaded MP3s (src/config/soundConfig.ts) with Web Audio synth fallback. */
+/** Sound cues played via preloaded MP3s (src/config/soundConfig.ts) with distinct Web Audio synth foley. */
 export type SoundKind =
-  | 'yip' | 'boop' | 'giggle' | 'hop' | 'tap' | 'chomp'
+  | 'yip' | 'boop' | 'giggle' | 'hop' | 'paw_hop' | 'tap' | 'chomp'
   | 'bubble' | 'levelup' | 'catch' | 'hazard' | 'gameOver' | 'affection'
   | 'pickup' | 'land' | 'flush' | 'scrub' | 'waterSpray'
   | 'splash' | 'cabinet_open' | 'cabinet_close' | 'lamp_click'
   | 'snore' | 'tummy_growl' | 'flies_buzz' | 'bubble_scrub' | 'water_shake'
   | 'potty_water' | 'toilet' | 'eat_crunch' | 'drink_slurp' | 'gulp' | 'buy_coin'
-  | 'kiss' | 'bark' | 'pet_purr' | 'wag' | 'curtain_slide';
+  | 'kiss' | 'hug' | 'bark' | 'pet_purr' | 'wag' | 'curtain_slide' | 'curtain_swish'
+  | 'equip_cloth' | 'equip_decor' | 'claim_reward' | 'note_save'
+  | 'card_flip' | 'token_drop' | 'pipe_turn' | 'block_slide'
+  | 'bowl_shuffle' | 'merge_pop' | 'squeak_pop';
 
 export type ActionId = 'feed' | 'pet' | 'bath' | 'sleep' | 'shop' | 'play';
 export type ActiveRoom = 'house' | 'kitchen' | 'toilet' | 'bedroom';

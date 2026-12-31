@@ -85,7 +85,7 @@ export function App() {
   useEffect(() => {
     const showSleepZzz = (state.isSleeping && visualRoom === 'bedroom') || (!state.isSleeping && poseCmd.commandedPose === 'sleep');
     if (!showSleepZzz || !activePlayer) return;
-    const id = window.setInterval(() => fx.spawnParticles([GAME_ICONS.sleepZzz, GAME_ICONS.sparkle], '#B7A9F0', 1), 1900);
+    const id = window.setInterval(() => fx.spawnParticles([GAME_ICONS.sleepZzz], '#B7A9F0', 1), 1900);
     return () => window.clearInterval(id);
   }, [activePlayer, poseCmd.commandedPose, state.isSleeping, visualRoom, fx.spawnParticles]);
   useEffect(() => {
@@ -107,10 +107,10 @@ export function App() {
   }, [activeRoom, state.equippedDecorByRoom, state.soundMuted]);
   const handleDecorEquipOrBuy = useCallback((item: ShopItem | null, slot: string) => {
     if (item === null || item.isDefault || isDefaultDecorSelection(activeRoom, slot, item.id)) {
-      gs.setRoomDecorSlot(activeRoom, slot, null); playSound('tap', state.soundMuted);
+      gs.setRoomDecorSlot(activeRoom, slot, null); playSound('equip_decor', state.soundMuted);
       fx.showToast(item ? `Equipped ${item.name}!` : 'Reset to default'); return;
     }
-    if (state.ownedItems.includes(item.id)) { gs.setRoomDecorSlot(activeRoom, slot, item.id); playSound('tap', state.soundMuted); fx.showToast(`Equipped ${item.name}!`); return; }
+    if (state.ownedItems.includes(item.id)) { gs.setRoomDecorSlot(activeRoom, slot, item.id); playSound('equip_decor', state.soundMuted); fx.showToast(`Equipped ${item.name}!`); return; }
     actions.handleBuyOrEquip(item);
   }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
   const handleOpenFoodStore = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setUiMode('foodStore'); }, [closeOverlays, state.soundMuted]);
@@ -119,12 +119,12 @@ export function App() {
   const handleSelectRoom = useCallback((room: ActiveRoom) => { playSound('tap', state.soundMuted); closeOverlays(); toilet.cancelToiletSequence(); poseCmd.clearPoseCommand(); if (room !== activeRoom) { roomWhipRef.current = { phase: 'exit', dir: ROOM_ORDER.indexOf(room) >= ROOM_ORDER.indexOf(activeRoom) ? 1 : -1, elapsedMs: 0 }; setActiveRoom(room); } }, [activeRoom, closeOverlays, poseCmd.clearPoseCommand, state.soundMuted, toilet.cancelToiletSequence]);
   const handleSetOnBed = useCallback((onBed: boolean) => { setIsOnBed(onBed); if (!onBed) poseCmd.clearSleepCommand(); if (!onBed && state.isSleeping) { gs.toggleSleep(); fx.showToast('Good morning, Freya!'); } }, [fx.showToast, gs.toggleSleep, poseCmd.clearSleepCommand, state.isSleeping]);
   const handleToggleLamp = useCallback(() => { playSound('lamp_click', state.soundMuted); poseCmd.clearPoseCommand(); const sleeping = gs.toggleSleep(); if (sleeping) setIsOnBed(true); fx.showToast(sleeping ? 'Sweet dreams, Freya!' : 'Good morning, Freya!'); }, [fx.showToast, gs.toggleSleep, poseCmd.clearPoseCommand, state.soundMuted]);
-  const handleClickBedroomBed = useCallback(() => { playSound('tap', state.soundMuted); poseCmd.clearSleepCommand(); setIsOnBed(true); setHappyPulseId((n) => n + 1); fx.showToast('Cozy on the bed!'); }, [fx.showToast, poseCmd.clearSleepCommand, state.soundMuted]);
+  const handleClickBedroomBed = useCallback(() => { playSound('land', state.soundMuted); poseCmd.clearSleepCommand(); setIsOnBed(true); setHappyPulseId((n) => n + 1); fx.showToast('Cozy on the bed!'); }, [fx.showToast, poseCmd.clearSleepCommand, state.soundMuted]);
   const handleOpenWardrobe = useCallback(() => { closeOverlays(); poseCmd.clearPoseCommand(); if (state.isSleeping) gs.toggleSleep(); setIsOnBed(false); setWardrobeCategory('hat'); setPreviewItemId(state.equippedWardrobe.hat ?? null); setUiMode('wardrobe'); }, [closeOverlays, gs, poseCmd.clearPoseCommand, state.equippedWardrobe.hat, state.isSleeping]);
   const handleSelectWardrobeCategory = useCallback((slot: WardrobeSlot) => { playSound('tap', state.soundMuted); setWardrobeCategory(slot); setPreviewItemId(state.equippedWardrobe[slot] ?? null); }, [state.equippedWardrobe, state.soundMuted]);
   const handleWardrobeEquipOrBuy = useCallback((item: ShopItem | null, slot: WardrobeSlot) => {
-    if (item === null) { gs.setWardrobeSlot(slot, null); playSound('tap', state.soundMuted); fx.showToast('Removed item'); return; }
-    if (state.ownedItems.includes(item.id)) { gs.setWardrobeSlot(slot, item.id); playSound('tap', state.soundMuted); fx.showToast(`Equipped ${item.name}!`); return; }
+    if (item === null) { gs.setWardrobeSlot(slot, null); playSound('equip_cloth', state.soundMuted); fx.showToast('Removed item'); return; }
+    if (state.ownedItems.includes(item.id)) { gs.setWardrobeSlot(slot, item.id); playSound('equip_cloth', state.soundMuted); fx.showToast(`Equipped ${item.name}!`); return; }
     actions.handleBuyOrEquip(item);
   }, [actions, fx.showToast, gs.setWardrobeSlot, state.ownedItems, state.soundMuted]);
 
@@ -148,7 +148,7 @@ export function App() {
         <PetCanvas
           activeRoom={visualRoom} isSleeping={state.isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath}
           roomWhipRef={roomWhipRef}
-          bathState={{ sessionEpoch: bath.sessionEpoch, hasToRinse: bath.hasToRinse, sparkleTrigger: bath.sparkleTrigger, wetShakeTrigger: bath.wetShakeTrigger, soapDragRef: bath.soapDragRef, showerXLocalRef: bath.showerXLocalRef, isSprayingRef: bath.isSprayingRef, isBeingSoapedRef: bath.isBeingSoapedRef, isDraggingBathControlRef: bath.isDraggingBathControlRef, scrubWiggleRef: bath.scrubWiggleRef, dirtFadeRef: bath.dirtFadeRef, scrubbedCountRef: bath.scrubbedCountRef, rinsedFoamRef: bath.rinsedFoamRef, onHasToRinseChange: bath.setHasToRinse, onCompleteRinse: bath.completeBathRinse }}
+          bathState={{ sessionEpoch: bath.sessionEpoch, hasToRinse: bath.hasToRinse, dropSplashTrigger: bath.dropSplashTrigger, wetShakeTrigger: bath.wetShakeTrigger, soapDragRef: bath.soapDragRef, showerXLocalRef: bath.showerXLocalRef, isSprayingRef: bath.isSprayingRef, isBeingSoapedRef: bath.isBeingSoapedRef, isDraggingBathControlRef: bath.isDraggingBathControlRef, scrubWiggleRef: bath.scrubWiggleRef, dirtFadeRef: bath.dirtFadeRef, scrubbedCountRef: bath.scrubbedCountRef, rinsedFoamRef: bath.rinsedFoamRef, onHasToRinseChange: bath.setHasToRinse, onCompleteRinse: bath.completeBathRinse }}
           toiletPhase={toilet.toiletPhase} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
           equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={effectiveDecorByRoom} isFoodHoveringRef={isFoodHoveringRef}
           foodPointerRef={foodPointerRef} mouthScreenPosRef={mouthScreenPosRef} draggedFood={draggedFood} onDraggedFoodGlbChange={setHasDraggedFoodGlb} eatingTrigger={eatingTrigger} happyPulseId={happyPulseId} commandedPose={poseCmd.commandedPose} spinTrigger={poseCmd.spinTrigger} soundMuted={state.soundMuted} isPlayingMusic={Boolean(spotifyParsed) || !state.bgmMuted} isSpotifyActive={Boolean(spotifyParsed)}
