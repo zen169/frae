@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.39.2';
+export const APP_VERSION = '0.40.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.40.0',
+    date: 'Dec 31, 2026',
+    title: 'Parallax Sky & Cozy Windows',
+    highlights: [
+      'Parallax Sky & Cozy Windows: Real 3D depth outside windows with smooth gradient Dawn/Day/Sunset/Night skies, drifting clouds, and sculpted pleated curtains!',
+      'Cut real UV-continuous window openings in the Living Room back wall and Bathroom alcove wall (removed the stray floating brass ring)',
+      'Added smooth 5-stop continuous Manila time gradients, glowing crescent moon (no grey cutout), twinkling stars, layered clouds, and molded frames with tie-back drapes'
+    ]
+  },
   {
     version: '0.39.2',
     date: 'Dec 31, 2026',

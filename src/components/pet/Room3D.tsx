@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import { Color, PlaneGeometry, type Object3D, type Texture } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
+import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, EquippedDecorByRoom } from '../../types/game';
 import { getEquippedFurniture, getEquippedSurface } from '../../utils/catalogLoaders';
@@ -42,6 +43,48 @@ function createSubWallGeo(totalW: number, totalH: number, x0: number, x1: number
   uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0);
   uv.needsUpdate = true;
   return geo;
+}
+
+function HouseBackWallWithWindow({
+  map, color, roughness, metalness, baseboard
+}: {
+  map: Texture | null; color: string; roughness: number; metalness: number; baseboard: string;
+}) {
+  const win = PET_LAYOUT_CONFIG.houseProps.window;
+  const x0 = win.centerX - win.width / 2;
+  const x1 = win.centerX + win.width / 2;
+  const y0 = win.bottomY;
+  const y1 = win.bottomY + win.height;
+  const halfW = BACK_W / 2;
+  const geos = useMemo(() => ({
+    left: createSubWallGeo(BACK_W, WALL_H, -halfW, x0, 0, WALL_H),
+    right: createSubWallGeo(BACK_W, WALL_H, x1, halfW, 0, WALL_H),
+    bottom: createSubWallGeo(BACK_W, WALL_H, x0, x1, 0, y0),
+    top: createSubWallGeo(BACK_W, WALL_H, x0, x1, y1, WALL_H)
+  }), [halfW, x0, x1, y0, y1]);
+  useEffect(() => () => { geos.left.dispose(); geos.right.dispose(); geos.bottom.dispose(); geos.top.dispose(); }, [geos]);
+
+  const mapKey = map ? map.uuid : 'nomap';
+  return (
+    <group position={[0, 0, BACK_Z]}>
+      <mesh geometry={geos.left} position={[(-halfW + x0) / 2, WALL_H / 2, 0]}>
+        <meshStandardMaterial key={`hl_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      <mesh geometry={geos.right} position={[(x1 + halfW) / 2, WALL_H / 2, 0]}>
+        <meshStandardMaterial key={`hr_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      <mesh geometry={geos.bottom} position={[win.centerX, y0 / 2, 0]}>
+        <meshStandardMaterial key={`hb_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      <mesh geometry={geos.top} position={[win.centerX, (y1 + WALL_H) / 2, 0]}>
+        <meshStandardMaterial key={`ht_${mapKey}`} map={map ?? undefined} color={color} roughness={roughness} metalness={metalness} />
+      </mesh>
+      <mesh position={[0, 0.055, 0.025]}>
+        <boxGeometry args={[BACK_W, 0.11, 0.044]} />
+        <meshStandardMaterial color={baseboard} roughness={0.75} metalness={0} />
+      </mesh>
+    </group>
+  );
 }
 
 function BathBackWallWithDoorway({
@@ -212,6 +255,8 @@ export function Room3D({ activeRoom, isSleeping, sky, equippedDecorByRoom, onFlo
 
       {activeRoom === 'toilet' ? (
         <BathBackWallWithDoorway map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
+      ) : activeRoom === 'house' ? (
+        <HouseBackWallWithWindow map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
       ) : (
         <WallPanel width={BACK_W} position={[0, 0, BACK_Z]} rotationY={0} map={wallTex} color={wallTint} roughness={wallRoughness} metalness={wallMetalness} baseboard={pal.baseboard} />
       )}

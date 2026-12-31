@@ -90,7 +90,8 @@ export const PET_LAYOUT_CONFIG = {
 
   /** Interactive Main Living Room 3D prop positions (portrait-mobile safe). */
   houseProps: {
-    radio: { position: [-1.06, 0, -1.34] as [number, number, number], rotationY: 0.3 }
+    radio: { position: [-1.06, 0, -1.34] as [number, number, number], rotationY: 0.3 },
+    window: { centerX: 0, bottomY: 1.38, width: 1.24, height: 1.3, wallZ: -2.15 }
   },
 
   /** Interactive Kitchen 3D prop positions & realistic full-height dimensions (Freya ~1.31m tall). */

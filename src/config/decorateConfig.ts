@@ -27,8 +27,8 @@ export const DECORATE_CONFIG = {
     house: {
       title: 'Living Room Decor',
       hotspots: [
-        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [-1.22, 2.38, -2.02] },
-        { slot: 'curtain', label: 'Curtain', emoji: '\uD83E\uDE9F', position: [-0.08, 2.02, -2.02] },
+        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [1.14, 2.38, -2.02] },
+        { slot: 'curtain', label: 'Curtain', emoji: '\uD83E\uDE9F', position: [0.72, 1.98, -1.92] },
         { slot: 'radio', label: 'Radio', emoji: '\uD83D\uDCFB', position: [-1.06, 0.92, -1.34] },
         { slot: 'rug', label: 'Rug', emoji: '\uD83E\uDDF6', position: [-0.15, 0.28, 0.16] },
         { slot: 'floor', label: 'Floor', emoji: '\uD83E\uDEB5', position: [1.05, 0.28, 0.42] }

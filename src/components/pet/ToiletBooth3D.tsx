@@ -1,11 +1,12 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useEffect } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Color, type Group } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import type { ToiletPhase } from '../../types/game';
 import type { FurnitureItemDef, SurfaceItemDef } from '../../utils/catalogLoaders';
-import type { ManilaSkyState } from '../../utils/manilaSky';
+import { createGlassSheenTexture, type ManilaSkyState } from '../../utils/manilaSky';
+import { ExteriorParallaxSky } from './ExteriorParallaxSky';
 import { OptionalGlbSlot } from './OptionalGlbSlot';
 import { SmoothHoverGroup } from './SmoothHoverGroup';
 
@@ -62,6 +63,15 @@ export function ToiletBooth3D({ interactive, phase, decor = null, wallDef = null
   const slatW = innerW / SLAT_COUNT;
   const pocketW = (dw.alcoveWidth - dw.width) / 2;
   const localToiletZ = BATHROOM_CONFIG.props.toiletBooth.position[2] - dw.wallZ;
+  const glassTex = useMemo(() => createGlassSheenTexture(), []);
+  useEffect(() => () => glassTex.dispose(), [glassTex]);
+
+  // High alcove window cutout dimensions
+  const wY = 2.34, wW = 0.66, wH = 0.5;
+  const wTop = wY + wH / 2, wBot = wY - wH / 2;
+  const halfBackW = dw.alcoveWidth / 2 + 0.02;
+  const sideSegW = halfBackW - wW / 2;
+  const topSegH = dw.alcoveHeight + 0.02 - wTop;
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -109,11 +119,43 @@ export function ToiletBooth3D({ interactive, phase, decor = null, wallDef = null
 
   return (
     <group name="ToiletBooth3D" position={[dw.centerX, 0, dw.wallZ]}>
-      {/* Deep, wide, tall recessed alcove behind the main back wall (z = 0 .. -2.05m) */}
-      <mesh position={[0, dw.alcoveHeight / 2, -dw.recessDepth]}>
-        <planeGeometry args={[dw.alcoveWidth + 0.04, dw.alcoveHeight + 0.04]} />
+      {/* Deep, wide, tall recessed alcove behind the main back wall (z = 0 .. -2.05m) with real high window cutout */}
+      <mesh position={[-(wW / 2 + sideSegW / 2), dw.alcoveHeight / 2, -dw.recessDepth]}>
+        <planeGeometry args={[sideSegW, dw.alcoveHeight + 0.04]} />
         <meshStandardMaterial color={nookWallCol} roughness={wallDef?.roughness ?? 0.44} />
       </mesh>
+      <mesh position={[wW / 2 + sideSegW / 2, dw.alcoveHeight / 2, -dw.recessDepth]}>
+        <planeGeometry args={[sideSegW, dw.alcoveHeight + 0.04]} />
+        <meshStandardMaterial color={nookWallCol} roughness={wallDef?.roughness ?? 0.44} />
+      </mesh>
+      <mesh position={[0, wBot / 2, -dw.recessDepth]}>
+        <planeGeometry args={[wW, wBot]} />
+        <meshStandardMaterial color={nookWallCol} roughness={wallDef?.roughness ?? 0.44} />
+      </mesh>
+      <mesh position={[0, wTop + topSegH / 2, -dw.recessDepth]}>
+        <planeGeometry args={[wW, topSegH]} />
+        <meshStandardMaterial color={nookWallCol} roughness={wallDef?.roughness ?? 0.44} />
+      </mesh>
+      {sky && (
+        <ExteriorParallaxSky
+          sky={sky}
+          centerX={0}
+          centerY={2.45}
+          backdropZ={-dw.recessDepth - 2.4}
+          starsZ={-dw.recessDepth - 1.9}
+          celestialZ={-dw.recessDepth - 1.4}
+          cloudZRange={[-dw.recessDepth - 1.1, -dw.recessDepth - 0.72]}
+          backdropWidth={8.4}
+          backdropHeight={4.6}
+          curveRadius={15}
+          celestialBaseY={2.48}
+          celestialXOffset={0.24}
+          celestialScale={0.48}
+          cloudScale={0.56}
+          cloudSpanX={3.2}
+          cloudBandY={[2.18, 2.7]}
+        />
+      )}
       <mesh position={[-dw.alcoveWidth / 2, dw.alcoveHeight / 2, -dw.recessDepth / 2]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[dw.recessDepth, dw.alcoveHeight + 0.04]} />
         <meshStandardMaterial color={nookSideCol} roughness={0.5} />
@@ -148,17 +190,26 @@ export function ToiletBooth3D({ interactive, phase, decor = null, wallDef = null
       <mesh position={[dw.width / 2 + 0.045, dw.height / 2, 0.015]}><boxGeometry args={[0.09, dw.height + 0.08, 0.1]} /><meshStandardMaterial color={casingCol} roughness={0.48} /></mesh>
       <mesh position={[0, dw.height + 0.045, 0.015]}><boxGeometry args={[dw.width + 0.18, 0.09, 0.1]} /><meshStandardMaterial color={casingCol} roughness={0.48} /></mesh>
 
-      {/* Small high wood-framed bathroom window inside the alcove synced to Asia/Manila sky */}
-      <group position={[0, 2.34, -dw.recessDepth + 0.025]}>
-        <mesh position={[0, 0, -0.005]}><boxGeometry args={[0.72, 0.56, 0.04]} /><meshStandardMaterial color="#C88A56" roughness={0.62} /></mesh>
-        <mesh position={[0, 0.12, 0.018]}><planeGeometry args={[0.6, 0.24]} /><meshBasicMaterial color={sky?.skyTop ?? '#8ED2F7'} /></mesh>
-        <mesh position={[0, -0.12, 0.018]}><planeGeometry args={[0.6, 0.24]} /><meshBasicMaterial color={sky?.skyBottom ?? '#D9F1FF'} /></mesh>
-        {sky?.phase === 'night' && (
-          <mesh position={[0.16, 0.12, 0.022]} scale={[1, 1, 0.12]}><sphereGeometry args={[0.055, 12, 10]} /><meshBasicMaterial color={sky.sunColor} toneMapped={false} /></mesh>
-        )}
-        <mesh position={[0, -0.305, 0.045]}><boxGeometry args={[0.82, 0.055, 0.12]} /><meshStandardMaterial color="#D6F0D8" roughness={0.55} /></mesh>
-        {/* Subtle latch/pull ring matching the reference */}
-        <mesh position={[0, 0.02, 0.03]}><torusGeometry args={[0.038, 0.008, 8, 16]} /><meshStandardMaterial color="#B89B72" metalness={0.6} roughness={0.32} /></mesh>
+      {/* Clean high wood-framed bathroom window fitted around the real alcove cutout (zero floating brass ring!) */}
+      <group position={[0, wY, -dw.recessDepth]}>
+        {/* Recessed window jamb reveals (flush corners) */}
+        <mesh position={[-wW / 2 - 0.008, 0, -0.055]}><boxGeometry args={[0.016, wH, 0.11]} /><meshStandardMaterial color="#B57B4C" roughness={0.68} /></mesh>
+        <mesh position={[wW / 2 + 0.008, 0, -0.055]}><boxGeometry args={[0.016, wH, 0.11]} /><meshStandardMaterial color="#B57B4C" roughness={0.68} /></mesh>
+        <mesh position={[0, wH / 2 + 0.008, -0.055]}><boxGeometry args={[wW + 0.032, 0.016, 0.11]} /><meshStandardMaterial color="#B57B4C" roughness={0.68} /></mesh>
+        <mesh position={[0, -wH / 2 - 0.008, -0.055]}><boxGeometry args={[wW + 0.032, 0.016, 0.11]} /><meshStandardMaterial color="#B57B4C" roughness={0.68} /></mesh>
+        {/* Outer wood casing (zero corner overlap) */}
+        <mesh position={[-wW / 2 - 0.03, 0, 0.018]}><boxGeometry args={[0.06, wH, 0.038]} /><meshStandardMaterial color="#C88A56" roughness={0.62} /></mesh>
+        <mesh position={[wW / 2 + 0.03, 0, 0.018]}><boxGeometry args={[0.06, wH, 0.038]} /><meshStandardMaterial color="#C88A56" roughness={0.62} /></mesh>
+        <mesh position={[0, wH / 2 + 0.03, 0.018]}><boxGeometry args={[wW + 0.12, 0.06, 0.038]} /><meshStandardMaterial color="#C88A56" roughness={0.62} /></mesh>
+        {/* Subtle flush inner `+` mullions & faint glass reflection */}
+        <mesh position={[0, 0, -0.035]}><boxGeometry args={[0.022, wH, 0.02]} /><meshStandardMaterial color="#D6A070" roughness={0.6} /></mesh>
+        <mesh position={[0, 0, -0.035]}><boxGeometry args={[wW, 0.022, 0.02]} /><meshStandardMaterial color="#D6A070" roughness={0.6} /></mesh>
+        <mesh position={[0, 0, -0.048]} renderOrder={0}>
+          <planeGeometry args={[wW - 0.02, wH - 0.02]} />
+          <meshBasicMaterial map={glassTex} transparent opacity={0.14} depthWrite={false} fog={false} />
+        </mesh>
+        {/* Sill ledge */}
+        <mesh position={[0, -wH / 2 - 0.028, 0.028]}><boxGeometry args={[wW + 0.18, 0.055, 0.15]} /><meshStandardMaterial color="#D6F0D8" roughness={0.55} /></mesh>
       </group>
 
       {/* Wall-mounted chrome toilet paper holder attached flush to the alcove back wall (NOT clickable with toilet!) */}

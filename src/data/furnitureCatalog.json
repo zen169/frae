@@ -104,6 +104,19 @@
     "glbPath": null
   },
   {
+    "id": "curtain_blush",
+    "room": "house",
+    "slot": "curtain",
+    "name": "Blush Pleated Drapes",
+    "emoji": "🌸",
+    "price": 50,
+    "isDefault": false,
+    "color": "#F3B6C4",
+    "accentColor": "#FFE6EC",
+    "trimColor": "#D898A8",
+    "glbPath": null
+  },
+  {
     "id": "curtain_sage",
     "room": "house",
     "slot": "curtain",
