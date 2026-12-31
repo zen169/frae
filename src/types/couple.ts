@@ -27,7 +27,8 @@ export type ActivityKind =
   | 'streak_complete'
   | 'streak_revive'
   | 'shop'
-  | 'radio';
+  | 'radio'
+  | 'level';
 
 export interface ActivityItem {
   id: string;

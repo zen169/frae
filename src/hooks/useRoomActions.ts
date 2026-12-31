@@ -21,7 +21,7 @@ interface UseRoomActionsParams {
   closeOverlays: () => void;
 }
 
-/** Coordinates room interactions, SFX, particles, level-up/streak feedback, and state commits. */
+/** Coordinates room interactions, SFX, particles, claim/streak feedback, and state commits. */
 export function useRoomActions({
   gs,
   fx,
@@ -32,15 +32,9 @@ export function useRoomActions({
   setEatingTrigger,
   closeOverlays
 }: UseRoomActionsParams) {
-  const announceLevelUp = useCallback((level: number, bonusCoins: number) => {
-    fx.spawnEmojis(['\uD83C\uDF89', '\u2B50', '\u2728'], THEME_CONFIG.hud.accentHoney, 8);
-    fx.showToast(`Level ${level}! +₱${bonusCoins.toLocaleString()} bonus!`);
-  }, [fx.showToast, fx.spawnEmojis]);
-
   const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx: Parameters<typeof playSound>[0]) => {
-    if (res.leveledUp) {
-      announceLevelUp(res.newLevel, res.bonusCoins);
-    } else if (res.streakCompleted) {
+    if (res.leveledUp) return; // Center-screen LevelUpOverlay owns level-up audio & visuals.
+    if (res.streakCompleted) {
       playSound('levelup', soundMuted);
       fx.spawnEmojis(['\uD83D\uDD25', '\u2728', '\uD83C\uDF89'], '#FF944D', 7);
       fx.showToast(`Daily streak! \uD83D\uDD25 ${res.streakCount} days!`);
@@ -48,13 +42,13 @@ export function useRoomActions({
       playSound(sfx, soundMuted);
       fx.showToast(fallbackText);
     }
-  }, [announceLevelUp, fx.showToast, fx.spawnEmojis, soundMuted]);
+  }, [fx.showToast, fx.spawnEmojis, soundMuted]);
 
   const handleTouchPart = useCallback((part: TouchPart, clientX: number, clientY: number) => {
     const cfg = GAME_CONFIG.touchRewards[part];
     const res = gs.rewardTouch(part);
     fx.spawnEmojis(cfg.particleEmojis, cfg.particleColor, cfg.particleCount, clientX, clientY);
-    showRewardToast(res, res.coinsEarned > 0 ? `${GAME_CONFIG.touchToasts[part]} +₱${res.coinsEarned}` : GAME_CONFIG.touchToasts[part], cfg.sound);
+    showRewardToast(res, GAME_CONFIG.touchToasts[part], cfg.sound);
   }, [fx.spawnEmojis, gs.rewardTouch, showRewardToast]);
 
   const handleBuyFood = useCallback((foodId: string): boolean => {
@@ -80,7 +74,7 @@ export function useRoomActions({
     const res = gs.popBathBubble();
     fx.spawnEmojis(['\uD83E\uDEE7', '\u2728'], THEME_CONFIG.hud.accentSky, 3, clientX, clientY);
     fx.removeBubble(id, () => setBathMode(false));
-    showRewardToast(res, res.coinsEarned > 0 ? `Squeaky clean! +₱${res.coinsEarned}` : 'Squeaky clean!', 'bubble');
+    showRewardToast(res, 'Squeaky clean!', 'bubble');
   }, [fx.removeBubble, fx.spawnEmojis, gs.popBathBubble, setBathMode, showRewardToast]);
 
   const handleCompleteToiletBooth = useCallback(() => {
@@ -96,6 +90,14 @@ export function useRoomActions({
     fx.spawnEmojis(['\u2728', '\uD83E\uDEE7', '\uD83D\uDCAB'], THEME_CONFIG.hud.accentSky, 9);
     showRewardToast(res, 'Sparkling clean!', 'catch');
   }, [fx.spawnEmojis, gs.finishBath, setHappyPulseId, showRewardToast]);
+
+  const handleClaimLevelReward = useCallback((targetLevel: number): boolean => {
+    const res = gs.claimLevelReward(targetLevel);
+    if (!res) return false;
+    playSound(res.sfx, soundMuted);
+    fx.showToast(res.message);
+    return true;
+  }, [fx.showToast, gs.claimLevelReward, soundMuted]);
 
   const handleBuyOrEquip = useCallback((item: ShopItem) => {
     const status = gs.buyOrEquipItem(item);
@@ -127,7 +129,7 @@ export function useRoomActions({
       closeOverlays(); setHappyPulseId((n) => n + 1);
       const res = gs.rewardTouch('head');
       fx.spawnEmojis(['\u2764\uFE0F', '\uD83E\uDDE1', '\u2728'], THEME_CONFIG.hud.accentCoral, 5);
-      showRewardToast(res, res.coinsEarned > 0 ? `Head pat! +₱${res.coinsEarned}` : 'Head pat!', 'pet_purr');
+      showRewardToast(res, 'Head pat!', 'pet_purr');
     } else if (item.id === 'bath') {
       setBathMode((prev) => {
         const next = !prev;
@@ -145,9 +147,8 @@ export function useRoomActions({
 
   const handleMiniGameComplete = useCallback((score: number, coins: number, xp: number) => {
     const res = gs.finishMiniGame(score, coins, xp);
-    if (res.leveledUp) announceLevelUp(res.newLevel, res.bonusCoins);
     return { isNewBest: res.isNewBest, xpEarned: res.xpEarned };
-  }, [announceLevelUp, gs.finishMiniGame]);
+  }, [gs.finishMiniGame]);
 
   const handleReviveStreak = useCallback(() => {
     const res = gs.reviveStreak();
@@ -165,9 +166,8 @@ export function useRoomActions({
   }, [fx.showToast, gs.startFreshStreak, soundMuted]);
 
   return {
-    handleTouchPart, handleBuyFood, handleFeedFromInventory, handlePopBubble, handleCompleteToiletBooth, handleCompleteBath, handleBuyOrEquip,
-    handleSendAffection, handleSaveNote, handleSelectAction,
+    handleTouchPart, handleBuyFood, handleFeedFromInventory, handlePopBubble, handleCompleteToiletBooth, handleCompleteBath,
+    handleClaimLevelReward, handleBuyOrEquip, handleSendAffection, handleSaveNote, handleSelectAction,
     handleMiniGameComplete, handleReviveStreak, handleStartFreshStreak
   };
 }
-

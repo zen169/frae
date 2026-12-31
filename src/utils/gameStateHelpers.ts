@@ -1,7 +1,6 @@
 import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { COUPLE_CONFIG } from '../config/coupleConfig';
 import { GAME_CONFIG, xpFromStatGain } from '../config/gameConfig';
-import { getDuplicateGiftBonus, getLevelReward, getRewardGiftItem, type GrantedLevelReward } from '../config/levelRewardsConfig';
 import { DEFAULT_FOOD_INVENTORY } from '../config/shopConfig';
 import type {
   ActiveRoom, ActivityItem, ActivityKind, EquippedDecorByRoom, EquippedRoom,
@@ -29,6 +28,15 @@ function sanitizeRoomMap(raw: unknown): RoomDecorMap {
     if (typeof v === 'string' || v === null) out[k] = v;
   }
   return out;
+}
+
+function sanitizeClaimedLevels(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Set<number>();
+  for (const v of raw) {
+    if (typeof v === 'number' && Number.isInteger(v) && v >= 2) out.add(v);
+  }
+  return Array.from(out).sort((a, b) => a - b);
 }
 
 /** Migrate v4 `equippedRoom` safely into `equippedDecorByRoom.house` without losing equipped items. */
@@ -76,35 +84,30 @@ export function computeDecayedNeeds(state: GameState, now: number): PetNeeds {
     energy: state.isSleeping ? clampNeed(w.energy + GAME_CONFIG.sleepEnergyPerMinute * elapsedMin) : clampNeed(w.energy - d.energy * elapsedMin)
   };
 }
+
 export interface XpLevelResult {
-  coins: number; xp: number; level: number; ownedItems: string[];
-  leveledUp: boolean; newLevel: number; bonusCoins: number; gainedRewards: GrantedLevelReward[];
+  coins: number; xp: number; level: number; leveledUp: boolean; newLevel: number;
 }
-export function applyElapsedDecayWithRewards(state: GameState, now: number): { state: GameState; sleepRewards: GrantedLevelReward[]; bonusCoins: number } {
+
+export function applyElapsedDecayWithRewards(state: GameState, now: number): { state: GameState; leveledUp: boolean } {
   const elapsedMin = Math.max(0, (now - (state.lastUpdatedAt || now)) / 60_000);
-  if (elapsedMin < 0.05) return { state, sleepRewards: [], bonusCoins: 0 };
+  if (elapsedMin < 0.05) return { state, leveledUp: false };
   const nextNeeds = computeDecayedNeeds(state, now);
   const sleepXp = state.isSleeping ? xpFromStatGain(Math.max(0, nextNeeds.energy - state.needs.energy), GAME_CONFIG.xpPerStatPoint.energy) : 0;
-  if (sleepXp <= 0) return { state: { ...state, needs: nextNeeds, lastUpdatedAt: now }, sleepRewards: [], bonusCoins: 0 };
+  if (sleepXp <= 0) return { state: { ...state, needs: nextNeeds, lastUpdatedAt: now }, leveledUp: false };
   const prog = applyXpAndLevel(state, sleepXp, 0);
-  return { state: { ...state, coins: prog.coins, xp: prog.xp, level: prog.level, ownedItems: prog.ownedItems, needs: nextNeeds, lastUpdatedAt: now }, sleepRewards: prog.gainedRewards, bonusCoins: prog.bonusCoins };
+  return { state: { ...state, coins: prog.coins, xp: prog.xp, level: prog.level, needs: nextNeeds, lastUpdatedAt: now }, leveledUp: prog.leveledUp };
 }
-export function applyElapsedDecay(state: GameState, now: number): GameState { return applyElapsedDecayWithRewards(state, now).state; }
+
+export function applyElapsedDecay(state: GameState, now: number): GameState {
+  return applyElapsedDecayWithRewards(state, now).state;
+}
+
+/** Advance XP and level without auto-depositing coins or gifts (claimed manually in Level Pass). */
 export function applyXpAndLevel(prev: GameState, xpGain: number, coinGain: number): XpLevelResult {
-  let nextXp = prev.xp + xpGain, nextLevel = prev.level, bonusCoins = 0, needed = getXpForNextLevel(nextLevel);
-  const ownedItems = [...prev.ownedItems], gainedRewards: GrantedLevelReward[] = [];
-  while (nextXp >= needed) {
-    nextXp -= needed; nextLevel += 1;
-    const reward = getLevelReward(nextLevel), giftItem = getRewardGiftItem(reward);
-    const giftAlreadyOwned = Boolean(giftItem && ownedItems.includes(giftItem.id));
-    if (giftItem && !giftAlreadyOwned) ownedItems.push(giftItem.id);
-    const duplicateBonusCoins = giftItem && giftAlreadyOwned ? getDuplicateGiftBonus(giftItem.price) : 0;
-    const totalCoinsForLevel = reward.coins + duplicateBonusCoins;
-    bonusCoins += totalCoinsForLevel;
-    gainedRewards.push({ reward, giftItem, giftAlreadyOwned, duplicateBonusCoins, totalCoinsForLevel });
-    needed = getXpForNextLevel(nextLevel);
-  }
-  return { coins: Math.max(0, prev.coins + coinGain + bonusCoins), xp: nextXp, level: nextLevel, ownedItems, leveledUp: gainedRewards.length > 0, newLevel: nextLevel, bonusCoins, gainedRewards };
+  let nextXp = prev.xp + xpGain, nextLevel = prev.level, needed = getXpForNextLevel(nextLevel);
+  while (nextXp >= needed) { nextXp -= needed; nextLevel += 1; needed = getXpForNextLevel(nextLevel); }
+  return { coins: Math.max(0, prev.coins + coinGain), xp: nextXp, level: nextLevel, leveledUp: nextLevel > prev.level, newLevel: nextLevel };
 }
 
 /** Prepend a shared activity item capped at `COUPLE_CONFIG.maxActivityLog`. */
@@ -115,13 +118,7 @@ export function appendActivity(
   return [entry, ...log].slice(0, COUPLE_CONFIG.maxActivityLog);
 }
 
-export interface LocalAudioPrefs {
-  soundMuted: boolean;
-  bgmMuted: boolean;
-  bgmVolume: number;
-  sfxVolume: number;
-}
-
+export interface LocalAudioPrefs { soundMuted: boolean; bgmMuted: boolean; bgmVolume: number; sfxVolume: number; }
 const clampUnit = (v: unknown, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
 
@@ -140,6 +137,7 @@ export function mergeGameState(
     version: GAME_CONFIG.stateVersion,
     needs: migrateNeeds(src.needs, base.needs),
     ownedItems: Array.isArray(src.ownedItems) ? src.ownedItems : base.ownedItems,
+    claimedLevelRewards: sanitizeClaimedLevels(src.claimedLevelRewards),
     foodInventory: sanitizeFoodInventory(src.foodInventory),
     equippedWardrobe: { ...base.equippedWardrobe, ...(src.equippedWardrobe ?? {}), outfit: src.equippedWardrobe?.outfit ?? null },
     equippedRoom,

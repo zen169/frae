@@ -68,6 +68,7 @@ export const GAME_CONFIG = {
     coins: STARTING_COINS,
     xp: 20,
     level: STARTING_LEVEL,
+    claimedLevelRewards: [],
     highScore: 0,
     needs: { hunger: 82, energy: 86, happiness: 88, hygiene: 90, cleanliness: 90, bladder: 90 },
     isSleeping: false,

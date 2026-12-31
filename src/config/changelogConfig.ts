@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.29.0';
+export const APP_VERSION = '0.30.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.30.0',
+    date: 'Dec 31, 2026',
+    title: 'Claimable Level Pass & Level-Up Animation',
+    highlights: [
+      'Claimable Level Pass & Level-Up Animation: Tap your Level badge to claim rewards along the new vertical Level Pass, and watch the Level Circle animate center-screen every time Freya levels up!',
+      'Strictly one clean reward per level (coins, mini-game, foods, pose commands, or free gifts)',
+      'Green unclaimed badge on the Level Circle shows when a reward is ready to collect'
+    ]
+  },
   {
     version: '0.29.0',
     date: 'Dec 31, 2026',

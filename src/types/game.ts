@@ -114,12 +114,16 @@ export interface StreakState {
   pendingBrokenCount: number | null;
 }
 
+/** Kind of single reward granted by a Level Pass milestone. */
+export type LevelRewardKind = 'coins' | 'game' | 'food' | 'command' | 'item';
+
 /** Root persisted & Firestore-synced game state. */
 export interface GameState {
   version: number;
   coins: number;
   xp: number;
   level: number;
+  claimedLevelRewards: number[];
   highScore: number;
   needs: PetNeeds;
   isSleeping: boolean;

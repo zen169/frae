@@ -1,5 +1,6 @@
 @import './styles/statFeedback.css';
 @import './styles/controls.css';
+@import './styles/levelPass.css';
 
 @tailwind base;
 @tailwind components;

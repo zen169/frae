@@ -1,0 +1,92 @@
+/* GPU-friendly animations for the vertical Level Pass & center-screen Level-Up flight */
+
+@keyframes frae-claim-banner-sheen {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.08); }
+}
+
+.pass-claim-banner {
+  animation: frae-claim-banner-sheen 1.7s ease-in-out infinite;
+}
+
+@keyframes frae-pass-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--cx) * 0.55), calc(-50% + var(--cy) * 0.55)) scale(1.15) rotate(90deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--cx)), calc(-50% + var(--cy) + 18px)) scale(0.4) rotate(220deg);
+  }
+}
+
+.pass-confetti-piece {
+  will-change: transform, opacity;
+  animation: frae-pass-confetti 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes frae-unclaimed-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+.hud-unclaimed-badge {
+  animation: frae-unclaimed-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes frae-lvl-halo-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  35% { opacity: 0.92; transform: translate(-50%, -50%) scale(1.12); }
+  100% { opacity: 0.65; transform: translate(-50%, -50%) scale(1.02); }
+}
+
+.lvlup-halo {
+  will-change: transform, opacity;
+  animation: frae-lvl-halo-in 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes frae-lvl-spark {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--lx) * 0.6), calc(-50% + var(--ly) * 0.6)) scale(1.15) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--lx)), calc(-50% + var(--ly))) scale(0.4) rotate(120deg);
+  }
+}
+
+.lvlup-spark {
+  will-change: transform, opacity;
+  animation: frae-lvl-spark 920ms cubic-bezier(0.22, 1, 0.36, 1) var(--ld, 0ms) forwards;
+}
+
+@keyframes frae-lvl-num-in {
+  0% { opacity: 0; transform: scale(0.38) translateY(14px); }
+  60% { opacity: 1; transform: scale(1.22) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.lvlup-num-pop {
+  will-change: transform, opacity;
+  animation: frae-lvl-num-in 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes frae-lvl-ribbon-in {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.86); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.lvlup-ribbon-pop {
+  will-change: transform, opacity;
+  animation: frae-lvl-ribbon-in 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+

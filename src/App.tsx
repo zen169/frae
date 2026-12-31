@@ -11,7 +11,7 @@ import { FoodStoreOverlay } from './components/kitchen/FoodStoreOverlay';
 import { KitchenFoodTray } from './components/kitchen/KitchenFoodTray';
 import { ActivityLogModal } from './components/modals/ActivityLogModal';
 import { LevelRoadmapModal } from './components/modals/LevelRoadmapModal';
-import { LevelUpModal } from './components/modals/LevelUpModal';
+import { LevelUpOverlay } from './components/hud/LevelUpOverlay';
 import { MiniGameModal } from './components/modals/MiniGameModal';
 import { PlayerGateModal } from './components/modals/PlayerGateModal';
 import { RadioModal } from './components/modals/RadioModal';
@@ -47,7 +47,7 @@ export function App() {
   const [activePlayer, setActivePlayer] = useState<CouplePlayer | null>(() => loadDevicePlayer());
   const gs = useGameState(activePlayer);
   const { state, displayNeeds, displayStreak, syncStatus, xpProgress } = gs;
-  const frameRef = useRef<HTMLDivElement>(null), fx = useRoomEffects(frameRef);
+  const frameRef = useRef<HTMLDivElement>(null), levelBadgeRef = useRef<HTMLButtonElement>(null), fx = useRoomEffects(frameRef);
   const lastSeenAffectionRef = useRef<string | null>(state.lastAffection?.id ?? null);
   const isFoodHoveringRef = useRef(false), foodPointerRef = useRef({ x: 0, y: 0 });
   const roomWhipRef = useRef<RoomWhipState>({ phase: 'idle', dir: 1, elapsedMs: 0 });
@@ -119,7 +119,7 @@ export function App() {
   const isWardrobe = uiMode === 'wardrobe', isDecorate = uiMode === 'decorate', isFoodStore = uiMode === 'foodStore', isBath = uiMode === 'bath', isFullScreenOverlay = isWardrobe || isDecorate || isFoodStore, isModeOverlay = isFullScreenOverlay || isBath;
   const hasUnreadLog = Boolean(newestLog && newestLog.createdAt > lastReadLogAt && (!activePlayer || newestLog.actor !== activePlayer.name)), hasUnreadNote = Boolean(state.stickyNote.text.trim() && state.stickyNote.updatedAt > lastReadNoteAt && (!activePlayer || state.stickyNote.author !== activePlayer.name));
   const showRevive = Boolean(activePlayer && displayStreak.pendingBrokenCount && displayStreak.revivesLeft > 0), spotifyParsed = state.radioSpotifyUrl ? parseSpotifyEmbed(state.radioSpotifyUrl) : null;
-  const anyModal = showPlay || showNote || showLog || showSettings || showRadio || showSwitcher || showLevelRoadmap || showRevive || gs.pendingLevelRewards.length > 0 || Boolean(appUpdates.whatsNew) || !activePlayer;
+  const anyModal = showPlay || showNote || showLog || showSettings || showRadio || showSwitcher || showLevelRoadmap || showRevive || Boolean(gs.levelUpEvent) || Boolean(appUpdates.whatsNew) || !activePlayer;
   useMoodAudio({ bgmMuted: state.bgmMuted, bgmVolume: state.bgmVolume, hasSpotifyRadio: Boolean(spotifyParsed), soundMuted: state.soundMuted, sfxVolume: state.sfxVolume, isSleeping: state.isSleeping, isWardrobe, uiMode, toiletPhase: toilet.toiletPhase, anyModal, needs: displayNeeds });
   const handleOpenRadio = useCallback(() => { playSound('tap', state.soundMuted); closeOverlays(); setShowRadio(true); }, [closeOverlays, state.soundMuted]), handleSetRadio = useCallback((url: string | null) => { gs.setRadioTrack(url); playSound('tap', state.soundMuted); fx.showToast(url ? 'Spotify Radio updated!' : 'Playing cozy game music!'); }, [fx.showToast, gs.setRadioTrack, state.soundMuted]);
   const effectiveWardrobe = isWardrobe ? { ...state.equippedWardrobe, [wardrobeCategory]: previewItemId } : state.equippedWardrobe, effectiveDecorByRoom = isDecorate && decorSlot ? { ...state.equippedDecorByRoom, [visualRoom]: { ...(state.equippedDecorByRoom[visualRoom] ?? {}), [decorSlot]: decorPreviewItemId } } : state.equippedDecorByRoom;
@@ -146,7 +146,7 @@ export function App() {
         {fx.toast && <div key={fx.toast.id} className="toast-pop pointer-events-none absolute left-1/2 top-[118px] z-30 whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-bold shadow-md backdrop-blur-md" style={{ backgroundColor: hud.surface, borderColor: hud.border, color: hud.textPrimary }}>{fx.toast.text}</div>}
         {appUpdates.updateToast && <div role="status" className="pointer-events-none absolute left-1/2 top-4 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#C9B9FA] bg-[#5F4EA3]/95 px-4 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md">{appUpdates.updateToast}</div>}
 
-        {!isFullScreenOverlay && <TopHud level={state.level} xpProgress={xpProgress} coins={state.coins} streak={displayStreak} hasUnreadLog={hasUnreadLog} onOpenLevelRoadmap={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowLevelRoadmap(true); }} onOpenLog={handleOpenLog} onOpenSettings={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowSettings(true); }} onPressStreak={() => playSound('tap', state.soundMuted)} />}
+        {!isFullScreenOverlay && <TopHud level={state.level} xpProgress={xpProgress} coins={state.coins} streak={displayStreak} hasUnreadLog={hasUnreadLog} unclaimedRewardCount={gs.unclaimedRewardCount} levelBadgeRef={levelBadgeRef} hideLevelBadge={Boolean(gs.levelUpEvent)} onOpenLevelRoadmap={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowLevelRoadmap(true); }} onOpenLog={handleOpenLog} onOpenSettings={() => { playSound('tap', state.soundMuted); closeOverlays(); setShowSettings(true); }} onPressStreak={() => playSound('tap', state.soundMuted)} />}
         {spotifyParsed && activePlayer && <SpotifyMiniPlayer embedUrl={spotifyParsed.embedUrl} updatedBy={state.radioUpdatedBy} compactMode={isModeOverlay || anyModal} onOpenRadio={handleOpenRadio} onStop={() => handleSetRadio(null)} />}
         {activeRoom === 'house' && !isModeOverlay && !anyModal && <SideFloatingButtons level={state.level} hasUnreadNote={hasUnreadNote} commandedPose={poseCmd.commandedPose} onOpenNote={handleOpenNote} onSendAffection={(type) => { poseCmd.clearSleepCommand(); actions.handleSendAffection(type); }} onCommandPose={poseCmd.handlePoseCommand} />}
         {activeRoom === 'kitchen' && !isModeOverlay && !anyModal && <KitchenFoodTray foodInventory={state.foodInventory} frameRef={frameRef} isFoodHoveringRef={isFoodHoveringRef} foodPointerRef={foodPointerRef} onFeed={(food) => { poseCmd.clearSleepCommand(); actions.handleFeedFromInventory(food); }} onOpenFoodStore={handleOpenFoodStore} />}
@@ -160,8 +160,8 @@ export function App() {
         {showSettings && <SettingsModal activePlayer={activePlayer} syncStatus={syncStatus} soundMuted={state.soundMuted} bgmMuted={state.bgmMuted} bgmVolume={state.bgmVolume} sfxVolume={state.sfxVolume} onToggleMute={() => { if (state.soundMuted) playSound('tap', false); gs.toggleMute(); }} onToggleBgmMute={gs.toggleBgmMute} onChangeBgmVolume={gs.setBgmVolume} onChangeSfxVolume={gs.setSfxVolume} onOpenWhatsNew={() => { playSound('tap', state.soundMuted); setShowSettings(false); appUpdates.openHistory(); }} onSwitchPlayer={() => { playSound('tap', state.soundMuted); setShowSettings(false); setShowSwitcher(true); }} onLockRoom={handleLockRoom} onClose={() => setShowSettings(false)} />}
         {appUpdates.whatsNew && activePlayer && <WhatsNewModal entries={appUpdates.whatsNew.entries} mode={appUpdates.whatsNew.mode} currentVersion={APP_VERSION} onDismiss={() => { playSound('tap', state.soundMuted); appUpdates.dismissWhatsNew(); }} />}
         {showPlay && <MiniGameModal highScore={state.highScore} soundMuted={state.soundMuted} onComplete={actions.handleMiniGameComplete} onClose={() => setShowPlay(false)} />}
-        {showLevelRoadmap && <LevelRoadmapModal level={state.level} xp={state.xp} xpNeeded={gs.xpNeeded} xpProgress={xpProgress} onClose={() => setShowLevelRoadmap(false)} />}
-        {gs.pendingLevelRewards.length > 0 && activePlayer && <LevelUpModal rewards={gs.pendingLevelRewards} soundMuted={state.soundMuted} onClose={gs.clearLevelRewards} />}
+        {showLevelRoadmap && <LevelRoadmapModal level={state.level} xp={state.xp} xpNeeded={gs.xpNeeded} xpProgress={xpProgress} claimedLevels={state.claimedLevelRewards} onClaimLevel={actions.handleClaimLevelReward} onClose={() => setShowLevelRoadmap(false)} />}
+        {gs.levelUpEvent && activePlayer && <LevelUpOverlay event={gs.levelUpEvent} toXpProgress={xpProgress} frameRef={frameRef} levelBadgeRef={levelBadgeRef} soundMuted={state.soundMuted} hasUnclaimedReward={gs.unclaimedRewardCount > 0} onJoyPulse={() => setHappyPulseId((n) => n + 1)} onDone={gs.clearLevelUpEvent} />}
         {showRevive && <ReviveStreakModal brokenCount={displayStreak.pendingBrokenCount!} revivesLeft={displayStreak.revivesLeft} onRevive={actions.handleReviveStreak} onStartFresh={actions.handleStartFreshStreak} />}
         {showSwitcher && activePlayer && <PlayerGateModal mode="switch" currentPlayer={activePlayer} onUnlock={handleUnlockPlayer} onLock={handleLockRoom} onClose={() => setShowSwitcher(false)} />}
         {!activePlayer && <PlayerGateModal mode="gate" currentPlayer={null} onUnlock={handleUnlockPlayer} />}
