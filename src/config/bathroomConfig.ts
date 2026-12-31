@@ -113,17 +113,18 @@ export const BATHROOM_CONFIG = {
     soapCloseHoldSec: 0.42, rinseSfxIntervalMs: 850, sparkleHoldMs: 1100, waterDropCount: 34
   },
   toiletSequence: {
-    enterMs: 560, pottyWaterAtMs: 420, flushAtMs: 1750, privacyMs: 2950, exitMs: 560,
-    doorOpenAngleRad: -(86 * Math.PI) / 180, doorLerpSpeed: 7.4
+    enterMs: 650, pottyWaterAtMs: 420, flushAtMs: 1850, privacyMs: 3150, exitMs: 600,
+    doorOpenAngleRad: (112 * Math.PI) / 180, doorLerpSpeed: 7.2,
+    doorBottomY: 0.38, doorHeight: 1.22
   },
   props: {
     bathtub: { position: [-1.22, 0, -1.2] as [number, number, number], width: 1.95, depth: 1.25, wallHeight: 0.78, wallThickness: 0.13, waterY: 0.71, stripeY: 0.56 },
     bathFreyaPos: [-1.22, 0.06, -1.44] as [number, number, number], bathFreyaYaw: 0,
     bathCamera: { position: [-1.22, 1.46, 3.35] as [number, number, number], lookAt: [-1.22, 1.15, -1.22] as [number, number, number], damping: 5.5 },
-    toiletDoorway: { centerX: 1.28, width: 1.24, height: 2.08, wallZ: -2.15, recessDepth: 1.18 },
-    toiletBooth: { position: [1.28, 0, -2.74] as [number, number, number], width: 1.24, height: 2.08, depth: 1.18 },
-    boothFreyaPos: [1.28, 0.48, -2.56] as [number, number, number], boothFreyaYaw: 0,
-    boothCamera: { position: [1.14, 1.48, 2.38] as [number, number, number], lookAt: [1.28, 1.12, -2.32] as [number, number, number], damping: 5.8 },
+    toiletDoorway: { centerX: 1.24, width: 1.65, height: 2.8, wallZ: -2.15, alcoveWidth: 1.88, alcoveHeight: 2.88, recessDepth: 2.05 },
+    toiletBooth: { position: [1.24, 0, -3.52] as [number, number, number], width: 1.65, height: 2.8, depth: 2.05 },
+    boothFreyaPos: [1.24, 0.48, -3.18] as [number, number, number], boothFreyaYaw: 0,
+    boothCamera: { position: [1.12, 1.56, 3.55] as [number, number, number], lookAt: [1.24, 1.32, -2.25] as [number, number, number], damping: 5.8 },
     bathMat: { position: [0, 0.015, 0.08] as [number, number, number], width: 1.56, depth: 0.96 }
   },
   pottySquirm: { bladderThreshold: 45, hipSpeed: 9.2, hipAmpRad: 0.055, pawSpeed: 10.6, pawLiftAmp: 0.042 },

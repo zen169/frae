@@ -95,6 +95,7 @@ export function applyAdditiveWorldRotation(
   pitchRad: number,
   rollRad: number
 ): void {
+  if (!Number.isFinite(yawRad) || !Number.isFinite(pitchRad) || !Number.isFinite(rollRad)) return;
   if (Math.abs(yawRad) < 1e-5 && Math.abs(pitchRad) < 1e-5 && Math.abs(rollRad) < 1e-5) return;
 
   _rootUp.set(0, 1, 0).transformDirection(freyaRoot.matrixWorld).normalize();

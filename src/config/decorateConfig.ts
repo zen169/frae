@@ -49,9 +49,9 @@ export const DECORATE_CONFIG = {
       title: 'Bathroom Decor',
       hotspots: [
         { slot: 'shower', label: 'Shower', emoji: '\uD83D\uDEBF', position: [-1.22, 2.3, -0.96] },
-        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [-0.15, 2.52, -2.02] },
+        { slot: 'wallpaper', label: 'Wallpaper', emoji: '\uD83C\uDFA8', position: [-0.26, 2.52, -2.02] },
         { slot: 'bathtub', label: 'Bathtub', emoji: '\uD83D\uDEC1', position: [-1.22, 0.92, -1.12] },
-        { slot: 'toilet', label: 'Toilet', emoji: '\uD83D\uDEBD', position: [1.28, 1.18, -2.28] },
+        { slot: 'toilet', label: 'Toilet', emoji: '\uD83D\uDEBD', position: [1.24, 1.24, -2.65] },
         { slot: 'rug', label: 'Bath Mat', emoji: '\u2601\uFE0F', position: [-0.08, 0.24, 0.12] },
         { slot: 'floor', label: 'Floor', emoji: '\uD83E\uDEB5', position: [1.04, 0.24, 0.52] }
       ]

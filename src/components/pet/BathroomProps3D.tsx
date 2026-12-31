@@ -3,6 +3,7 @@ import { ExtrudeGeometry, Path, Shape } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
 import type { ToiletPhase } from '../../types/game';
 import type { FurnitureItemDef, SurfaceItemDef } from '../../utils/catalogLoaders';
+import type { ManilaSkyState } from '../../utils/manilaSky';
 import { ShowerRail3D } from '../bath/ShowerRail3D';
 import { OptionalGlbSlot } from './OptionalGlbSlot';
 import { SmoothHoverGroup } from './SmoothHoverGroup';
@@ -17,6 +18,7 @@ interface BathroomProps3DProps {
   toiletDecor?: FurnitureItemDef | null;
   showerDecor?: FurnitureItemDef | null;
   wallDef?: SurfaceItemDef | null;
+  sky?: ManilaSkyState;
   showerXLocalRef: React.MutableRefObject<number>;
   isSprayingRef: React.MutableRefObject<boolean>;
   isDraggingBathControlRef: React.MutableRefObject<boolean>;
@@ -109,7 +111,7 @@ function Bathtub3D({
 
 /** Interactive 3D Bathroom: hollow Bathtub + ceiling-mounted sliding Shower pipe & recessed wall Toilet. */
 export function BathroomProps3D({
-  interactive, isBath, hasToRinse, soundMuted, bathtubDecor, toiletDecor, showerDecor, wallDef = null,
+  interactive, isBath, hasToRinse, soundMuted, bathtubDecor, toiletDecor, showerDecor, wallDef = null, sky,
   showerXLocalRef, isSprayingRef, isDraggingBathControlRef, toiletPhase, onClickBathtub, onClickToiletBooth
 }: BathroomProps3DProps) {
   return (
@@ -131,6 +133,7 @@ export function BathroomProps3D({
         phase={toiletPhase}
         decor={toiletDecor}
         wallDef={wallDef}
+        sky={sky}
         onClick={onClickToiletBooth}
       />
     </>

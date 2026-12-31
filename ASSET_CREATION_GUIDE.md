@@ -87,7 +87,7 @@ Set each furniture object's **Origin at bottom-center (`Z = 0`)** so it rests fl
 | `kitchen` | `bowls` | `0.60 × 0.74 × 0.14 m` | Floor center between both side bowls |
 | `kitchen` | `rug` | `2.5 × 1.7 × 0.03 m` | Bottom center `(0, 0, 0)` |
 | `toilet` | `bathtub` | `1.95 × 1.25 × 0.78 m` | Floor center under tub |
-| `toilet` | `toilet` | `0.66 × 0.96 × 1.08 m` | Standalone toilet inside recessed wall alcove |
+| `toilet` | `toilet` | `0.68 × 0.98 × 1.08 m` | Standalone toilet inside deep `1.88×2.88×2.05m` alcove |
 | `toilet` | `rug` | `1.56 × 0.96 × 0.03 m` | Bath mat bottom center |
 | `toilet` | `shower` | `0.44 × 0.44 × 0.24 m` | Center of showerhead on ceiling pipe |
 | `bedroom` | `cabinet` | `1.42 × 0.62 × 2.82 m` | Bottom center `(0, 0, 0)` |

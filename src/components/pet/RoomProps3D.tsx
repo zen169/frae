@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom, ToiletPhase } from '../../types/game';
 import { getEquippedFurniture, getEquippedSurface } from '../../utils/catalogLoaders';
+import type { ManilaSkyState } from '../../utils/manilaSky';
 import { createBacksplashTexture } from '../../utils/roomTextures';
 import { BathroomProps3D } from './BathroomProps3D';
 import { BedroomProps3D } from './BedroomProps3D';
@@ -13,6 +14,7 @@ import { SmoothHoverGroup } from './SmoothHoverGroup';
 interface RoomProps3DProps {
   activeRoom: ActiveRoom;
   isSleeping: boolean;
+  sky?: ManilaSkyState;
   isWardrobe: boolean;
   isDecorate: boolean;
   isFoodStore: boolean;
@@ -40,7 +42,7 @@ interface RoomProps3DProps {
  * Every interactive slot keeps custom `.glb` replacements inside its click/hover/drag handler!
  */
 export function RoomProps3D({
-  activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, hasToRinse, soundMuted,
+  activeRoom, isSleeping, sky, isWardrobe, isDecorate, isFoodStore, isBath, hasToRinse, soundMuted,
   showerXLocalRef, isSprayingRef, isDraggingBathControlRef, toiletPhase, equippedDecorByRoom,
   isPlayingMusic, isSpotifyActive, onClickHouseRadio,
   onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
@@ -158,6 +160,7 @@ export function RoomProps3D({
           toiletDecor={toiletDecor}
           showerDecor={showerDecor}
           wallDef={bathWallDef}
+          sky={sky}
           showerXLocalRef={showerXLocalRef}
           isSprayingRef={isSprayingRef}
           isDraggingBathControlRef={isDraggingBathControlRef}

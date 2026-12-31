@@ -55,9 +55,9 @@ export function applyFreyaRig(p: RigApplyParams): void {
   const sh = (off: number) => (wetShake.active ? Math.sin(wetShake.phase - off) * wetShake.env : 0);
   const shHead = sh(0), shNeck = sh(0.35), shEar = sh(0.55), shSpine = sh(0.75);
 
-  // Floor-safe cushion: NEVER drop Body or pitch Body/Spine/Leg_* downward (Leg_FL/FR are children of Spine/Body!). Pure Y-yaw on Spine keeps paws pinned!
+  // Floor-safe cushion: NEVER drop Body or pitch Body/Spine/Leg_* downward (Leg_FL/FR are children of Spine/Body!). Pure Y-yaw or tiny upward chest lift keeps paws pinned!
   if (usingMixer && freyaRoot) {
-    if (nodes.Spine && (wetShake.active || spineYaw !== 0)) applyAdditiveWorldRotation(nodes.Spine, freyaRoot, spineYaw, 0, shSpine * ws.spineAmpRad);
+    if (nodes.Spine && (wetShake.active || spineYaw !== 0 || feed.spinePitchX < -0.0005)) applyAdditiveWorldRotation(nodes.Spine, freyaRoot, spineYaw, feed.spinePitchX, shSpine * ws.spineAmpRad);
   } else if (nodes.Body && rest.Body) {
     const b = nodes.Body, rb = rest.Body;
     b.position.y = rb.pos.y + po.yOffset;
@@ -70,17 +70,9 @@ export function applyFreyaRig(p: RigApplyParams): void {
       const neckPitch = (isSleeping ? breath * 0.45 : p.headLookRef.current.pitch * 0.24 + upperPitch * 0.65 + breath * 0.42 + feed.bodyPitchX * 0.45 + feed.neckPitchX) + nkFlex * 0.14 + hdFlex * 0.08;
       const neckYaw = isSleeping ? 0 : p.headLookRef.current.yaw * 0.24 + (rxActive ? Math.sin(t * 7.2) * 0.055 * rxK : 0);
       applyAdditiveWorldRotation(nodes.Neck, freyaRoot, neckYaw, neckPitch, (isSleeping ? 0 : upperRoll * 0.55) + shNeck * ws.neckAmpRad);
-      if (feed.gulpNeckSwell > 0.0005 && rest.Neck) {
-        const s = 1 + feed.gulpNeckSwell;
-        nodes.Neck.scale.set(rest.Neck.scale.x * s, rest.Neck.scale.y, rest.Neck.scale.z * s);
-      } else if (rest.Neck && feed.isEating) {
-        nodes.Neck.scale.copy(rest.Neck.scale);
-      }
     } else if (rest.Neck) {
       nodes.Neck.rotation.x = rest.Neck.rot.x + po.neckTiltX + upperPitch * 0.5 + Math.sin(t * breathRate - 0.3) * 0.015 + feed.neckPitchX + nkFlex * 0.14 + hdFlex * 0.08;
       nodes.Neck.rotation.z = rest.Neck.rot.z + upperRoll * 0.45 + shNeck * ws.neckAmpRad;
-      const s = 1 + feed.gulpNeckSwell;
-      nodes.Neck.scale.set(rest.Neck.scale.x * s, rest.Neck.scale.y, rest.Neck.scale.z * s);
     }
   }
 

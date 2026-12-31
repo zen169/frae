@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.38.0';
+export const APP_VERSION = '0.39.2';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,36 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.39.2',
+    date: 'Dec 31, 2026',
+    title: 'Wall Toilet Paper & Alcove Window',
+    highlights: [
+      'Mounted the toilet paper holder directly onto the alcove wall (and excluded it from the toilet click area)',
+      'Raised the Talking-Tom privacy door slightly higher so Freya\u2019s ears peek just over the top',
+      'Added a small wood-framed sky window inside the toilet alcove synced to real-time Manila sky'
+    ]
+  },
+  {
+    version: '0.39.1',
+    date: 'Dec 31, 2026',
+    title: 'Saloon Toilet Door & Toilet Paper',
+    highlights: [
+      'Shortened the Talking-Tom privacy door with clear open space below and above so Freya\u2019s ears peek adorably over the top!',
+      'Added a chrome toilet paper holder & roll right beside the toilet bowl',
+      'Made the entire toilet set (tank, lid, handle, bowl & TP roll) clickable'
+    ]
+  },
+  {
+    version: '0.39.0',
+    date: 'Dec 31, 2026',
+    title: 'Bathroom & Feeding Polish',
+    highlights: [
+      'Bathroom & Feeding Polish: Deeper recessed Talking-Tom toilet door with zero clipping, plus a smooth chew-and-gulp feeding animation!',
+      'Enlarged the recessed toilet alcove (1.88×2.88×2.05m) with an outside-closing paneled paw-emblem privacy door and molded hinges',
+      'Fixed the brief NaN vanish glitch during swallow/gulp and slowed feeding to a relaxed ~2.35s chew → gentle chin-lift gulp → happy settle'
+    ]
+  },
   {
     version: '0.38.0',
     date: 'Dec 31, 2026',
