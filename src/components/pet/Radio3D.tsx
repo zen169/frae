@@ -159,8 +159,6 @@ export function Radio3D({ interactive, isPlayingMusic, isSpotifyActive, isSleepi
       position={position}
       interactive={interactive}
       onClick={onClick}
-      scaleLift={1.018}
-      emissiveIntensity={0.04}
     >
       <OptionalGlbSlot
         glbPath={decor?.glbPath}

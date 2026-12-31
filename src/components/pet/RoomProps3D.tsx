@@ -124,7 +124,7 @@ export function RoomProps3D({
           </group>
 
           {/* Customizable Kitchen Counter Table (~1.0m realistic height, wider top) */}
-          <SmoothHoverGroup name="KitchenCounter3D" position={kc.position} interactive={canInteractProps} onClick={onClickKitchenFridge} scaleLift={1.016} emissiveIntensity={0.1}>
+          <SmoothHoverGroup name="KitchenCounter3D" position={kc.position} interactive={canInteractProps} onClick={onClickKitchenFridge}>
             <OptionalGlbSlot
               glbPath={tableDecor?.glbPath}
               label="CustomKitchenTable"

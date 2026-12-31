@@ -6,6 +6,7 @@ export type OutfitAttachTarget =
   | 'Anchor_Glasses'
   | 'Anchor_Collar'
   | 'Anchor_Outfit'
+  | 'Spine'
   | 'Neck'
   | 'Head'
   | 'Body';

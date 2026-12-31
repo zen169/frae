@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { createPortal } from '@react-three/fiber';
-import { MeshStandardMaterial, type Object3D } from 'three';
+import { MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { EquippedWardrobe, FreyaNodeName } from '../../types/game';
+import { getFlatCollarAssets } from '../../utils/freyaCollarGeo';
+import { createSyncedSkinnedMesh, findFreyaSkinnedMesh } from '../../utils/freyaSurfaceWrap';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import { getOutfitById, type OutfitItemDef } from '../../utils/outfitCatalog';
 import { FreyaOutfitMesh } from './FreyaOutfits';
@@ -12,11 +14,12 @@ interface FreyaAccessoriesProps {
   nodes: FreyaNodeMap;
   equipped: EquippedWardrobe;
   isCustomGlb?: boolean;
+  freyaRoot?: Object3D | null;
 }
 
-/** Exact glTF/Three.js local transform inside `Neck` bone -> world-aligned `(0, 0.818, 0.460)`. */
-const NECK_COLLAR_POS: [number, number, number] = [-0.06767, 0.25905, 0];
-const NECK_COLLAR_QUAT: [number, number, number, number] = [-0.20491, -0.67677, -0.20491, 0.67677];
+/** Exact `Stand`-pose alignment converting `Anchor_Outfit` (under `Body`) into `Spine` local space. */
+const SPINE_TO_OUTFIT_POS: [number, number, number] = [0.00664, -0.01952, 0];
+const SPINE_TO_OUTFIT_QUAT: [number, number, number, number] = [-0.47879, -0.52035, -0.47879, 0.52035];
 
 function HatMesh({ id, color, accent }: { id: string; color: string; accent: string }) {
   if (id === 'hat_crown') {
@@ -64,7 +67,6 @@ function HatMesh({ id, color, accent }: { id: string; color: string; accent: str
       </group>
     );
   }
-  // Default: Party Hat (bottom rests cleanly on y = 0)
   return (
     <group rotation={[-0.08, 0, 0.06]}>
       <mesh position={[0, 0.125, 0]}>
@@ -97,7 +99,6 @@ function GlassesMesh({ id, color, accent }: { id: string; color: string; accent:
             <circleGeometry args={[0.052, 20]} />
             <meshStandardMaterial color={accent} transparent opacity={isShades ? 0.9 : 0.32} roughness={0.12} metalness={0.22} />
           </mesh>
-          {/* Slender temple arm reaching gently back along Freya's temples */}
           <mesh position={[Math.sign(x) * 0.062, 0.006, -0.088]} rotation={[0, Math.sign(x) * 0.16, 0]}>
             <boxGeometry args={[0.009, 0.011, 0.175]} />
             <meshStandardMaterial color={color} roughness={0.34} metalness={0.18} />
@@ -112,69 +113,93 @@ function GlassesMesh({ id, color, accent }: { id: string; color: string; accent:
   );
 }
 
-/** Fitted 3D collar + gold tag for `freya.glb` (world-aligned around `Neck` so visible in Stand/Sit/Lay). */
-function FittedCollarMesh({ color, tagColor }: { color: string; tagColor: string }) {
-  return (
-    <group>
-      <mesh rotation={[Math.PI / 2 + 0.3, 0, 0]} scale={[0.194, 0.226, 0.2]}>
-        <torusGeometry args={[1, 0.125, 14, 34]} />
-        <meshStandardMaterial color={color} roughness={0.48} metalness={0.04} />
-      </mesh>
-      {/* Metal jump ring + shiny circular gold name tag resting cleanly on front chest ruff */}
-      <mesh position={[0, -0.084, 0.226]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.018, 0.005, 8, 16]} />
-        <meshStandardMaterial color="#F5C451" metalness={0.78} roughness={0.22} />
-      </mesh>
-      <mesh position={[0, -0.124, 0.232]} rotation={[Math.PI / 2 - 0.14, 0, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.015, 20]} />
-        <meshStandardMaterial color={tagColor} metalness={0.72} roughness={0.24} />
-      </mesh>
-    </group>
+/**
+ * Skin-weighted flat contoured cotton collar strap (`0.052m × 0.012m`) hugging `freya.glb`'s
+ * mid-neck fur closely across Stand/Sit/Lay/Sleep, with buckle, D-ring, jump ring, and gold tag.
+ */
+function SkinnedFlatCollar({ color, freyaMesh }: { color: string; freyaMesh: SkinnedMesh }) {
+  const bundle = useMemo(() => {
+    const assets = getFlatCollarAssets(freyaMesh);
+    const strapMat = new MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.02 });
+    const metalMat = new MeshStandardMaterial({ color: '#D8DEE6', roughness: 0.24, metalness: 0.85 });
+    const tagMat = new MeshStandardMaterial({ color: '#F5C451', roughness: 0.24, metalness: 0.76 });
+    return {
+      strapMat, metalMat, tagMat,
+      strapMesh: createSyncedSkinnedMesh(assets.strapGeo, strapMat, freyaMesh),
+      metalMesh: createSyncedSkinnedMesh(assets.metalGeo, metalMat, freyaMesh),
+      tagMesh: createSyncedSkinnedMesh(assets.tagGeo, tagMat, freyaMesh)
+    };
+  }, [color, freyaMesh]);
+
+  useEffect(() => () => {
+    bundle.strapMat.dispose();
+    bundle.metalMat.dispose();
+    bundle.tagMat.dispose();
+  }, [bundle]);
+
+  const targetParent = freyaMesh.parent;
+  if (!targetParent) return null;
+
+  return createPortal(
+    <group name="FreyaFlatCollar_Skinned">
+      <primitive object={bundle.strapMesh} />
+      <primitive object={bundle.metalMesh} />
+      <primitive object={bundle.tagMesh} />
+    </group>,
+    targetParent
   );
 }
 
-function resolveAttachNode(nodes: FreyaNodeMap, target: OutfitItemDef['attachTo']): { node: Object3D; needsNeckCollarFrame: boolean } | null {
+function resolveAttachNode(
+  nodes: FreyaNodeMap,
+  target: OutfitItemDef['attachTo'],
+  isCustomGlb: boolean
+): { node: Object3D; needsSpineOutfitAlign: boolean } | null {
   if (target === 'Anchor_Collar') {
-    if (nodes.Anchor_Collar) return { node: nodes.Anchor_Collar, needsNeckCollarFrame: false };
-    if (nodes.Neck) return { node: nodes.Neck, needsNeckCollarFrame: true };
-    return null;
+    const node = nodes.Anchor_Collar ?? nodes.Neck ?? null;
+    return node ? { node, needsSpineOutfitAlign: false } : null;
   }
-  const direct = nodes[target];
-  if (direct) return { node: direct, needsNeckCollarFrame: false };
-  if (target === 'Anchor_Outfit' && nodes.Body) return { node: nodes.Body, needsNeckCollarFrame: false };
-  if ((target === 'Anchor_Hat' || target === 'Anchor_Glasses') && nodes.Head) return { node: nodes.Head, needsNeckCollarFrame: false };
-  return null;
+  if (target === 'Spine' || (target === 'Anchor_Outfit' && isCustomGlb && nodes.Spine)) {
+    const node = nodes.Spine ?? nodes.Anchor_Outfit ?? nodes.Body ?? null;
+    return node ? { node, needsSpineOutfitAlign: node === nodes.Spine } : null;
+  }
+  const direct = nodes[target]
+    ?? (target === 'Anchor_Outfit' ? nodes.Body ?? null : null)
+    ?? ((target === 'Anchor_Hat' || target === 'Anchor_Glasses') ? nodes.Head ?? null : null);
+  return direct ? { node: direct, needsSpineOutfitAlign: false } : null;
 }
 
-function renderPortalItem(def: OutfitItemDef | null, nodes: FreyaNodeMap, fallback: ReactNode, allowNeckPortal = true) {
+function renderPortalItem(def: OutfitItemDef | null, nodes: FreyaNodeMap, fallback: ReactNode, isCustomGlb = false) {
   if (!def) return null;
-  const resolved = resolveAttachNode(nodes, def.attachTo);
+  const resolved = resolveAttachNode(nodes, def.attachTo, isCustomGlb);
   if (!resolved) return null;
-  if (resolved.needsNeckCollarFrame && !allowNeckPortal) return null;
-
-  const content = (
+  const inner = (
     <group position={def.offset} rotation={def.rotation} scale={def.scale}>
       <OptionalGlbSlot glbPath={def.glbPath} label={`CustomOutfit_${def.id}`} fallback={fallback} />
     </group>
   );
-  const wrapped = resolved.needsNeckCollarFrame ? (
-    <group position={NECK_COLLAR_POS} quaternion={NECK_COLLAR_QUAT}>{content}</group>
-  ) : content;
-  return createPortal(wrapped, resolved.node);
+  const content = resolved.needsSpineOutfitAlign ? (
+    <group position={SPINE_TO_OUTFIT_POS} quaternion={SPINE_TO_OUTFIT_QUAT}>{inner}</group>
+  ) : inner;
+  return createPortal(content, resolved.node);
 }
 
 /**
- * Portals JSON-driven hats, glasses, collars, and outfits (built-in OR custom `.glb`)
- * cleanly onto `freya.glb` (or the built-in template fallback).
+ * Portals JSON-driven hats, glasses, flat cotton collars, and real dog-shirt outfits
+ * (built-in skin-weighted `SkinnedMesh` OR custom `.glb`) cleanly onto `freya.glb` or fallback template.
  */
-export function FreyaAccessories({ nodes, equipped, isCustomGlb = false }: FreyaAccessoriesProps) {
+export function FreyaAccessories({ nodes, equipped, isCustomGlb = false, freyaRoot = null }: FreyaAccessoriesProps) {
   const hat = getOutfitById(equipped.hat);
   const glasses = getOutfitById(equipped.glasses);
   const collar = getOutfitById(equipped.collar);
   const outfit = getOutfitById(equipped.outfit);
-  const hasSeparateCollarMesh = Boolean(nodes['Collar' as FreyaNodeName]);
 
-  // Built-in template fallback keeps tinting its sculpted `Collar` mesh directly.
+  const freyaMesh = useMemo(
+    () => (isCustomGlb ? findFreyaSkinnedMesh(freyaRoot) : null),
+    [freyaRoot, isCustomGlb]
+  );
+
+  // Built-in template fallback keeps tinting its flat `Collar` strap directly.
   useEffect(() => {
     const collarNode = nodes['Collar' as FreyaNodeName];
     if (!collarNode) return;
@@ -192,18 +217,30 @@ export function FreyaAccessories({ nodes, equipped, isCustomGlb = false }: Freya
 
   return (
     <>
-      {hat && renderPortalItem(hat, nodes, <HatMesh id={hat.id} color={hat.color} accent={hat.accentColor ?? '#FFE599'} />)}
-      {glasses && renderPortalItem(glasses, nodes, <GlassesMesh id={glasses.id} color={glasses.color} accent={glasses.accentColor ?? '#CBE8FF'} />)}
-      {collar && (!hasSeparateCollarMesh || Boolean(collar.glbPath)) && renderPortalItem(
-        collar,
-        nodes,
-        <FittedCollarMesh color={collar.color} tagColor="#F5C451" />,
-        isCustomGlb || !hasSeparateCollarMesh
+      {hat && renderPortalItem(hat, nodes, <HatMesh id={hat.id} color={hat.color} accent={hat.accentColor ?? '#FFE599'} />, isCustomGlb)}
+      {glasses && renderPortalItem(glasses, nodes, <GlassesMesh id={glasses.id} color={glasses.color} accent={glasses.accentColor ?? '#CBE8FF'} />, isCustomGlb)}
+      {collar && collar.glbPath && renderPortalItem(collar, nodes, null, isCustomGlb)}
+      {collar && !collar.glbPath && isCustomGlb && freyaMesh && (
+        <SkinnedFlatCollar color={collar.color} freyaMesh={freyaMesh} />
       )}
-      {outfit && renderPortalItem(
-        outfit,
-        nodes,
-        <FreyaOutfitMesh id={outfit.id} color={outfit.color} accent={outfit.accentColor ?? '#FFF3E2'} isCustomGlb={isCustomGlb} />
+      {outfit && outfit.glbPath && renderPortalItem(outfit, nodes, null, isCustomGlb)}
+      {outfit && !outfit.glbPath && (
+        isCustomGlb && freyaMesh ? (
+          <FreyaOutfitMesh
+            id={outfit.id}
+            color={outfit.color}
+            accent={outfit.accentColor ?? '#FFF3E2'}
+            isCustomGlb
+            freyaMesh={freyaMesh}
+          />
+        ) : (
+          renderPortalItem(
+            outfit,
+            nodes,
+            <FreyaOutfitMesh id={outfit.id} color={outfit.color} accent={outfit.accentColor ?? '#FFF3E2'} />,
+            false
+          )
+        )
       )}
     </>
   );

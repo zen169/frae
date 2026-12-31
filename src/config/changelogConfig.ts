@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.40.0';
+export const APP_VERSION = '0.42.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,28 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.42.0',
+    date: 'Jan 1, 2027',
+    title: 'Polish Pass',
+    highlights: [
+      'Polish Pass: Higher neck collar, lay-safe t-shirt fit, smooth gradient lamp glow, and clean scale-only hover!',
+      'Removed all hover emissive brightening across clickable 3D props (including showerhead) and tuned smooth scale-only hover pop (1.0 \u2192 1.028)',
+      'Raised the flat cotton collar cleanly onto Freya\u2019s upper neck above her shirt neckline with her gold name tag resting visibly on chest fluff',
+      'Rebuilt dog-shirt chest bib wrapping & real torso weight transfer + Spine-aligned custom .glb outfit attachment for zero Sit/Lay overlap, and replaced the lamp halo sphere with a soft radial-gradient glow sprite'
+    ]
+  },
+  {
+    version: '0.41.0',
+    date: 'Dec 31, 2026',
+    title: 'Cozy Details Polish',
+    highlights: [
+      'Cozy Details Polish: Clickable opening/closing curtains, true off-state night lamp, snug flat cotton collar, and real fitted dog-shirt outfits!',
+      'Tap the Living Room window or pleated drapes to smoothly slide them open or closed with soft cloth SFX and dimmed interior light cast',
+      'Toned down 3D prop hover feedback across all rooms and fixed the Bedroom lamp globe & halo so it turns fully dark when sleeping',
+      'Rebuilt collars as snug flat cotton straps with metal buckle & gold tag, and added skin-weighted sleeveless dog shirts plus the new Pink Heart Shirt!'
+    ]
+  },
   {
     version: '0.40.0',
     date: 'Dec 31, 2026',

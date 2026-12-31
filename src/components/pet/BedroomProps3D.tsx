@@ -1,11 +1,36 @@
-import { useCallback, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group, Mesh, MeshBasicMaterial } from 'three';
+import { AdditiveBlending, CanvasTexture, SRGBColorSpace, type Group } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 import type { FurnitureItemDef } from '../../utils/catalogLoaders';
 import { OptionalGlbSlot } from './OptionalGlbSlot';
 import { SmoothHoverGroup } from './SmoothHoverGroup';
+
+/** Smooth Gaussian/cubic radial gradient fading seamlessly to exact `alpha = 0` before edges. */
+function createLampGlowTexture(): CanvasTexture {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const half = size / 2;
+    const g = ctx.createRadialGradient(half, half, 0, half, half, half - 8);
+    g.addColorStop(0.0, 'rgba(255, 248, 212, 0.78)');
+    g.addColorStop(0.18, 'rgba(255, 232, 152, 0.46)');
+    g.addColorStop(0.42, 'rgba(255, 210, 108, 0.19)');
+    g.addColorStop(0.68, 'rgba(255, 192, 86, 0.05)');
+    g.addColorStop(0.88, 'rgba(255, 184, 72, 0.008)');
+    g.addColorStop(1.0, 'rgba(255, 180, 64, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 interface BedroomProps3DProps {
   isSleeping: boolean;
@@ -68,7 +93,7 @@ function Cabinet3D({ isSleeping, isWardrobe, interactive, decor, onClick }: {
   );
 
   return (
-    <SmoothHoverGroup name="Cabinet3D" position={c.position} interactive={interactive} onClick={onClick} scaleLift={1.016} emissiveIntensity={0.11}>
+    <SmoothHoverGroup name="Cabinet3D" position={c.position} interactive={interactive} onClick={onClick}>
       <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomCabinet" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInCabinet} />
     </SmoothHoverGroup>
   );
@@ -77,49 +102,68 @@ function Cabinet3D({ isSleeping, isWardrobe, interactive, decor, onClick }: {
 function Lamp3D({ isSleeping, interactive, decor, onClick }: {
   isSleeping: boolean; interactive: boolean; decor?: FurnitureItemDef | null; onClick: () => void;
 }) {
-  const haloRef = useRef<Mesh>(null);
-  const haloMatRef = useRef<MeshBasicMaterial>(null);
-  const sleepRef = useRef(isSleeping); sleepRef.current = isSleeping;
+  const glowTex = useMemo(() => createLampGlowTexture(), []);
+  useEffect(() => () => glowTex.dispose(), [glowTex]);
 
   const isMoon = decor?.id === 'bedroom_lamp_moon';
-  const standCol = isSleeping ? '#6D5042' : (decor?.color ?? '#BE926B');
-  const stemCol = isSleeping ? '#9F8A7C' : (decor?.trimColor ?? '#EAD1B2');
-  const shadeCol = isSleeping ? '#C9B886' : (decor?.accentColor ?? '#FFF6C8');
-
-  const handleProgress = useCallback((t: number) => {
-    if (haloRef.current) haloRef.current.scale.setScalar(1 + t * 0.04);
-    if (haloMatRef.current) haloMatRef.current.opacity = (sleepRef.current ? 0.1 : 0.18) + t * 0.07;
-  }, []);
+  const standCol = isSleeping ? '#4A3832' : (decor?.color ?? '#BE926B');
+  const stemCol = isSleeping ? '#5A504B' : (decor?.trimColor ?? '#EAD1B2');
+  const shadeOnCol = decor?.accentColor ?? '#FFF6C8';
+  const moonOnCol = '#FFF3BF';
+  const offShadeCol = isMoon ? '#48485C' : '#574F4B';
+  const glowY = isMoon ? 0.94 : 0.92;
+  const glowSize = isMoon ? 1.18 : 1.06;
 
   const builtInLamp = (
     <>
-      <mesh position={[0, 0.31, 0]}><boxGeometry args={[0.36, 0.62, 0.36]} /><meshStandardMaterial color={standCol} roughness={0.72} /></mesh>
+      <mesh position={[0, 0.31, 0]}><boxGeometry args={[0.36, 0.62, 0.36]} /><meshStandardMaterial color={standCol} roughness={0.76} /></mesh>
       <mesh position={[0, 0.31, 0.195]}><sphereGeometry args={[0.028, 10, 8]} /><meshStandardMaterial color="#F5C451" metalness={0.65} roughness={0.28} /></mesh>
-      <mesh position={[0, 0.72, 0]}><cylinderGeometry args={[0.038, 0.068, 0.2, 12]} /><meshStandardMaterial color={stemCol} roughness={0.48} /></mesh>
+      <mesh position={[0, 0.72, 0]}><cylinderGeometry args={[0.038, 0.068, 0.2, 12]} /><meshStandardMaterial color={stemCol} roughness={0.54} /></mesh>
       {isMoon ? (
         <mesh position={[0, 0.94, 0]}>
           <sphereGeometry args={[0.175, 20, 16]} />
-          <meshBasicMaterial color={isSleeping ? '#D6CBE0' : '#FFF3BF'} toneMapped={false} />
+          <meshStandardMaterial
+            key={isSleeping ? 'moon_off' : 'moon_on'}
+            color={isSleeping ? offShadeCol : moonOnCol}
+            emissive={isSleeping ? '#000000' : moonOnCol}
+            emissiveIntensity={isSleeping ? 0 : 1.0}
+            roughness={isSleeping ? 0.92 : 0.35}
+            metalness={0}
+            toneMapped={isSleeping}
+          />
         </mesh>
       ) : (
         <mesh position={[0, 0.92, 0]}>
           <cylinderGeometry args={[0.12, 0.21, 0.23, 18]} />
-          <meshBasicMaterial color={shadeCol} />
+          <meshStandardMaterial
+            key={isSleeping ? 'shade_off' : 'shade_on'}
+            color={isSleeping ? offShadeCol : shadeOnCol}
+            emissive={isSleeping ? '#000000' : shadeOnCol}
+            emissiveIntensity={isSleeping ? 0 : 0.9}
+            roughness={isSleeping ? 0.94 : 0.45}
+            metalness={0}
+          />
         </mesh>
       )}
       <mesh position={[0.075, 0.77, 0.075]}><cylinderGeometry args={[0.006, 0.006, 0.11, 6]} /><meshStandardMaterial color="#F5C451" metalness={0.7} roughness={0.25} /></mesh>
       <mesh position={[0.075, 0.705, 0.075]}><sphereGeometry args={[0.018, 8, 8]} /><meshStandardMaterial color="#F5C451" metalness={0.7} roughness={0.22} /></mesh>
-      <mesh ref={haloRef} position={[0, 0.92, 0]}>
-        <sphereGeometry args={[isMoon ? 0.3 : 0.26, 14, 12]} />
-        <meshBasicMaterial ref={haloMatRef} color={isSleeping ? '#B8C6FF' : '#FFE394'} transparent opacity={isSleeping ? 0.1 : 0.18} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <sprite position={[0, glowY, 0.16]} scale={[glowSize, glowSize, 1]} visible={!isSleeping} renderOrder={2}>
+        <spriteMaterial
+          map={glowTex}
+          transparent
+          opacity={isSleeping ? 0 : 0.85}
+          depthWrite={false}
+          blending={AdditiveBlending}
+          toneMapped={false}
+        />
+      </sprite>
     </>
   );
 
   return (
-    <SmoothHoverGroup name="Lamp3D" position={PET_LAYOUT_CONFIG.bedroomProps.lamp.position} interactive={interactive} onClick={onClick} onProgress={handleProgress} scaleLift={1.018} emissiveIntensity={0.13}>
+    <SmoothHoverGroup name="Lamp3D" position={PET_LAYOUT_CONFIG.bedroomProps.lamp.position} interactive={interactive} onClick={onClick}>
       <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomLamp" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInLamp} />
-      {!isSleeping && <pointLight position={[0, 1.0, 0.26]} color="#FFD88A" intensity={2.6} distance={5.0} decay={2} />}
+      <pointLight position={[0, 1.0, 0.26]} color="#FFD88A" intensity={isSleeping ? 0 : 2.6} visible={!isSleeping} distance={5.0} decay={2} />
     </SmoothHoverGroup>
   );
 }
@@ -147,7 +191,7 @@ function Bed3D({ decor, interactive, onClick }: { decor?: FurnitureItemDef | nul
   );
 
   return (
-    <SmoothHoverGroup name="Bed3D" position={PET_LAYOUT_CONFIG.bedroomProps.bed.position} baseScale={[1.05, 1.0, 0.95]} interactive={interactive} onClick={onClick} scaleLift={1.018} emissiveIntensity={0.12}>
+    <SmoothHoverGroup name="Bed3D" position={PET_LAYOUT_CONFIG.bedroomProps.bed.position} baseScale={[1.05, 1.0, 0.95]} interactive={interactive} onClick={onClick}>
       <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomBed" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInBed} />
     </SmoothHoverGroup>
   );

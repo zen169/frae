@@ -37,6 +37,19 @@ function versionJsonPlugin(version: string): Plugin {
 const APP_VERSION = readAppVersion();
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('firebase')) return 'firebase-vendor';
+          if (id.includes('three') || id.includes('@react-three')) return 'three-vendor';
+          if (id.includes('react') || id.includes('lucide-react')) return 'react-vendor';
+          return undefined;
+        }
+      }
+    }
+  },
   plugins: [
     react(),
     versionJsonPlugin(APP_VERSION),

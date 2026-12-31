@@ -17,6 +17,9 @@ interface Room3DProps {
   isSleeping: boolean;
   sky: ManilaSkyState;
   equippedDecorByRoom: EquippedDecorByRoom;
+  curtainsClosed?: boolean;
+  curtainsInteractive?: boolean;
+  onToggleCurtains?: () => void;
   onFloorClick?: () => void;
 }
 
@@ -152,7 +155,10 @@ function WallPanel({
  * Cozy 3D room shell with JSON-driven wallpaper/floor seamless textures,
  * real-time Asia/Manila window (Living Room ONLY), and optional `.glb` overrides.
  */
-export function Room3D({ activeRoom, isSleeping, sky, equippedDecorByRoom, onFloorClick }: Room3DProps) {
+export function Room3D({
+  activeRoom, isSleeping, sky, equippedDecorByRoom,
+  curtainsClosed = false, curtainsInteractive = false, onToggleCurtains, onFloorClick
+}: Room3DProps) {
   const isBedroomSleep = activeRoom === 'bedroom' && isSleeping;
   const pal = THEME_CONFIG.rooms3D[activeRoom === 'bedroom' ? (isSleeping ? 'bedroom' : 'bedroomLit') : activeRoom];
   const hasWindow = activeRoom === 'house';
@@ -277,6 +283,9 @@ export function Room3D({ activeRoom, isSleeping, sky, equippedDecorByRoom, onFlo
           trimColor={pal.trim}
           curtainColor={pal.curtain}
           curtainDecor={curtainDef}
+          curtainsClosed={curtainsClosed}
+          interactive={curtainsInteractive}
+          onToggleCurtains={onToggleCurtains}
         />
       )}
 

@@ -111,7 +111,7 @@ export function ShowerRail3D({
     if (pipeRef.current) pipeRef.current.position.x = sx;
     if (headRef.current) headRef.current.position.x = sx;
     const spraying = isSprayingRef.current;
-    if (glowRef.current) glowRef.current.emissiveIntensity = spraying ? 0.88 : isBath && hasToRinse ? 0.45 + Math.sin(t * 5) * 0.3 : hovered ? 0.35 : 0;
+    if (glowRef.current) glowRef.current.emissiveIntensity = spraying ? 0.88 : isBath && hasToRinse ? 0.45 + Math.sin(t * 5) * 0.3 : 0;
     if (faceRef.current) faceRef.current.emissiveIntensity = spraying ? 0.95 : isBath && hasToRinse ? 0.48 : 0;
     if (ringRef.current) {
       ringRef.current.visible = isBath && (hasToRinse || spraying);
@@ -156,7 +156,7 @@ export function ShowerRail3D({
         ref={headRef}
         name="Showerhead3D"
         position={[0, 0, 0]}
-        scale={(hovered && isBath ? 1.08 : 1) * hs}
+        scale={(hovered && isBath ? 1.028 : 1) * hs}
         onPointerOver={(e) => { if (isBath) { e.stopPropagation(); setHovered(true); } }}
         onPointerOut={() => setHovered(false)}
         onPointerDown={handlePointerDown}

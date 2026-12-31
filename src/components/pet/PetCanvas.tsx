@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping, type Mesh, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
@@ -7,6 +7,7 @@ import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import { useManilaSky, type ManilaSkyState } from '../../utils/manilaSky';
+import { playSound } from '../../utils/sound';
 import { BathEffects3D } from '../bath/BathEffects3D';
 import { BathFoam3D } from '../bath/BathFoam3D';
 import { DecorateHotspots3D } from '../decorate/DecorateHotspots3D';
@@ -102,6 +103,11 @@ export function PetCanvas({
   const [isHidden, setIsHidden] = useState(() => document.hidden);
   const [contextLost, setContextLost] = useState(false);
   const [freyaNodes, setFreyaNodes] = useState<FreyaNodeMap>({});
+  const [curtainsClosed, setCurtainsClosed] = useState(false);
+  const handleToggleCurtains = useCallback(() => {
+    setCurtainsClosed((prev) => !prev);
+    playSound('curtain_slide', soundMuted);
+  }, [soundMuted]);
   const isHiddenRef = useRef(isHidden), isDraggingPetRef = useRef(false), isPickedUpRef = useRef(false), isOrbitingRef = useRef(false);
   const dirtMeshRefs = useRef<(Mesh | null)[]>([]);
   const orbitStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
@@ -139,6 +145,8 @@ export function PetCanvas({
     : hasWindow
       ? sky.lightRig
       : PET_LAYOUT_CONFIG.lighting.day;
+  const curtainLightScale = hasWindow && curtainsClosed ? 0.86 : 1;
+  const canInteractRoom = !isDecorate && !isWardrobe && !isFoodStore && !isBath && toiletPhase === 'idle';
 
   return (
     <CanvasErrorBoundary>
@@ -158,11 +166,20 @@ export function PetCanvas({
           >
             <SceneAtmosphere activeRoom={activeRoom} isSleeping={isSleeping} sky={sky} />
             <CameraOrbitRig activeRoom={activeRoom} isWardrobe={isWardrobe} isDecorate={isDecorate} isBath={isBath} isOnBed={isOnBed} toiletPhase={toiletPhase} isPickedUpRef={isPickedUpRef} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} roomWhipRef={roomWhipRef} isHiddenRef={isHiddenRef} />
-            <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
-            <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity]} />
-            <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
+            <ambientLight intensity={rig.ambientIntensity * (hasWindow && curtainsClosed ? 0.9 : 1)} color={rig.ambientColor} />
+            <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity * curtainLightScale]} />
+            <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity * curtainLightScale} color={rig.keyColor} />
             <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
-            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} sky={sky} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
+            <Room3D
+              activeRoom={activeRoom}
+              isSleeping={isSleeping}
+              sky={sky}
+              equippedDecorByRoom={equippedDecorByRoom}
+              curtainsClosed={curtainsClosed}
+              curtainsInteractive={canInteractRoom}
+              onToggleCurtains={handleToggleCurtains}
+              onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined}
+            />
             <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} sky={sky} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath} hasToRinse={bathState.hasToRinse} soundMuted={soundMuted} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isDraggingBathControlRef={bathState.isDraggingBathControlRef} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} isPlayingMusic={isPlayingMusic} isSpotifyActive={isSpotifyActive} onClickHouseRadio={onClickHouseRadio} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy'} />

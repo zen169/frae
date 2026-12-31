@@ -72,16 +72,17 @@ export const FreyaTemplate = forwardRef<Group, FreyaTemplateProps>(function Frey
           </mesh>
 
           <group name="Collar" position={p.collar.position} rotation={p.collar.rotation}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[p.collar.torusRadius, p.collar.torusTube, 16, 36]} />
-              <meshStandardMaterial color={f.collarStrap} roughness={0.48} metalness={0.05} />
+            {/* Flat contoured cotton strap band (replaces chunky donut hoop) */}
+            <mesh scale={[1.0, 1.0, 1.08]}>
+              <cylinderGeometry args={[p.collar.torusRadius + 0.004, p.collar.torusRadius + 0.008, 0.05, 36, 1, true]} />
+              <meshStandardMaterial color={f.collarStrap} roughness={0.78} metalness={0.02} side={2} />
             </mesh>
             <mesh position={p.collar.tagLoopOffset} rotation={[0, Math.PI / 2, 0]}>
-              <torusGeometry args={[0.016, 0.0045, 10, 18]} />
+              <torusGeometry args={[0.014, 0.004, 10, 18]} />
               <meshStandardMaterial color={f.collarTag} roughness={0.28} metalness={0.68} />
             </mesh>
             <mesh position={p.collar.tagOffset} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[p.collar.tagRadius, p.collar.tagRadius, 0.018, 22]} />
+              <cylinderGeometry args={[p.collar.tagRadius * 0.72, p.collar.tagRadius * 0.72, 0.012, 22]} />
               <meshStandardMaterial color={f.collarTag} roughness={0.26} metalness={0.68} />
             </mesh>
           </group>

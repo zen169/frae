@@ -225,7 +225,7 @@ export function ToiletBooth3D({ interactive, phase, decor = null, wallDef = null
       </group>
 
       {/* ENTIRE toilet set wrapped in ONE SmoothHoverGroup (TP holder excluded!) */}
-      <SmoothHoverGroup name="ToiletSeatHit" position={[0, 0, localToiletZ]} interactive={interactive} onClick={onClick} scaleLift={1.015} emissiveIntensity={0.12}>
+      <SmoothHoverGroup name="ToiletSeatHit" position={[0, 0, localToiletZ]} interactive={interactive} onClick={onClick}>
         <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomToilet" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInToilet} />
         <mesh position={[0, 0.56, -0.02]}>
           <boxGeometry args={[0.78, 1.14, 0.94]} />

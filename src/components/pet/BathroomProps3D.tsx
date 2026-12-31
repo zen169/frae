@@ -86,7 +86,7 @@ function Bathtub3D({
 
   return (
     <group position={tb.position}>
-      <SmoothHoverGroup name="Bathtub3D" interactive={interactive && !isBath} onClick={onClickTub} scaleLift={1.015} emissiveIntensity={0.11}>
+      <SmoothHoverGroup name="Bathtub3D" interactive={interactive && !isBath} onClick={onClickTub}>
         <OptionalGlbSlot
           glbPath={bathtubDecor?.glbPath}
           label="CustomBathtub"

@@ -59,7 +59,7 @@ export const PET_LAYOUT_CONFIG = {
     dropHeightOffset: 0.85,
     dropGravity: 17
   },
-  propHover: { lerpSpeed: 10, maxScale: 1.018, maxEmissive: 0.04, emissiveColor: '#FFE6B8', emissiveIntensity: 0.02 },
+  propHover: { lerpSpeed: 11, maxScale: 1.028, maxEmissive: 0, emissiveColor: '#FFE6B8', emissiveIntensity: 0 },
 
   cameraOrbit: {
     maxYawRad: Math.PI / 4, // ±45° = 90° total horizontal look-around

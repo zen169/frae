@@ -99,8 +99,6 @@ export function Fridge3D({ interactive, decor = null, onClick }: Fridge3DProps) 
       position={f.position}
       interactive={interactive}
       onClick={onClick}
-      scaleLift={1.016}
-      emissiveIntensity={0.11}
     >
       <OptionalGlbSlot
         glbPath={decor?.glbPath}

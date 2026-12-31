@@ -143,6 +143,10 @@ export function playSynthFallback(ctx: AudioContext, kind: SoundKind, volumeScal
     case 'wag':
       noiseBurst(ctx, now, 0.14, 720, 1150, 1.8, 0.045);
       break;
+    case 'curtain_slide':
+      noiseBurst(ctx, now, 0.34, 620, 1180, 1.4, 0.055);
+      tone(ctx, 'sine', 780, 520, now + 0.04, 0.055, 0.032);
+      break;
     case 'snore':
       tone(ctx, 'sine', 140, 185, now, 0.36, 0.055);
       noiseBurst(ctx, now + 0.04, 0.32, 340, 260, 2.0, 0.035);
