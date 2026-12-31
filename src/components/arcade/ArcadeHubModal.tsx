@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Bell, Bot, Clock, Gamepad2, Heart, Send, Sparkles, Users, X } from 'lucide-react';
+import { Bell, Bot, Clock, Gamepad2, Heart, Play, Send, Sparkles, Users, X } from 'lucide-react';
 import {
-  getArcadeGamesByCategory, MULTIPLAYER_CONFIG, type ArcadeGameDef
+  getArcadeGamesByCategory, isPlayableSoloGameId, MULTIPLAYER_CONFIG, type ArcadeGameDef
 } from '../../config/arcadeConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ArcadeCategory, MultiplayerGameId } from '../../types/game';
+import type { PlayableSoloGameId } from './SoloGameModal';
 
 interface ArcadeHubModalProps {
   partnerName: string;
   arcadeHighScores: Record<string, number>;
   onInvitePartner: (gameId: MultiplayerGameId) => void;
   onPlayVsBot: (gameId: MultiplayerGameId) => void;
+  onPlaySolo: (gameId: PlayableSoloGameId) => void;
   onClose: () => void;
 }
 
@@ -18,9 +20,9 @@ function getNotifPermission(): NotificationPermission | 'unsupported' {
   return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
 }
 
-/** Cozy 2-tab Arcade Hub (2-Player Live w/ 0 ₱ + Solo Games w/ balanced ₱ coming in 31B/31C). */
+/** Cozy 2-tab Arcade Hub (2-Player Live w/ 0 ₱ + Solo Games w/ balanced ₱). */
 export function ArcadeHubModal({
-  partnerName, arcadeHighScores, onInvitePartner, onPlayVsBot, onClose
+  partnerName, arcadeHighScores, onInvitePartner, onPlayVsBot, onPlaySolo, onClose
 }: ArcadeHubModalProps) {
   const [tab, setTab] = useState<ArcadeCategory>('multiplayer');
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(getNotifPermission);
@@ -161,8 +163,12 @@ export function ArcadeHubModal({
                           <Clock className="h-2.5 w-2.5" /> Soon
                         </span>
                       ) : best > 0 ? (
-                        <span className="shrink-0 rounded-full bg-[#FFF0CF] px-2 py-0.5 text-[10px] font-extrabold text-[#9A621B]">
-                          {best} {best === 1 ? 'Win' : 'Wins'}
+                        <span className="shrink-0 rounded-full bg-[#FFF0CF] px-2 py-0.5 text-[10px] font-extrabold text-[#9A621B] tabular-nums">
+                          {game.category === 'multiplayer'
+                            ? `${best} ${best === 1 ? 'Win' : 'Wins'}`
+                            : game.id === 'treat_merge'
+                              ? `Best ${best.toLocaleString()}`
+                              : `${best}/30 \u2605`}
                         </span>
                       ) : null}
                     </div>
@@ -191,6 +197,18 @@ export function ArcadeHubModal({
                       vs {MULTIPLAYER_CONFIG.botName}
                     </button>
                   </div>
+                )}
+
+                {!isSoon && isPlayableSoloGameId(game.id) && (
+                  <button
+                    type="button"
+                    onClick={() => onPlaySolo(game.id as PlayableSoloGameId)}
+                    className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12px] font-extrabold text-white shadow-sm transition active:scale-[0.97]"
+                    style={{ background: 'linear-gradient(180deg, #5FD184 0%, #2F9E54 100%)' }}
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" strokeWidth={2.5} />
+                    Play
+                  </button>
                 )}
               </div>
             );

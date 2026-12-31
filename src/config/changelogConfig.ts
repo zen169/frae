@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.31.0';
+export const APP_VERSION = '0.32.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.32.0',
+    date: 'Dec 31, 2026',
+    title: 'Solo Logic Puzzles: Merge, Path & Unblock',
+    highlights: [
+      'Solo Logic Puzzles: Play Treat Merge, Treat Path & Unblock Freya in the Arcade to earn ₱ Coins!',
+      'Treat Merge (4×4 Puppy 2048): Swipe or use Arrow/WASD keys to merge treats up to Trophy & cash out (60+ pts)',
+      'Treat Path & Unblock Freya: 10 solver-verified stages each with live flow glow, berries, Undo, stars & balanced ₱ rewards'
+    ]
+  },
   {
     version: '0.31.0',
     date: 'Dec 31, 2026',
