@@ -77,7 +77,16 @@ export default defineConfig({
             options: {
               cacheName: 'frae-models-cache',
               networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 7 }
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 }
+            }
+          },
+          {
+            urlPattern: /\/textures\/.*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'frae-textures-cache',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 7 }
             }
           },
           {

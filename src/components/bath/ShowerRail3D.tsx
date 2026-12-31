@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Plane, Raycaster, Vector2, Vector3, type Group, type MeshStandardMaterial } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
+import type { FurnitureItemDef } from '../../utils/catalogLoaders';
 import { startWaterSpray, stopWaterSpray } from '../../utils/sound';
+import { OptionalGlbSlot } from '../pet/OptionalGlbSlot';
 
 interface ShowerRail3DProps {
   isBath: boolean;
   hasToRinse: boolean;
   soundMuted: boolean;
+  decor?: FurnitureItemDef | null;
   showerXLocalRef: React.MutableRefObject<number>;
   isSprayingRef: React.MutableRefObject<boolean>;
   isDraggingBathControlRef: React.MutableRefObject<boolean>;
@@ -19,11 +22,11 @@ const HIT = new Vector3();
 const RAIL_PLANE = new Plane(new Vector3(0, 0, 1), 0);
 
 /**
- * Sideways-movable top horizontal Showerhead rail ONLY (zero vertical wall pipe clutter).
- * Pressing/dragging the showerhead left ↔ right along X streams water straight down from its current X.
+ * Sideways-movable top horizontal Showerhead rail ONLY.
+ * Custom `.glb` swaps stay wrapped inside `Showerhead3D` drag/hover handlers so rinsing always works!
  */
 export function ShowerRail3D({
-  isBath, hasToRinse, soundMuted, showerXLocalRef, isSprayingRef, isDraggingBathControlRef
+  isBath, hasToRinse, soundMuted, decor = null, showerXLocalRef, isSprayingRef, isDraggingBathControlRef
 }: ShowerRail3DProps) {
   const { camera, gl } = useThree();
   const rail = BATHROOM_CONFIG.showerRail;
@@ -36,6 +39,10 @@ export function ShowerRail3D({
   const pointerIdRef = useRef<number | null>(null);
   const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
   const [hovered, setHovered] = useState(false);
+
+  const railColor = decor?.color ?? '#DCE6EC';
+  const accentColor = decor?.accentColor ?? '#F5C451';
+  const headColor = decor?.trimColor ?? '#E2EDF2';
 
   const stopSpray = () => {
     stopWaterSpray();
@@ -60,8 +67,7 @@ export function ShowerRail3D({
       RAY.setFromCamera(NDC, camera);
       RAIL_PLANE.constant = -(tubPos[2] + rail.zLocal);
       if (RAY.ray.intersectPlane(RAIL_PLANE, HIT)) {
-        const nextLocalX = Math.max(rail.minXLocal, Math.min(rail.maxXLocal, HIT.x - tubPos[0]));
-        showerXLocalRef.current = nextLocalX;
+        showerXLocalRef.current = Math.max(rail.minXLocal, Math.min(rail.maxXLocal, HIT.x - tubPos[0]));
       }
     };
     const onUp = (e: PointerEvent) => {
@@ -99,16 +105,10 @@ export function ShowerRail3D({
     if (!isBath && Math.abs(showerXLocalRef.current) > 0.002) {
       showerXLocalRef.current *= 1 - Math.exp(-8 * dt);
     }
-    if (headRef.current) {
-      headRef.current.position.x = showerXLocalRef.current;
-    }
+    if (headRef.current) headRef.current.position.x = showerXLocalRef.current;
     const spraying = isSprayingRef.current;
-    if (glowRef.current) {
-      glowRef.current.emissiveIntensity = spraying ? 0.88 : isBath && hasToRinse ? 0.45 + Math.sin(t * 5) * 0.3 : hovered ? 0.35 : 0;
-    }
-    if (faceRef.current) {
-      faceRef.current.emissiveIntensity = spraying ? 0.95 : isBath && hasToRinse ? 0.48 : 0;
-    }
+    if (glowRef.current) glowRef.current.emissiveIntensity = spraying ? 0.88 : isBath && hasToRinse ? 0.45 + Math.sin(t * 5) * 0.3 : hovered ? 0.35 : 0;
+    if (faceRef.current) faceRef.current.emissiveIntensity = spraying ? 0.95 : isBath && hasToRinse ? 0.48 : 0;
     if (ringRef.current) {
       ringRef.current.visible = isBath && (hasToRinse || spraying);
       ringRef.current.scale.setScalar(spraying ? 1.12 + Math.sin(t * 9) * 0.06 : 1 + Math.sin(t * 5) * 0.1);
@@ -116,21 +116,39 @@ export function ShowerRail3D({
   });
 
   const hs = rail.headScale;
+  const builtInHead = (
+    <>
+      <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.056, 0.056, 0.14, 16]} />
+        <meshStandardMaterial color={accentColor} metalness={0.74} roughness={0.22} />
+      </mesh>
+      <mesh position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[0.036, 0.036, 0.12, 12]} />
+        <meshStandardMaterial color={railColor} metalness={0.78} roughness={0.2} />
+      </mesh>
+      <mesh position={[0, 0.01, 0]}>
+        <cylinderGeometry args={[0.055, 0.22, 0.11, 22]} />
+        <meshStandardMaterial ref={glowRef} color={headColor} metalness={0.62} roughness={0.22} emissive="#7DD3FC" emissiveIntensity={0} />
+      </mesh>
+      <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.21, 20]} />
+        <meshStandardMaterial ref={faceRef} color="#BAE6FD" emissive="#38BDF8" emissiveIntensity={0} />
+      </mesh>
+    </>
+  );
+
   return (
     <group name="ShowerRail3D" position={[0, rail.yLocal, rail.zLocal]}>
-      {/* Top horizontal rail/line ONLY (sleek 0.75x chrome bar + rounded end stops) */}
       <mesh position={[0, 0.18 * hs, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.024 * hs, 0.024 * hs, rail.railHalfWidth * 2, 16]} />
-        <meshStandardMaterial color="#DCE6EC" metalness={0.82} roughness={0.18} />
+        <meshStandardMaterial color={railColor} metalness={0.82} roughness={0.18} />
       </mesh>
       {[-rail.railHalfWidth, rail.railHalfWidth].map((ex) => (
         <mesh key={ex} position={[ex, 0.18 * hs, 0]}>
           <sphereGeometry args={[0.044 * hs, 12, 10]} />
-          <meshStandardMaterial color="#F5C451" metalness={0.74} roughness={0.22} />
+          <meshStandardMaterial color={accentColor} metalness={0.74} roughness={0.22} />
         </mesh>
       ))}
-
-      {/* Draggable sliding showerhead carriage (0.75x sleeker scale, generous invisible hit target) */}
       <group
         ref={headRef}
         name="Showerhead3D"
@@ -140,26 +158,17 @@ export function ShowerRail3D({
         onPointerOut={() => setHovered(false)}
         onPointerDown={handlePointerDown}
       >
-        <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.056, 0.056, 0.14, 16]} />
-          <meshStandardMaterial color="#F5C451" metalness={0.74} roughness={0.22} />
-        </mesh>
-        <mesh position={[0, 0.1, 0]}>
-          <cylinderGeometry args={[0.036, 0.036, 0.12, 12]} />
-          <meshStandardMaterial color="#DCE6EC" metalness={0.78} roughness={0.2} />
-        </mesh>
-        <mesh position={[0, 0.01, 0]}>
-          <cylinderGeometry args={[0.055, 0.22, 0.11, 22]} />
-          <meshStandardMaterial ref={glowRef} color="#E2EDF2" metalness={0.62} roughness={0.22} emissive="#7DD3FC" emissiveIntensity={0} />
-        </mesh>
-        <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.21, 20]} />
-          <meshStandardMaterial ref={faceRef} color="#BAE6FD" emissive="#38BDF8" emissiveIntensity={0} />
-        </mesh>
+        <OptionalGlbSlot
+          glbPath={decor?.glbPath}
+          label="CustomShower"
+          scale={decor?.glbScale}
+          offset={decor?.glbOffset}
+          rotationY={decor?.glbRotationY}
+          fallback={builtInHead}
+        />
         <group ref={ringRef} visible={false} position={[0, -0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <mesh><torusGeometry args={[0.28, 0.026, 8, 28]} /><meshBasicMaterial color="#7DD3FC" transparent opacity={0.82} /></mesh>
         </group>
-        {/* Generous invisible hit cylinder for smooth sideways thumb/mouse dragging */}
         <mesh position={[0, 0.06, 0]}>
           <cylinderGeometry args={[0.48, 0.48, 0.56, 12]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -168,4 +177,3 @@ export function ShowerRail3D({
     </group>
   );
 }
-

@@ -6,6 +6,7 @@ import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
+import { useManilaSky, type ManilaSkyState } from '../../utils/manilaSky';
 import { BathEffects3D } from '../bath/BathEffects3D';
 import { BathFoam3D } from '../bath/BathFoam3D';
 import { DecorateHotspots3D } from '../decorate/DecorateHotspots3D';
@@ -72,15 +73,22 @@ interface PetCanvasProps {
   onTouchPart: (part: TouchPart, clientX: number, clientY: number) => void;
 }
 
-function SceneAtmosphere({ activeRoom, isNight }: { activeRoom: ActiveRoom; isNight: boolean }) {
+function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRoom; isSleeping: boolean; sky: ManilaSkyState }) {
   const { gl } = useThree();
   const l = PET_LAYOUT_CONFIG.lighting;
-  const fogKey = activeRoom === 'bedroom' ? (isNight ? 'bedroom' : 'bedroomLit') : isNight ? 'bedroom' : activeRoom;
-  const fogColor = THEME_CONFIG.rooms3D[fogKey].fogColor;
+  const isBedroomSleep = activeRoom === 'bedroom' && isSleeping;
+  const hasWindow = activeRoom === 'house' || activeRoom === 'bedroom';
+  const baseFogKey = activeRoom === 'bedroom' ? (isBedroomSleep ? 'bedroom' : 'bedroomLit') : activeRoom;
+  const fogColor = isBedroomSleep
+    ? THEME_CONFIG.rooms3D.bedroom.fogColor
+    : hasWindow && sky.fogTint
+      ? sky.fogTint
+      : THEME_CONFIG.rooms3D[baseFogKey].fogColor;
+  const exposure = isBedroomSleep ? l.toneMappingExposureNight : hasWindow ? sky.exposure : l.toneMappingExposureDay;
   useEffect(() => {
     gl.toneMapping = ACESFilmicToneMapping;
-    gl.toneMappingExposure = isNight ? l.toneMappingExposureNight : l.toneMappingExposureDay;
-  }, [gl, isNight, l.toneMappingExposureDay, l.toneMappingExposureNight]);
+    gl.toneMappingExposure = exposure;
+  }, [gl, exposure]);
   return <fog attach="fog" args={[fogColor, l.fogNear, l.fogFar]} />;
 }
 
@@ -122,7 +130,14 @@ export function PetCanvas({
   };
   const handlePointerUp = () => { isOrbitingRef.current = false; orbitStartRef.current = null; };
 
-  const rig = isSleeping ? PET_LAYOUT_CONFIG.lighting.night : PET_LAYOUT_CONFIG.lighting.day;
+  const sky = useManilaSky(60_000);
+  const isBedroomSleep = activeRoom === 'bedroom' && isSleeping;
+  const hasWindow = activeRoom === 'house' || activeRoom === 'bedroom';
+  const rig = isBedroomSleep
+    ? PET_LAYOUT_CONFIG.lighting.night
+    : hasWindow
+      ? sky.lightRig
+      : PET_LAYOUT_CONFIG.lighting.day;
 
   return (
     <CanvasErrorBoundary>
@@ -140,13 +155,13 @@ export function PetCanvas({
               gl.domElement.addEventListener('webglcontextrestored', () => setContextLost(false));
             }}
           >
-            <SceneAtmosphere activeRoom={activeRoom} isNight={isSleeping} />
+            <SceneAtmosphere activeRoom={activeRoom} isSleeping={isSleeping} sky={sky} />
             <CameraOrbitRig activeRoom={activeRoom} isWardrobe={isWardrobe} isDecorate={isDecorate} isBath={isBath} isOnBed={isOnBed} toiletPhase={toiletPhase} isPickedUpRef={isPickedUpRef} targetYawRef={targetYawRef} targetPitchRef={targetPitchRef} roomWhipRef={roomWhipRef} isHiddenRef={isHiddenRef} />
             <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
             <hemisphereLight args={[rig.hemisphereSky, rig.hemisphereGround, rig.hemisphereIntensity]} />
             <directionalLight position={rig.keyPosition} intensity={rig.keyIntensity} color={rig.keyColor} />
             <directionalLight position={rig.rimPosition} intensity={rig.rimIntensity} color={rig.rimColor} />
-            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
+            <Room3D activeRoom={activeRoom} isSleeping={isSleeping} sky={sky} equippedDecorByRoom={equippedDecorByRoom} onFloorClick={activeRoom === 'bedroom' && isOnBed && !isWardrobe && !isDecorate && !isFoodStore ? () => onSetOnBed(false) : undefined} />
             <RoomProps3D activeRoom={activeRoom} isSleeping={isSleeping} isWardrobe={isWardrobe} isDecorate={isDecorate} isFoodStore={isFoodStore} isBath={isBath} hasToRinse={bathState.hasToRinse} soundMuted={soundMuted} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} isDraggingBathControlRef={bathState.isDraggingBathControlRef} toiletPhase={toiletPhase} equippedDecorByRoom={equippedDecorByRoom} isPlayingMusic={isPlayingMusic} isSpotifyActive={isSpotifyActive} onClickHouseRadio={onClickHouseRadio} onClickKitchenFridge={onClickKitchenFridge} onClickBathroomTub={onClickBathroomTub} onClickBathroomBooth={onClickBathroomBooth} onClickBedroomBed={onClickBedroomBed} onClickBedroomLamp={onClickBedroomLamp} onClickBedroomCabinet={onClickBedroomCabinet} />
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy'} />

@@ -11,7 +11,7 @@ import { parseSpotifyEmbed } from './spotifyEmbed';
 import { normalizeStreak } from './streakHelpers';
 
 const ROOM_KEYS: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
-const LEGACY_ROOM_SLOTS: readonly (keyof EquippedRoom)[] = ['rug', 'plant', 'lights', 'windowTheme'];
+const DEPRECATED_DECOR_SLOTS = new Set<string>(['lights', 'plant', 'windowTheme']);
 
 function sanitizeFoodInventory(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_FOOD_INVENTORY };
@@ -26,6 +26,7 @@ function sanitizeRoomMap(raw: unknown): RoomDecorMap {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: RoomDecorMap = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (DEPRECATED_DECOR_SLOTS.has(k)) continue;
     if (typeof v === 'string' || v === null) out[k] = v;
   }
   return out;
@@ -79,23 +80,18 @@ function sanitizeMultiplayerSession(raw: unknown): MultiplayerSession | null {
   };
 }
 
-/** Migrate v4 `equippedRoom` safely into `equippedDecorByRoom.house` without losing equipped items. */
+/** Preserve `rug` from legacy v4 `equippedRoom` while cleanly stripping deprecated decor slots (`lights`, `plant`, `windowTheme`). */
 function migrateDecorState(
   rawByRoom: Partial<EquippedDecorByRoom> | undefined,
   rawLegacyHouse: Partial<EquippedRoom> | undefined,
   baseLegacy: EquippedRoom
 ): { equippedDecorByRoom: EquippedDecorByRoom; equippedRoom: EquippedRoom } {
-  const legacy: EquippedRoom = { ...baseLegacy, ...(rawLegacyHouse ?? {}) };
   const byRoom: EquippedDecorByRoom = { house: {}, kitchen: {}, toilet: {}, bedroom: {} };
   for (const r of ROOM_KEYS) byRoom[r] = sanitizeRoomMap(rawByRoom?.[r]);
-  if (!rawByRoom || !rawByRoom.house) {
-    for (const slot of LEGACY_ROOM_SLOTS) if (legacy[slot]) byRoom.house[slot] = legacy[slot];
+  if (typeof rawLegacyHouse?.rug === 'string' && byRoom.house.rug === undefined) {
+    byRoom.house.rug = rawLegacyHouse.rug;
   }
-  const syncedLegacy: EquippedRoom = { ...legacy };
-  for (const slot of LEGACY_ROOM_SLOTS) {
-    if (slot in byRoom.house) syncedLegacy[slot] = byRoom.house[slot] ?? null;
-  }
-  return { equippedDecorByRoom: byRoom, equippedRoom: syncedLegacy };
+  return { equippedDecorByRoom: byRoom, equippedRoom: { rug: byRoom.house.rug ?? baseLegacy.rug } };
 }
 
 export function getXpForNextLevel(level: number): number { return GAME_CONFIG.baseXpPerLevel + (level - 1) * GAME_CONFIG.xpStepPerLevel; }

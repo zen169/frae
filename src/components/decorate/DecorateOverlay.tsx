@@ -1,8 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
 import { DECORATE_CONFIG } from '../../config/decorateConfig';
-import { SHOP_ITEMS } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveRoom, EquippedDecorByRoom, ShopItem } from '../../types/game';
+import { getDecorItemsForSlot, isDefaultDecorSelection } from '../../utils/catalogLoaders';
 import { PesoCoin } from '../hud/PesoCoin';
 import { ItemCarouselBar } from '../shared/ItemCarouselBar';
 
@@ -19,9 +19,9 @@ interface DecorateOverlayProps {
 }
 
 /**
- * 3D Furniture Decorate Mode overlay:
- * - Clean top bar: Done button + active Room Decor title + ₱ Peso pill
- * - Bottom shared `ItemCarouselBar` when a 3D furniture hotspot is selected
+ * 3D Furniture, Wallpaper & Floor Decorate Mode overlay:
+ * - Reads all options dynamically from `furnitureCatalog.json` + `surfacesCatalog.json`
+ * - Shows each slot's real JSON default item name & emoji (no generic blank default)
  */
 export function DecorateOverlay({
   activeRoom,
@@ -40,20 +40,27 @@ export function DecorateOverlay({
   const roomMeta = DECORATE_CONFIG.rooms[activeRoom];
   const activeHotspot = selectedSlot ? roomMeta.hotspots.find((h) => h.slot === selectedSlot) ?? null : null;
 
-  const slotItems = selectedSlot
-    ? SHOP_ITEMS.filter((i) => i.category === 'decor' && i.room === activeRoom && i.slot === selectedSlot)
-    : [];
-  const options: (ShopItem | null)[] = [null, ...slotItems];
-  const curIdx = Math.max(0, options.findIndex((o) => (o?.id ?? null) === previewItemId));
+  const options: ShopItem[] = selectedSlot ? getDecorItemsForSlot(activeRoom, selectedSlot) : [];
+  const defaultIdx = Math.max(0, options.findIndex((o) => o.isDefault));
+  const curIdx = selectedSlot
+    ? previewItemId === null
+      ? defaultIdx
+      : Math.max(0, options.findIndex((o) => o.id === previewItemId))
+    : 0;
   const curItem = options[curIdx] ?? null;
   const equippedId = selectedSlot ? equippedDecorByRoom[activeRoom]?.[selectedSlot] ?? null : null;
-  const isOwned = curItem === null || ownedItems.includes(curItem.id);
-  const isEquipped = (curItem?.id ?? null) === equippedId;
-  const canAfford = curItem === null || coins >= curItem.price;
+  const isDefault = Boolean(
+    curItem && selectedSlot && (curItem.isDefault || isDefaultDecorSelection(activeRoom, selectedSlot, curItem.id))
+  );
+  const isOwned = curItem === null || isDefault || ownedItems.includes(curItem.id);
+  const isEquipped = curItem ? (isDefault ? equippedId === null : equippedId === curItem.id) : false;
+  const canAfford = curItem === null || isDefault || coins >= curItem.price;
 
   const cycle = (dir: -1 | 1) => {
+    if (options.length === 0) return;
     const nextIdx = (curIdx + dir + options.length) % options.length;
-    onChangePreview(options[nextIdx]?.id ?? null);
+    const nextItem = options[nextIdx];
+    onChangePreview(nextItem && !nextItem.isDefault ? nextItem.id : null);
   };
 
   return (
@@ -96,7 +103,7 @@ export function DecorateOverlay({
       </div>
 
       {/* Bottom: shared carousel when a pin is selected */}
-      {selectedSlot && (
+      {selectedSlot && options.length > 0 && (
         <div className="safe-bottom pointer-events-auto px-3 pb-3">
           <ItemCarouselBar
             currentItem={curItem}
@@ -115,4 +122,3 @@ export function DecorateOverlay({
     </div>
   );
 }
-

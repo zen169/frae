@@ -32,6 +32,7 @@ export interface ShopItem {
   slot: WardrobeSlot | RoomSlot | string;
   color: string;
   accentColor?: string;
+  isDefault?: boolean;
 }
 
 export interface ParticleItem {

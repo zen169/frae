@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.34.0';
+export const APP_VERSION = '0.35.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.35.0',
+    date: 'Dec 31, 2026',
+    title: 'Custom Rooms & Real-Time Sky',
+    highlights: [
+      'Custom Rooms & Real-Time Sky: Windows now follow real Philippine time, clutter removed, and all furniture, wallpapers & floors are customizable via JSON, textures & .glb files!',
+      'Removed windows from Kitchen & Bathroom plus all wall art frames, potted plants, spa ferns & fairy string lights',
+      'Added 4 seamless starter textures in public/textures/ and JSON-driven catalogs in src/data/'
+    ]
+  },
   {
     version: '0.34.0',
     date: 'Dec 31, 2026',

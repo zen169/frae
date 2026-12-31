@@ -77,7 +77,7 @@ export const GAME_CONFIG = {
     ownedItems: [],
     foodInventory: { ...DEFAULT_FOOD_INVENTORY },
     equippedWardrobe: { hat: null, glasses: null, collar: null, outfit: null },
-    equippedRoom: { rug: null, plant: null, lights: null, windowTheme: null },
+    equippedRoom: { rug: null },
     equippedDecorByRoom: { house: {}, kitchen: {}, toilet: {}, bedroom: {} },
     stickyNote: {
       text: 'Don\u2019t forget Freya\u2019s extra cuddles today!',

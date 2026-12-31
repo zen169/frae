@@ -47,7 +47,7 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
   { level: 10, kind: 'item', title: 'Royal Crown', emoji: '\uD83D\uDC51', freeItemId: 'hat_crown' },
   { level: 11, kind: 'coins', title: '+₱80 Coins', emoji: '\uD83D\uDCB0', coins: 80 },
   { level: 12, kind: 'item', title: 'Heart Rug', emoji: '\uD83D\uDC96', freeItemId: 'rug_heart' },
-  { level: 13, kind: 'item', title: 'Fairy Lights', emoji: '\u2728', freeItemId: 'lights_fairy' }
+  { level: 13, kind: 'item', title: 'Sage Drapes', emoji: '\uD83C\uDF3F', freeItemId: 'curtain_sage' }
 ];
 
 const REWARD_BY_LEVEL = new Map<number, LevelReward>(LEVEL_REWARDS.map((r) => [r.level, r]));

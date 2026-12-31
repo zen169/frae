@@ -71,7 +71,11 @@ export interface PetNeeds {
 export type ToiletPhase = 'idle' | 'entering' | 'privacy' | 'exiting';
 
 export type WardrobeSlot = 'hat' | 'glasses' | 'collar' | 'outfit';
-export type RoomSlot = 'rug' | 'plant' | 'lights' | 'windowTheme';
+export type RoomSlot =
+  | 'wallpaper' | 'floor' | 'rug' | 'radio' | 'curtain'
+  | 'fridge' | 'table' | 'bowls'
+  | 'bathtub' | 'toilet' | 'shower'
+  | 'cabinet' | 'lamp' | 'bed';
 export type UiMode = 'room' | 'wardrobe' | 'decorate' | 'foodStore' | 'bath';
 
 export interface EquippedWardrobe {
@@ -81,11 +85,9 @@ export interface EquippedWardrobe {
   outfit: string | null;
 }
 
+/** Legacy living-room mirror kept minimal (`lights`/`plant`/`windowTheme` migrated away). */
 export interface EquippedRoom {
   rug: string | null;
-  plant: string | null;
-  lights: string | null;
-  windowTheme: string | null;
 }
 
 export type RoomDecorMap = Record<string, string | null>;

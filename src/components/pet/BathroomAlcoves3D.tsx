@@ -1,29 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RoundedBox } from '@react-three/drei';
-import { CanvasTexture, ExtrudeGeometry, Path, Shape, SRGBColorSpace } from 'three';
+import { CanvasTexture, ExtrudeGeometry, Path, Shape, SRGBColorSpace, type Texture } from 'three';
 import { BATHROOM_CONFIG } from '../../config/bathroomConfig';
-import { createPlumStallTexture } from '../../utils/roomTextures';
+import type { SurfaceItemDef } from '../../utils/catalogLoaders';
+import { loadOptionalTexture } from '../../utils/customAssetLoader';
 
-function createAquaWallTexture(): CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 512;
-  const ctx = c.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 256, 512);
-    grad.addColorStop(0, '#37A8EC');
-    grad.addColorStop(0.5, '#68CDF7');
-    grad.addColorStop(1, '#4AB8EE');
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 512);
-    // Soft glossy diagonal highlight + crisp sky-blue tile grid
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.beginPath(); ctx.moveTo(0, 60); ctx.lineTo(256, 0); ctx.lineTo(256, 95); ctx.lineTo(0, 175); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)'; ctx.lineWidth = 3;
-    for (let x = 0; x <= 256; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke(); }
-    for (let y = 0; y <= 512; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
-  }
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
+interface BathroomAlcoves3DProps {
+  wallDef: SurfaceItemDef | null;
 }
 
 function createMirrorArtTexture(): CanvasTexture {
@@ -34,12 +17,10 @@ function createMirrorArtTexture(): CanvasTexture {
     const g = ctx.createLinearGradient(0, 0, 0, 256);
     g.addColorStop(0, '#5AA8FF'); g.addColorStop(0.65, '#3E82EB'); g.addColorStop(1, '#79B8FF');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
-    // Cute rainbow soap arch inside lower mirror caddy
     ['#FF6B8A', '#FFA94D', '#FFE066', '#69DB7C', '#4DABF7'].forEach((col, i) => {
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(108, 232, 74 - i * 11, Math.PI, 0, false); ctx.fill();
     });
-    // Tiny glossy reflection streak
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(76, 0); ctx.lineTo(0, 120); ctx.lineTo(0, 56); ctx.closePath(); ctx.fill();
   }
@@ -49,14 +30,27 @@ function createMirrorArtTexture(): CanvasTexture {
 }
 
 /**
- * Talking-Tom Bathroom background alcoves:
- * - Left glossy sky-blue/aqua tiled alcove w/ white arched divider + mirror/TP wall caddy
- * - Right white partition pillar framing cozy purple/plum patterned stall wall
+ * Bathroom architectural alcoves:
+ * - White arched divider framing bathtub alcove + right toilet stall divider
+ * - Back wall surfaces dynamically respect the equipped `wallpaper` texture & tint
+ * - Zero fairy/spa lights, zero windows, zero plants/ferns
  */
-export function BathroomAlcoves3D({ showSpaLights = false }: { showSpaLights?: boolean }) {
-  const aquaTex = useMemo(() => createAquaWallTexture(), []);
-  const plumTex = useMemo(() => createPlumStallTexture(), []);
+export function BathroomAlcoves3D({ wallDef }: BathroomAlcoves3DProps) {
   const mirrorTex = useMemo(() => createMirrorArtTexture(), []);
+  const [alcoveTex, setAlcoveTex] = useState<Texture | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    let cur: Texture | null = null;
+    if (!wallDef?.texturePath) { setAlcoveTex(null); return; }
+    const rep: [number, number] = [Math.max(1, wallDef.repeat[0] * 0.55), Math.max(1, wallDef.repeat[1] * 0.72)];
+    void loadOptionalTexture(wallDef.texturePath, rep).then((tex) => {
+      if (!alive) { tex?.dispose(); return; }
+      cur = tex;
+      setAlcoveTex(tex);
+    });
+    return () => { alive = false; cur?.dispose(); };
+  }, [wallDef?.texturePath, wallDef?.repeat?.[0], wallDef?.repeat?.[1]]);
 
   const archGeo = useMemo(() => {
     const s = new Shape();
@@ -71,40 +65,34 @@ export function BathroomAlcoves3D({ showSpaLights = false }: { showSpaLights?: b
   }, []);
 
   useEffect(() => () => {
-    aquaTex.dispose(); plumTex.dispose(); mirrorTex.dispose(); archGeo.dispose();
-  }, [aquaTex, plumTex, mirrorTex, archGeo]);
+    mirrorTex.dispose(); archGeo.dispose();
+  }, [mirrorTex, archGeo]);
+
+  const isDefaultAqua = !wallDef || wallDef.id === 'wall_tile_aqua';
+  const leftCol = isDefaultAqua ? '#BCEEFC' : (wallDef.tint ?? '#FFFFFF');
+  const rightCol = isDefaultAqua ? '#E3D6F2' : (wallDef.tint ?? '#FFFFFF');
+  const rough = wallDef?.roughness ?? 0.34;
 
   return (
     <group name="BathroomAlcoves3D">
-      {/* Left glossy sky-blue aqua tiled alcove wall (strictly inside x ∈ [-2.85, 0.20], clear of Room3D back wall & trim) */}
+      {/* Left tub alcove back wall (uses equipped wallpaper texture) */}
       <mesh position={[-1.325, 2.2, -2.12]}>
         <planeGeometry args={[3.05, 4.4]} />
-        <meshStandardMaterial map={aquaTex} roughness={0.22} metalness={0.05} />
+        <meshStandardMaterial key={alcoveTex ? alcoveTex.uuid : 'l_none'} map={alcoveTex ?? undefined} color={leftCol} roughness={rough} metalness={wallDef?.metalness ?? 0.03} />
       </mesh>
-      {/* Crisp white arched divider wall framing the left bathtub alcove (back bevel z = -2.065, front = -1.915) */}
+      {/* Crisp white arched divider wall framing the left bathtub alcove */}
       <mesh geometry={archGeo} position={[0, 0, -2.05]}>
         <meshStandardMaterial color="#F9FCFD" roughness={0.42} />
       </mesh>
-      {/* White divider pillar separating left tub alcove from right toilet stall (x ∈ [0.14, 0.32], z ∈ [-2.11, -1.87]) */}
+      {/* White divider pillar separating left tub alcove from right toilet stall */}
       <RoundedBox args={[0.18, 4.5, 0.24]} radius={0.025} smoothness={2} position={[0.23, 2.25, -1.99]}>
         <meshStandardMaterial color="#FFFFFF" roughness={0.38} />
       </RoundedBox>
-      {/* Right purple/plum patterned stall wall backdrop (x ∈ [0.20, 2.85], flush at z = -2.12) */}
+      {/* Right toilet stall back wall (uses equipped wallpaper texture) */}
       <mesh position={[1.525, 2.2, -2.12]}>
         <planeGeometry args={[2.65, 4.4]} />
-        <meshStandardMaterial map={plumTex} roughness={0.72} />
+        <meshStandardMaterial key={alcoveTex ? `r_${alcoveTex.uuid}` : 'r_none'} map={alcoveTex ?? undefined} color={rightCol} roughness={rough} />
       </mesh>
-      {/* Equipped Bathroom fairy/spa lights draped across the upper arch */}
-      {showSpaLights && (
-        <group position={[0, 2.66, -1.86]}>
-          {[-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5].map((lx, i) => (
-            <group key={i} position={[lx, -Math.cos((lx / 1.5) * (Math.PI / 2)) * 0.16, 0]}>
-              <mesh><sphereGeometry args={[0.044, 10, 8]} /><meshBasicMaterial color="#E0FAFF" toneMapped={false} /></mesh>
-              <mesh><sphereGeometry args={[0.09, 10, 8]} /><meshBasicMaterial color="#7EDCF5" transparent opacity={0.3} depthWrite={false} toneMapped={false} /></mesh>
-            </group>
-          ))}
-        </group>
-      )}
 
       {/* Cute white-framed bathroom mirror / TP & toothbrush wall caddy above tub */}
       <group position={BATHROOM_CONFIG.props.mirrorCaddy.position}>
@@ -115,7 +103,6 @@ export function BathroomAlcoves3D({ showSpaLights = false }: { showSpaLights?: b
           <planeGeometry args={[0.6, 0.7]} />
           <meshStandardMaterial map={mirrorTex} roughness={0.14} metalness={0.08} />
         </mesh>
-        {/* Toilet paper roll on mini chrome rod */}
         <group position={[-0.08, 0.12, 0.13]} rotation={[0, 0, Math.PI / 2]}>
           <mesh><cylinderGeometry args={[0.105, 0.105, 0.22, 16]} /><meshStandardMaterial color="#F8FCFE" roughness={0.78} /></mesh>
           <mesh><cylinderGeometry args={[0.04, 0.04, 0.225, 10]} /><meshStandardMaterial color="#C89F74" roughness={0.85} /></mesh>
@@ -123,7 +110,6 @@ export function BathroomAlcoves3D({ showSpaLights = false }: { showSpaLights?: b
             <boxGeometry args={[0.19, 0.14, 0.014]} /><meshStandardMaterial color="#F8FCFE" roughness={0.8} />
           </mesh>
         </group>
-        {/* Cute toothbrush peeking on right side of mirror */}
         <group position={[0.2, 0.04, 0.095]} rotation={[0, 0, 0.08]}>
           <mesh><cylinderGeometry args={[0.022, 0.022, 0.34, 8]} /><meshStandardMaterial color="#38BDF8" roughness={0.32} /></mesh>
           <mesh position={[0, 0.17, 0.015]}><boxGeometry args={[0.05, 0.08, 0.04]} /><meshStandardMaterial color="#FFFFFF" roughness={0.5} /></mesh>

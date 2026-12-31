@@ -42,6 +42,7 @@ import { useRoomActions } from './hooks/useRoomActions';
 import { useRoomEffects } from './hooks/useRoomEffects';
 import { useToiletSequence } from './hooks/useToiletSequence';
 import type { ActiveRoom, CouplePlayer, ShopItem, UiMode, WardrobeSlot } from './types/game';
+import { isDefaultDecorSelection } from './utils/catalogLoaders';
 import { clearDeviceProfile, loadDevicePlayer, saveDevicePlayer } from './utils/deviceProfile';
 import { playSound, unlockAudio } from './utils/sound';
 import { parseSpotifyEmbed } from './utils/spotifyEmbed';
@@ -100,7 +101,10 @@ export function App() {
     setDecorSlot((prev) => { const next = prev === slot ? null : slot; setDecorPreviewItemId(next ? (state.equippedDecorByRoom[activeRoom]?.[next] ?? null) : null); return next; });
   }, [activeRoom, state.equippedDecorByRoom, state.soundMuted]);
   const handleDecorEquipOrBuy = useCallback((item: ShopItem | null, slot: string) => {
-    if (item === null) { gs.setRoomDecorSlot(activeRoom, slot, null); playSound('tap', state.soundMuted); fx.showToast('Reset to default'); return; }
+    if (item === null || item.isDefault || isDefaultDecorSelection(activeRoom, slot, item.id)) {
+      gs.setRoomDecorSlot(activeRoom, slot, null); playSound('tap', state.soundMuted);
+      fx.showToast(item ? `Equipped ${item.name}!` : 'Reset to default'); return;
+    }
     if (state.ownedItems.includes(item.id)) { gs.setRoomDecorSlot(activeRoom, slot, item.id); playSound('tap', state.soundMuted); fx.showToast(`Equipped ${item.name}!`); return; }
     actions.handleBuyOrEquip(item);
   }, [actions, activeRoom, fx.showToast, gs.setRoomDecorSlot, state.ownedItems, state.soundMuted]);
