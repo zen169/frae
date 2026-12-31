@@ -1,8 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
-import { SHOP_ITEMS } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 import type { EquippedWardrobe, ShopItem, WardrobeSlot } from '../../types/game';
+import { getOutfitsForSlot, outfitToShopItem } from '../../utils/outfitCatalog';
 import { PesoCoin } from '../hud/PesoCoin';
 import { ItemCarouselBar } from '../shared/ItemCarouselBar';
 
@@ -32,7 +32,7 @@ export function WardrobeOverlay({
   const cozy = THEME_CONFIG.cozyPalette;
   const hud = THEME_CONFIG.hud;
 
-  const slotItems = SHOP_ITEMS.filter((i) => i.category === 'clothing' && i.slot === activeCategory);
+  const slotItems = getOutfitsForSlot(activeCategory).map(outfitToShopItem);
   const options: (ShopItem | null)[] = [null, ...slotItems];
   const curIdx = Math.max(0, options.findIndex((o) => (o?.id ?? null) === previewItemId));
   const curItem = options[curIdx] ?? null;

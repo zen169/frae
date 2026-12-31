@@ -1,5 +1,6 @@
 import type { ActiveRoom, FoodItem, FoodStoreCategoryDef, ShopItem } from '../types/game';
 import { getAllCatalogDecorItems } from '../utils/catalogLoaders';
+import { getAllCatalogOutfitItems } from '../utils/outfitCatalog';
 
 /** Starter food pantry stash granted once on new game or v4 -> v5 migration. */
 export const DEFAULT_FOOD_INVENTORY: Record<string, number> = {
@@ -43,23 +44,10 @@ export const FOOD_ITEMS: FoodItem[] = [
 ];
 
 /**
- * 3D Clothing (for Freya). Room furniture, wallpapers, and floors are JSON-driven
- * via `src/data/furnitureCatalog.json` and `src/data/surfacesCatalog.json`.
+ * 3D Clothing (for Freya) driven by `src/data/outfitsCatalog.json`.
+ * Room furniture, wallpapers, and floors are JSON-driven via `furnitureCatalog.json` & `surfacesCatalog.json`.
  */
-export const CLOTHING_ITEMS: ShopItem[] = [
-  // Clothing (3D Hats, Glasses, Collars, Outfits)
-  { id: 'hat_party', name: 'Party Hat', emoji: '\uD83C\uDF89', price: 45, category: 'clothing', slot: 'hat', color: '#F4A261', accentColor: '#FFE599' },
-  { id: 'hat_crown', name: 'Golden Crown', emoji: '\uD83D\uDC51', price: 90, category: 'clothing', slot: 'hat', color: '#F5C451', accentColor: '#F08CA2' },
-  { id: 'hat_bow', name: 'Pink Bow', emoji: '\uD83C\uDF80', price: 35, category: 'clothing', slot: 'hat', color: '#F08CA2', accentColor: '#FFE4EC' },
-  { id: 'glasses_shades', name: 'Cool Shades', emoji: '\uD83D\uDE0E', price: 60, category: 'clothing', slot: 'glasses', color: '#2B2422', accentColor: '#566475' },
-  { id: 'glasses_round', name: 'Cozy Specs', emoji: '\uD83D\uDC53', price: 50, category: 'clothing', slot: 'glasses', color: '#C98A4B', accentColor: '#CBE8FF' },
-  { id: 'collar_mint', name: 'Mint Collar', emoji: '\uD83D\uDC9A', price: 40, category: 'clothing', slot: 'collar', color: '#5CB08B', accentColor: '#FFE599' },
-  { id: 'collar_berry', name: 'Berry Collar', emoji: '\uD83D\uDC97', price: 45, category: 'clothing', slot: 'collar', color: '#E06D94', accentColor: '#FFF8EE' },
-  { id: 'collar_sky', name: 'Sky Collar', emoji: '\uD83D\uDC99', price: 40, category: 'clothing', slot: 'collar', color: '#68B2E8', accentColor: '#F5C451' },
-  { id: 'outfit_sweater', name: 'Cozy Sweater', emoji: '\uD83E\uDDF6', price: 65, category: 'clothing', slot: 'outfit', color: '#E07A6A', accentColor: '#FFF3E2' },
-  { id: 'outfit_vest', name: 'Puffer Vest', emoji: '\uD83E\uDDBA', price: 75, category: 'clothing', slot: 'outfit', color: '#5C9E7D', accentColor: '#F5E9C8' },
-  { id: 'outfit_hoodie', name: 'Starry Hoodie', emoji: '\uD83E\uDDE5', price: 85, category: 'clothing', slot: 'outfit', color: '#6C72C9', accentColor: '#FFE599' }
-];
+export const CLOTHING_ITEMS: ShopItem[] = getAllCatalogOutfitItems();
 
-/** Unified lookup list combining Clothing items + JSON-driven Furniture & Surface catalogs. */
+/** Unified lookup list combining JSON-driven Outfits + Furniture & Surface catalogs. */
 export const SHOP_ITEMS: ShopItem[] = [...CLOTHING_ITEMS, ...getAllCatalogDecorItems()];

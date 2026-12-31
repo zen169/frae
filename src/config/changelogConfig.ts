@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.35.0';
+export const APP_VERSION = '0.36.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,16 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.36.0',
+    date: 'Dec 31, 2026',
+    title: 'Fitted Outfits & Moddable Wardrobe',
+    highlights: [
+      'Fitted Outfits & Moddable Wardrobe: Fixed collars & outfit fitting on Freya, and added JSON support for custom Blender outfits, furniture & AI room textures!',
+      'Rendered fitted 3D collars with gold tag on freya.glb and rebuilt torso shells, hats & glasses with temple arms for zero clipping',
+      'Added src/data/outfitsCatalog.json, freya_outfit_template.blend, and step-by-step ASSET_CREATION_GUIDE.md'
+    ]
+  },
   {
     version: '0.35.0',
     date: 'Dec 31, 2026',

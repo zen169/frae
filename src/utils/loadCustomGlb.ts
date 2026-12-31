@@ -32,6 +32,7 @@ const TRACKED_NODES: readonly FreyaNodeName[] = [
   'Ear_R',
   'Anchor_Hat',
   'Anchor_Glasses',
+  'Anchor_Collar',
   'Anchor_Outfit',
   'Tail',
   'Tail_Mid',
