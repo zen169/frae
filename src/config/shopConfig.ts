@@ -16,7 +16,7 @@ export const FOOD_STORE_CATEGORIES: readonly FoodStoreCategoryDef[] = [
   { id: 'sweets', label: 'FRUITS & SWEETS' }
 ];
 
-export const FOOD_STORE_SHELF_COUNT = 3;
+export const FOOD_STORE_SHELF_COUNT = 2;
 
 export const ROOM_DECOR_TABS: readonly { id: ActiveRoom; label: string; iconPath: string }[] = [
   { id: 'house', label: 'House', iconPath: 'lucide:window' },

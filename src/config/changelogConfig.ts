@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.48.0';
+export const APP_VERSION = '0.49.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.49.0',
+    date: 'Jan 1, 2027',
+    title: 'Cozy Market Food Store',
+    highlights: [
+      'Cozy Market Food Store: Illustrated wooden market stall, bowls, taped paper price tags, rolling stall transitions, and a 3D basket that catches and holds every treat!',
+      'Replaced flat CSS shelves with the illustrated empty wooden market stall (public/assets/store_bg.png) aligned dynamically on both shelves across every screen size',
+      'Added 3D-shaded ceramic bowls, plates, cake stands, and slatted wooden crates plus alternating tilted taped paper price tags (preserving all ₱ prices and Lv.X locks)',
+      'Upgraded to a layered 3D slatted shopping basket with parabolic duplicate-and-fall arcs, spring impact bounce, up to 10 visibly piled treats, and smooth rolling stall-to-stall transitions'
+    ]
+  },
   {
     version: '0.48.0',
     date: 'Jan 1, 2027',
