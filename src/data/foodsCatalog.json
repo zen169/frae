@@ -12,7 +12,8 @@
     "iconPath": "/assets/foods/milk.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFFDF7"
+    "color": "#FFFDF7",
+    "consumeStyle": "drink"
   },
   {
     "id": "kibble",
@@ -27,7 +28,8 @@
     "iconPath": "/assets/foods/kibble.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFF0DC"
+    "color": "#C2854B",
+    "consumeStyle": "eat"
   },
   {
     "id": "bone",
@@ -42,7 +44,8 @@
     "iconPath": "/assets/foods/bone.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FBE8D3"
+    "color": "#E6C191",
+    "consumeStyle": "eat"
   },
   {
     "id": "salmon",
@@ -57,7 +60,8 @@
     "iconPath": "/assets/foods/salmon.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFE6DC"
+    "color": "#F6795C",
+    "consumeStyle": "eat"
   },
   {
     "id": "apple",
@@ -72,7 +76,8 @@
     "iconPath": "/assets/foods/apple.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFE6E6"
+    "color": "#EF5B54",
+    "consumeStyle": "eat"
   },
   {
     "id": "banana",
@@ -87,7 +92,8 @@
     "iconPath": "/assets/foods/banana.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFF9D9"
+    "color": "#F8CE48",
+    "consumeStyle": "eat"
   },
   {
     "id": "strawberry",
@@ -102,7 +108,8 @@
     "iconPath": "/assets/foods/strawberry.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFE5EC"
+    "color": "#EE5476",
+    "consumeStyle": "eat"
   },
   {
     "id": "pupcup",
@@ -117,7 +124,8 @@
     "iconPath": "/assets/foods/pupcup.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFE5EE"
+    "color": "#F472B6",
+    "consumeStyle": "drink"
   },
   {
     "id": "pupcake",
@@ -132,7 +140,8 @@
     "iconPath": "/assets/foods/pupcake.svg",
     "glbPath": null,
     "glbScale": 1,
-    "color": "#FFF3CC"
+    "color": "#F7C960",
+    "consumeStyle": "eat"
   }
 ]
 

@@ -1,12 +1,13 @@
 import type { Euler, Vector3 } from 'three';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
-import type { FreyaNodeName } from '../types/game';
+import type { ConsumeStyle, FreyaNodeName } from '../types/game';
 import type { FreyaNodeMap } from './loadCustomGlb';
 
 export interface PoseSnapshot { pos: Vector3; rot: Euler; scale: Vector3 }
 
 const clamp01 = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 const safePow = (base: number, exp: number): number => (base <= 0 ? 0 : Math.pow(base, exp));
+const smoothstep = (u: number): number => { const c = clamp01(u); return c * c * (3 - 2 * c); };
 
 export function captureRestPoses(nodes: FreyaNodeMap): Partial<Record<FreyaNodeName, PoseSnapshot>> {
   const snaps: Partial<Record<FreyaNodeName, PoseSnapshot>> = {};
@@ -38,6 +39,7 @@ export function applyMouthNodes(
     const tScale = feed.forceTongueVisible ? feed.tongueScaleMult : baseTongueScale;
     nodes.Tongue.visible = !isSleeping && !feed.isGulpPhase && tScale > 0.04;
     nodes.Tongue.position.y = rest.Tongue.pos.y + feed.tongueBobY;
+    nodes.Tongue.rotation.x = rest.Tongue.rot.x + feed.tongueRotX;
     nodes.Tongue.rotation.z = rest.Tongue.rot.z + feed.tongueRotZ;
     nodes.Tongue.scale.set(rest.Tongue.scale.x * tScale, rest.Tongue.scale.y * tScale, rest.Tongue.scale.z * tScale);
   }
@@ -67,6 +69,7 @@ export interface FeedingAnimOutput {
   earWiggleZ: number;
   forceTongueVisible: boolean;
   tongueScaleMult: number;
+  tongueRotX: number;
   tongueRotZ: number;
   tongueBobY: number;
   excitedTail: boolean;
@@ -75,29 +78,34 @@ export interface FeedingAnimOutput {
   smileOverride: number | null;
   eyeSquint: boolean;
   mouthOpen: number;
+  mouthDampSpeed: number;
 }
 
 const FEED_OUT: FeedingAnimOutput = {
   isEating: false, isGulpPhase: false, hoverWeight: 0, bounceY: 0, bodyPitchX: 0, spinePitchX: 0,
   neckPitchX: 0, headPitchX: 0, headBobY: 0, headRollZ: 0, snoutBobY: 0, snoutScaleY: 1,
   snoutScaleXZ: 1, jawOpenDelta: 0, earPerkZ: 0, earPerkX: 0, earWiggleZ: 0,
-  forceTongueVisible: false, tongueScaleMult: 1, tongueRotZ: 0, tongueBobY: 0,
-  excitedTail: false, tailWagSpeed: 0, tailWagAmp: 0, smileOverride: null, eyeSquint: false, mouthOpen: 0
+  forceTongueVisible: false, tongueScaleMult: 1, tongueRotX: 0, tongueRotZ: 0, tongueBobY: 0,
+  excitedTail: false, tailWagSpeed: 0, tailWagAmp: 0, smileOverride: null, eyeSquint: false,
+  mouthOpen: 0, mouthDampSpeed: FEEDING_CONFIG.eatMouthDampSpeed
 };
 
 /**
- * Pure zero-GC, NaN-proof motion math for excited mouth-hover anticipation and the `~2.35s`
- * sequence: Relaxed Chew (`0..1.25s`, `2.8 Hz`) -> Gentle Chin-lift Gulp (`1.25..2.10s`) -> Settle (`2.10..2.35s`).
+ * Pure zero-GC, NaN-proof motion math for mouth-hover anticipation,
+ * solid eating (`~2.35s`: Chew -> Chin-lift Gulp -> Settle), and
+ * liquid drinking (`~2.0s`: Tilt Down -> 4 Rhythmic Lapping Dips -> Satisfied Lift + Blink).
  */
 export function computeFeedingAnim(
   t: number,
   hoverWeight: number,
-  eatingStartedAt: number | null
+  eatingStartedAt: number | null,
+  consumeStyle: ConsumeStyle = 'eat'
 ): FeedingAnimOutput {
   const fc = FEEDING_CONFIG;
+  const dur = consumeStyle === 'drink' ? fc.drinkingDurationSec : fc.eatingDurationSec;
   let isEating = false, eatU = 0;
   if (eatingStartedAt !== null) {
-    eatU = (t - eatingStartedAt) / fc.eatingDurationSec;
+    eatU = (t - eatingStartedAt) / dur;
     if (eatU >= 0 && eatU < 1) isEating = true;
   }
 
@@ -116,6 +124,7 @@ export function computeFeedingAnim(
   out.earWiggleZ = 0;
   out.forceTongueVisible = hoverWeight > 0.15;
   out.tongueScaleMult = 1 + hoverWeight * (0.22 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.15);
+  out.tongueRotX = 0;
   out.tongueRotZ = hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed * 0.8) * 0.16;
   out.tongueBobY = hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.01;
   out.excitedTail = hoverWeight > 0.15;
@@ -124,13 +133,68 @@ export function computeFeedingAnim(
   out.smileOverride = hoverWeight > 0.2 ? 1.0 : null;
   out.eyeSquint = false;
   out.mouthOpen = hoverWeight * (0.52 + 0.1 * Math.sin(t * fc.hoverTongueBobSpeed));
+  out.mouthDampSpeed = consumeStyle === 'drink' ? fc.drinkMouthDampSpeed : fc.eatMouthDampSpeed;
 
   if (!isEating) return out;
 
   out.excitedTail = true;
+  out.smileOverride = 1.04;
+
+  if (consumeStyle === 'drink') {
+    out.tailWagSpeed = fc.drinkTailWagSpeed;
+    out.tailWagAmp = fc.drinkTailWagAmp;
+    out.snoutBobY = 0; out.snoutScaleY = 1; out.snoutScaleXZ = 1;
+    out.bodyPitchX = 0;
+
+    if (eatU < fc.drinkTiltEnd) {
+      const k = smoothstep(eatU / fc.drinkTiltEnd);
+      out.neckPitchX = fc.drinkNeckTiltRad * k;
+      out.headPitchX = fc.drinkHeadTiltRad * k;
+      out.mouthOpen = fc.drinkMouthMin * k;
+      out.jawOpenDelta = 0.10 * k;
+      out.forceTongueVisible = k > 0.25;
+      out.tongueScaleMult = 1 + 0.18 * k;
+      out.tongueRotX = 0.22 * k;
+      out.earPerkZ = -0.08 * k;
+      out.earPerkX = 0.06 * k;
+    } else if (eatU < fc.drinkLapEnd) {
+      const lapU = clamp01((eatU - fc.drinkTiltEnd) / (fc.drinkLapEnd - fc.drinkTiltEnd));
+      const lapWave = 0.5 - 0.5 * Math.cos(lapU * fc.drinkLapCount * Math.PI * 2);
+      out.neckPitchX = fc.drinkNeckTiltRad + fc.drinkNeckBobRad * lapWave;
+      out.headPitchX = fc.drinkHeadTiltRad + fc.drinkHeadScoopRad * lapWave;
+      out.headBobY = 0.012 * (1 - lapWave);
+      out.headRollZ = Math.sin(lapU * Math.PI * 2) * 0.04;
+      out.mouthOpen = fc.drinkMouthMin + (fc.drinkMouthMax - fc.drinkMouthMin) * lapWave;
+      out.jawOpenDelta = 0.10 + 0.24 * lapWave;
+      out.forceTongueVisible = true;
+      out.tongueScaleMult = 1.18 + 0.34 * lapWave;
+      out.tongueBobY = 0.014 * (1 - lapWave) - 0.008 * lapWave;
+      out.tongueRotX = 0.22 + 0.32 * lapWave;
+      out.tongueRotZ = Math.sin(lapU * fc.drinkLapCount * Math.PI) * 0.12;
+      out.earPerkZ = -0.08;
+      out.earPerkX = 0.06;
+      out.earWiggleZ = 0.045 * lapWave;
+    } else {
+      const finU = clamp01((eatU - fc.drinkLapEnd) / (1 - fc.drinkLapEnd));
+      const returnK = 1 - smoothstep(finU);
+      const liftEnv = Math.sin(finU * Math.PI);
+      out.neckPitchX = fc.drinkNeckTiltRad * returnK;
+      out.headPitchX = fc.drinkHeadTiltRad * returnK + fc.drinkFinishLiftRad * liftEnv;
+      out.headRollZ = 0.045 * liftEnv;
+      out.mouthOpen = fc.drinkMouthMin * returnK;
+      out.jawOpenDelta = 0.10 * returnK;
+      out.forceTongueVisible = finU < 0.35;
+      out.tongueScaleMult = 1 + 0.18 * returnK;
+      out.tongueRotX = 0.22 * returnK;
+      out.earPerkZ = -0.08 * returnK;
+      out.earWiggleZ = 0.04 * liftEnv;
+      out.eyeSquint = finU > 0.12 && finU < 0.78;
+    }
+    return out;
+  }
+
   out.tailWagSpeed = fc.eatTailWagSpeed;
   out.tailWagAmp = fc.eatTailWagAmp;
-  out.smileOverride = 1.04;
 
   if (eatU < fc.chewPhaseEnd) {
     // Stage 1 (~1.25s): smooth relaxed chewing at ~2.8 Hz with gentle head bobs & ear perk

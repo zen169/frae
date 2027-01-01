@@ -7,12 +7,13 @@ import { FREYA_POSES_CONFIG } from '../../config/freyaPosesConfig';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import { useFreyaDrag } from '../../hooks/useFreyaDrag';
-import type { ActiveRoom, EquippedWardrobe, FreyaNodeName, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
+import type { ActiveRoom, ConsumeStyle, EquippedWardrobe, FeedingEvent, FreyaNodeName, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import { captureRestPoses, computeFeedingAnim, type PoseSnapshot } from '../../utils/freyaFeedingAnim';
 import { createEyelidAnimState, createMouthAnimState, findMouthMorphTarget, type MouthMorphRef } from '../../utils/freyaFaceAnim';
 import { createInitialMoodState, stepMoodState } from '../../utils/freyaMood';
 import { collectNamedNodes, loadCustomGlbIfPresent, type FreyaNodeMap } from '../../utils/loadCustomGlb';
 import type { PetPoseState } from './CameraRig';
+import type { MouthWorldPos } from './FeedingParticles3D';
 import { FreyaAccessories } from './FreyaAccessories';
 import { FreyaDirtSpots } from './FreyaDirtSpots';
 import { FreyaPoseSolver, resolveTargetPose } from './freyaPoseSolver';
@@ -44,7 +45,8 @@ interface FreyaModelProps {
   rootRefOut: React.MutableRefObject<Object3D | null>; isFoodHoveringRef?: React.MutableRefObject<boolean>;
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
-  eatingTrigger?: number;
+  mouthWorldPosRef?: React.MutableRefObject<MouthWorldPos>;
+  feedingEvent?: FeedingEvent | null;
   needs: PetNeeds; isSleeping: boolean; soundMuted: boolean; equippedWardrobe: EquippedWardrobe; happyPulseId: number;
   onSetOnBed: (onBed: boolean) => void; onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
   onClearPoseCommand?: () => void;
@@ -55,7 +57,7 @@ export function FreyaModel({
   activeRoom, isOnBed, isWardrobe, isBath, toiletPhase, visible = true, commandedPose = null, spinTrigger = 0,
   soapDragRef, isBeingSoapedRef, isSprayingRef, wetShakeTrigger = 0,
   scrubWiggleRef, dirtFadeRef, dirtMeshRefs, onNodesReady, isDraggingPetRef, isPickedUpRef, petPoseRef, isHiddenRef, rootRefOut,
-  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, eatingTrigger = 0, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId,
+  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, mouthWorldPosRef, feedingEvent = null, needs, isSleeping, soundMuted, equippedWardrobe, happyPulseId,
   onSetOnBed, onDropBathroomTub, onDropBathroomBooth, onDropBedroomCabinet, onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: FreyaModelProps) {
   const wrapperRef = useRef<Group>(null), templateRef = useRef<Group>(null), jawRef = useRef<Group>(null), smileRef = useRef<Mesh>(null);
@@ -70,7 +72,8 @@ export function FreyaModel({
 
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
   const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyeLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
-  const eatingStartRef = useRef<number | null>(null), spinStartRef = useRef<number | null>(null), wetShakeStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
+  const eatingStartRef = useRef<number | null>(null), eatingStyleRef = useRef<ConsumeStyle>('eat'), lastFeedIdRef = useRef(0);
+  const spinStartRef = useRef<number | null>(null), wetShakeStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
   const hoverWeightRef = useRef(0), nextTwitchRef = useRef(3.8), prevCmdRef = useRef<FreyaPose | null>(commandedPose);
   const mouthMorphRef = useRef<MouthMorphRef | null>(null), eyelidStateRef = useRef(createEyelidAnimState()), mouthStateRef = useRef(createMouthAnimState());
 
@@ -96,7 +99,13 @@ export function FreyaModel({
   const canPlayHappyClip = useCallback(() => { const cur = solverRef.current.getCurrentPose(); return cur === 'stand' && resolveTargetPose({ ...poseFlagsRef.current, isHeld: false }, cur) === 'stand'; }, []);
   useEffect(() => { if (happyPulseId > 0) { reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: 0.92 }; if (canPlayHappyClip()) solverRef.current.triggerOneShot('happy'); } }, [canPlayHappyClip, happyPulseId]);
   useEffect(() => { if (spinTrigger > 0) { spinStartRef.current = animTimeRef.current; reactionRef.current = { kind: 'joy', pawName: null, startedAt: animTimeRef.current, duration: FREYA_POSES_CONFIG.spinDurationSec }; if (canPlayHappyClip()) solverRef.current.triggerOneShot('happy'); } }, [canPlayHappyClip, spinTrigger]);
-  useEffect(() => { if (eatingTrigger > 0) { eatingStartRef.current = animTimeRef.current; solverRef.current.triggerOneShot('eat'); } }, [eatingTrigger]);
+  useEffect(() => {
+    if (!feedingEvent || feedingEvent.id === lastFeedIdRef.current) return;
+    lastFeedIdRef.current = feedingEvent.id;
+    eatingStartRef.current = animTimeRef.current;
+    eatingStyleRef.current = feedingEvent.consumeStyle;
+    if (feedingEvent.consumeStyle === 'eat') solverRef.current.triggerOneShot('eat');
+  }, [feedingEvent]);
   useEffect(() => { if (wetShakeTrigger > 0) wetShakeStartRef.current = animTimeRef.current; }, [wetShakeTrigger]);
   const handleTap = useCallback((part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => {
     reactionRef.current = { kind: part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part] };
@@ -125,8 +134,9 @@ export function FreyaModel({
 
     const hovering = Boolean(!poseSleeping && !isWardrobe && isFoodHoveringRef?.current);
     hoverWeightRef.current += ((hovering ? 1 : 0) - hoverWeightRef.current) * Math.min(1, dt * FEEDING_CONFIG.hoverBlendSpeed);
-    const feed = computeFeedingAnim(t, hoverWeightRef.current, eatingStartRef.current);
-    if (!feed.isEating && eatingStartRef.current !== null && t - eatingStartRef.current >= FEEDING_CONFIG.eatingDurationSec) eatingStartRef.current = null;
+    const feed = computeFeedingAnim(t, hoverWeightRef.current, eatingStartRef.current, eatingStyleRef.current);
+    const feedDur = eatingStyleRef.current === 'drink' ? FEEDING_CONFIG.drinkingDurationSec : FEEDING_CONFIG.eatingDurationSec;
+    if (!feed.isEating && eatingStartRef.current !== null && t - eatingStartRef.current >= feedDur) eatingStartRef.current = null;
     let rxKind: TouchPart | 'joy' | null = null, rxPaw: FreyaNodeName | null = null, rxK = 0;
     if (reactionRef.current) {
       const u = (t - reactionRef.current.startedAt) / reactionRef.current.duration;
@@ -161,18 +171,19 @@ export function FreyaModel({
     else { const src = hovering && foodPointerRef ? foodPointerRef.current : state.pointer; LOOK_SRC.x = src.x; LOOK_SRC.y = src.y; }
     const activeModel = customAsset?.scene ?? templateRef.current;
     if (usingMixer && customAsset && activeModel) pawGuardRef.current.update(activeModel, nodes, solver.isTransitioningOrBlending(), !phys.held && !phys.dropping && phys.baseY === 0 && phys.y <= 0.002, baseS, phys.baseY, dt);
-    if (mouthScreenPosRef) {
-      const mOut = mouthScreenPosRef.current;
+    if (mouthScreenPosRef || mouthWorldPosRef) {
       if (nodes.Jaw) {
         nodes.Jaw.getWorldPosition(MOUTH_W);
-        MOUTH_W.project(state.camera);
-        mOut.x = (MOUTH_W.x + 1) * 0.5; mOut.y = (1 - MOUTH_W.y) * 0.5; mOut.valid = MOUTH_W.z >= -1 && MOUTH_W.z <= 1;
+        if (mouthWorldPosRef) { mouthWorldPosRef.current.pos.copy(MOUTH_W); mouthWorldPosRef.current.valid = true; }
+        if (mouthScreenPosRef) { MOUTH_W.project(state.camera); const mOut = mouthScreenPosRef.current; mOut.x = (MOUTH_W.x + 1) * 0.5; mOut.y = (1 - MOUTH_W.y) * 0.5; mOut.valid = MOUTH_W.z >= -1 && MOUTH_W.z <= 1; }
       } else if (nodes.Head) {
         nodes.Head.updateWorldMatrix(true, false);
-        MOUTH_W.copy(MOUTH_LOCAL_GLB).applyMatrix4(nodes.Head.matrixWorld).project(state.camera);
-        mOut.x = (MOUTH_W.x + 1) * 0.5; mOut.y = (1 - MOUTH_W.y) * 0.5; mOut.valid = MOUTH_W.z >= -1 && MOUTH_W.z <= 1;
+        MOUTH_W.copy(MOUTH_LOCAL_GLB).applyMatrix4(nodes.Head.matrixWorld);
+        if (mouthWorldPosRef) { mouthWorldPosRef.current.pos.copy(MOUTH_W); mouthWorldPosRef.current.valid = true; }
+        if (mouthScreenPosRef) { MOUTH_W.project(state.camera); const mOut = mouthScreenPosRef.current; mOut.x = (MOUTH_W.x + 1) * 0.5; mOut.y = (1 - MOUTH_W.y) * 0.5; mOut.valid = MOUTH_W.z >= -1 && MOUTH_W.z <= 1; }
       } else {
-        mOut.valid = false;
+        if (mouthWorldPosRef) mouthWorldPosRef.current.valid = false;
+        if (mouthScreenPosRef) mouthScreenPosRef.current.valid = false;
       }
     }
     applyFreyaRig({

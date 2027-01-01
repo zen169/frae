@@ -1,5 +1,5 @@
 import foodsRaw from '../data/foodsCatalog.json';
-import type { FoodCategory, FoodItem } from '../types/game';
+import type { ConsumeStyle, FoodCategory, FoodItem } from '../types/game';
 
 export interface FoodCatalogDef {
   id: string;
@@ -15,6 +15,7 @@ export interface FoodCatalogDef {
   glbPath: string | null;
   glbScale?: number | [number, number, number];
   color: string;
+  consumeStyle?: ConsumeStyle;
 }
 
 export const FOODS_CATALOG = foodsRaw as FoodCatalogDef[];
@@ -35,7 +36,8 @@ export function foodDefToItem(def: FoodCatalogDef): FoodItem {
     glbPath: def.glbPath,
     glbScale: def.glbScale ?? 1,
     color: def.color,
-    accentColor: def.color
+    accentColor: def.color,
+    consumeStyle: def.consumeStyle === 'drink' ? 'drink' : 'eat'
   };
 }
 

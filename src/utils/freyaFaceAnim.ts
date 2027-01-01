@@ -127,7 +127,8 @@ export function applyMouthOpenMorph(
   isEating: boolean,
   feedMouthOpen: number,
   rxActive: boolean,
-  rxK: number
+  rxK: number,
+  mouthDampSpeed = 14
 ): void {
   if (!target) return;
   const inf = target.mesh.morphTargetInfluences;
@@ -159,9 +160,9 @@ export function applyMouthOpenMorph(
     if (pant > 0) goal = Math.max(goal, pant);
   }
 
-  st.open = MathUtils.damp(st.open, clamp(goal, 0, 1), isEating ? 14 : 6.5, dt);
+  st.open = MathUtils.damp(st.open, clamp(goal, 0, 1), isEating ? mouthDampSpeed : 6.5, dt);
   const mixerVal = inf[target.index] ?? 0;
-  // While eating, drive MouthOpen explicitly so Phase 2 (gulp) seals the mouth cleanly shut!
+  // While eating/drinking, drive MouthOpen explicitly so gulp seals shut & lapping pulses cleanly!
   inf[target.index] = isSleeping ? 0 : isEating ? st.open : Math.max(mixerVal, st.open);
 }
 

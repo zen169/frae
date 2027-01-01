@@ -111,7 +111,7 @@ export function applyFreyaRig(p: RigApplyParams): void {
   }
 
   // Dynamic MouthOpen shape key (closed at rest; opens for hover, eat, taps/Happy, & happy pants).
-  if (usingMixer) applyMouthOpenMorph(p.mouthMorphRef.current, p.mouthStateRef.current, t, dt, isSleeping, happiness, hovering, feed.isEating, feed.mouthOpen, rxActive, rxK);
+  if (usingMixer) applyMouthOpenMorph(p.mouthMorphRef.current, p.mouthStateRef.current, t, dt, isSleeping, happiness, hovering, feed.isEating, feed.mouthOpen, rxActive, rxK, feed.mouthDampSpeed);
   else applyMouthNodes(nodes, rest, feed, m.tongueScale, po.jawOpenAdd + (rxActive ? 0.16 * rxK : 0), isSleeping);
 
   if (p.smileMesh) {

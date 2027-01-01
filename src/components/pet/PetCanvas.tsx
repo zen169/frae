@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { ACESFilmicToneMapping, type Mesh, type Object3D } from 'three';
+import { ACESFilmicToneMapping, Vector3, type Mesh, type Object3D } from 'three';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
-import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FoodItem, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
+import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FeedingEvent, FoodItem, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 import { useManilaSky, type ManilaSkyState } from '../../utils/manilaSky';
 import { playSound } from '../../utils/sound';
@@ -14,6 +14,7 @@ import { DecorateHotspots3D } from '../decorate/DecorateHotspots3D';
 import { BASE_PITCH_RAD, CameraOrbitRig, DynamicGroundShadow, type PetPoseState, type RoomWhipState } from './CameraRig';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary';
 import { DraggedFood3D } from './DraggedFood3D';
+import { FeedingParticles3D, type MouthWorldPos } from './FeedingParticles3D';
 import { FreyaModel, type MouthScreenPos } from './FreyaModel';
 import { MoodEffects3D } from './MoodEffects3D';
 import { Room3D } from './Room3D';
@@ -57,7 +58,7 @@ interface PetCanvasProps {
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   draggedFood?: FoodItem | null;
   onDraggedFoodGlbChange?: (loaded: boolean) => void;
-  eatingTrigger?: number;
+  feedingEvent?: FeedingEvent | null;
   happyPulseId: number;
   commandedPose?: FreyaPose | null;
   spinTrigger?: number;
@@ -99,7 +100,7 @@ function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRo
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, roomWhipRef, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, draggedFood = null, onDraggedFoodGlbChange, eatingTrigger = 0, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
+  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, draggedFood = null, onDraggedFoodGlbChange, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
   onSelectDecorSlot, onClickHouseRadio, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
@@ -117,6 +118,7 @@ export function PetCanvas({
   const targetYawRef = useRef(0), targetPitchRef = useRef(BASE_PITCH_RAD);
   const petPoseRef = useRef<PetPoseState>({ x: PET_LAYOUT_CONFIG.root.position[0], y: PET_LAYOUT_CONFIG.root.position[1], z: 0, baseY: 0 });
   const rootRefOut = useRef<Object3D | null>(null);
+  const mouthWorldPosRef = useRef<MouthWorldPos>({ pos: new Vector3(0, 0.86, 0.52), valid: false });
 
   useEffect(() => {
     const onVis = () => { isHiddenRef.current = document.hidden; setIsHidden(document.hidden); };
@@ -188,6 +190,7 @@ export function PetCanvas({
             {isDecorate && <DecorateHotspots3D activeRoom={activeRoom} selectedSlot={activeDecorSlot} onSelectSlot={onSelectDecorSlot} />}
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy' && showFreyaInRoom} />
             <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && !isBath && toiletPhase === 'idle' && showFreyaInRoom} />
+            <FeedingParticles3D visible={activeRoom === 'kitchen' && !isDecorate && !isWardrobe && !isFoodStore && !isBath && toiletPhase === 'idle' && showFreyaInRoom} feedingEvent={feedingEvent} mouthWorldPosRef={mouthWorldPosRef} />
             {foodPointerRef && isFoodHoveringRef && (
               <DraggedFood3D
                 food={draggedFood}
@@ -206,7 +209,7 @@ export function PetCanvas({
               scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onNodesReady={setFreyaNodes}
               isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
               petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef}
-              foodPointerRef={foodPointerRef} mouthScreenPosRef={mouthScreenPosRef} eatingTrigger={eatingTrigger} needs={needs} isSleeping={isSleeping}
+              foodPointerRef={foodPointerRef} mouthScreenPosRef={mouthScreenPosRef} mouthWorldPosRef={mouthWorldPosRef} feedingEvent={feedingEvent} needs={needs} isSleeping={isSleeping}
               soundMuted={soundMuted} equippedWardrobe={equippedWardrobe} happyPulseId={happyPulseId}
               onSetOnBed={onSetOnBed} onDropBathroomTub={onClickBathroomTub} onDropBathroomBooth={onClickBathroomBooth} onDropBedroomCabinet={onClickBedroomCabinet}
               onClearPoseCommand={onClearPoseCommand} onCustomModelStatus={onCustomModelStatus} onTouchPart={onTouchPart}

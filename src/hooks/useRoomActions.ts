@@ -8,7 +8,7 @@ import { getFoodSoundKind } from '../config/soundConfig';
 import { THEME_CONFIG } from '../config/themeConfig';
 import type { RewardResult, useGameState } from './useGameState';
 import type { useRoomEffects } from './useRoomEffects';
-import type { ActionBarItem, AffectionType, ShopItem, StickyNoteColor, TouchPart } from '../types/game';
+import type { ActionBarItem, AffectionType, FeedingEvent, ShopItem, StickyNoteColor, TouchPart } from '../types/game';
 import type { ArcadeRewardInput } from '../utils/gameActions';
 import { playSound } from '../utils/sound';
 
@@ -19,7 +19,7 @@ interface UseRoomActionsParams {
   setBathMode: React.Dispatch<React.SetStateAction<boolean>>;
   setShowPlay: React.Dispatch<React.SetStateAction<boolean>>;
   setHappyPulseId: React.Dispatch<React.SetStateAction<number>>;
-  setEatingTrigger: React.Dispatch<React.SetStateAction<number>>;
+  setFeedingEvent: React.Dispatch<React.SetStateAction<FeedingEvent | null>>;
   closeOverlays: () => void;
 }
 
@@ -31,12 +31,12 @@ export function useRoomActions({
   setBathMode,
   setShowPlay,
   setHappyPulseId,
-  setEatingTrigger,
+  setFeedingEvent,
   closeOverlays
 }: UseRoomActionsParams) {
   const soundMutedRef = useRef(soundMuted); soundMutedRef.current = soundMuted;
-  const gulpTimersRef = useRef<number[]>([]);
-  useEffect(() => () => { gulpTimersRef.current.forEach((id) => window.clearTimeout(id)); gulpTimersRef.current = []; }, []);
+  const feedSfxTimersRef = useRef<number[]>([]);
+  useEffect(() => () => { feedSfxTimersRef.current.forEach((id) => window.clearTimeout(id)); feedSfxTimersRef.current = []; }, []);
 
   const showRewardToast = useCallback((res: RewardResult, fallbackText: string, sfx?: Parameters<typeof playSound>[0]) => {
     if (res.leveledUp) return; // Center-screen LevelUpOverlay owns level-up audio & visuals.
@@ -72,12 +72,21 @@ export function useRoomActions({
     if (!food) return;
     const res = gs.feedFromInventory(foodId);
     if (!res) return;
-    setEatingTrigger((n) => n + 1);
-    const tid = window.setTimeout(() => playSound('gulp', soundMutedRef.current), FEEDING_CONFIG.gulpSoundAtMs);
-    gulpTimersRef.current.push(tid);
-    fx.spawnParticles([food.iconPath, ...FEEDING_CONFIG.crumbIcons], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
-    showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, getFoodSoundKind(foodId));
-  }, [fx.spawnParticles, fx.showToast, gs.feedFromInventory, gs.state.isSleeping, setEatingTrigger, showRewardToast]);
+    setFeedingEvent((prev) => ({
+      id: (prev?.id ?? 0) + 1,
+      color: food.color ?? FEEDING_CONFIG.crumbColor,
+      consumeStyle: food.consumeStyle
+    }));
+    if (food.consumeStyle === 'eat') {
+      const tid = window.setTimeout(() => playSound('gulp', soundMutedRef.current), FEEDING_CONFIG.gulpSoundAtMs);
+      feedSfxTimersRef.current.push(tid);
+    } else {
+      const tid = window.setTimeout(() => playSound('drink_slurp', soundMutedRef.current), FEEDING_CONFIG.drinkSlurpSecondAtMs);
+      feedSfxTimersRef.current.push(tid);
+    }
+    fx.spawnParticles([...FEEDING_CONFIG.crumbIcons], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
+    showRewardToast(res, `Yum! ${food.name} (+${food.hungerRestore} food)`, getFoodSoundKind(food.consumeStyle));
+  }, [fx.spawnParticles, fx.showToast, gs.feedFromInventory, gs.state.isSleeping, setFeedingEvent, showRewardToast]);
 
   const handlePopBubble = useCallback((id: number, _clientX: number, _clientY: number) => {
     const res = gs.popBathBubble();

@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.47.0';
+export const APP_VERSION = '0.48.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.48.0',
+    date: 'Jan 1, 2027',
+    title: 'Crumbs & Drinking Animations',
+    highlights: [
+      'Crumbs & Drinking Animations: Solid foods drop colored crumbs onto the floor while milk and pup-cups trigger a cute lapping drinking animation!',
+      'Added consumeStyle ("eat" vs. "drink") to foodsCatalog.json so future custom foods automatically pick the right sound, animation, and 3D particles',
+      'Added pooled zero-GC 3D angular crumbs (1 tiny bounce, rest on rug, shrink & fade) and glossy liquid splash droplets spawning right from Freya\u2019s mouth',
+      'Liquids skip the chew/gulp sequence and instead run a ~2.0s downward lapping animation with 4 smooth tongue dips, drink_slurp SFX, and a happy satisfied lift + blink'
+    ]
+  },
   {
     version: '0.47.0',
     date: 'Jan 1, 2027',

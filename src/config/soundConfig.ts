@@ -1,4 +1,4 @@
-import type { SoundKind } from '../types/game';
+import type { ConsumeStyle, SoundKind } from '../types/game';
 
 export interface SoundFileEntry {
   file: string;
@@ -52,11 +52,9 @@ export const SOUND_PRELOAD_FILES: readonly string[] = Array.from(
   new Set(Object.values(SOUND_FILES).map((entry) => entry.file))
 );
 
-/** Crisp crunch vs. slurp selection per Kitchen food ID. */
-export const DRINK_FOOD_IDS: ReadonlySet<string> = new Set(['milk', 'pupcup', 'salmon']);
-
-export function getFoodSoundKind(foodId: string): SoundKind {
-  return DRINK_FOOD_IDS.has(foodId) ? 'drink_slurp' : 'eat_crunch';
+/** Selects crisp crunch vs. slurp SFX directly from a food's `consumeStyle` in `foodsCatalog.json`. */
+export function getFoodSoundKind(consumeStyle: ConsumeStyle): SoundKind {
+  return consumeStyle === 'drink' ? 'drink_slurp' : 'eat_crunch';
 }
 
 /** Mood & ambient sound cue intervals / thresholds. */

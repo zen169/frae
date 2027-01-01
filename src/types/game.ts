@@ -18,6 +18,8 @@ export type {
 export type {
   ActionBarItem,
   BubbleItem,
+  ConsumeStyle,
+  FeedingEvent,
   FoodCategory,
   FoodItem,
   FoodStoreCategoryDef,

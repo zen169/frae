@@ -2,6 +2,13 @@ import type { ActiveRoom, NeedKey, RoomSlot, SoundKind, WardrobeSlot } from './g
 
 export type ShopTab = 'food' | 'decor' | 'clothing';
 export type FoodCategory = 'meals' | 'sweets';
+export type ConsumeStyle = 'eat' | 'drink';
+
+export interface FeedingEvent {
+  id: number;
+  color: string;
+  consumeStyle: ConsumeStyle;
+}
 
 export interface FoodStoreCategoryDef {
   id: FoodCategory;
@@ -24,6 +31,7 @@ export interface FoodItem {
   glbScale?: number | [number, number, number];
   color?: string;
   accentColor?: string;
+  consumeStyle: ConsumeStyle;
 }
 
 export interface ShopItem {

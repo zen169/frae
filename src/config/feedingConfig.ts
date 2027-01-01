@@ -1,9 +1,10 @@
 /**
  * Eating celebration (`~1.25s relaxed chew -> ~0.85s gentle chin-lift swallow/gulp -> ~0.25s happy settle`),
- * food-hover anticipation timings, and Kitchen mouth-only drag-to-feed drop zone.
+ * liquid drinking/lapping animation (`~2.0s` tilt-down -> 4 rhythmic lapping dips -> satisfied lift + blink),
+ * food-hover anticipation timings, 3D crumb/droplet physics, and Kitchen mouth-only drag-to-feed drop zone.
  */
 export const FEEDING_CONFIG = {
-  /** Total eating animation length after a successful feed (~2.35s). */
+  /** Total eating animation length after a successful solid-food feed (~2.35s). */
   eatingDurationSec: 2.35,
   /** Fraction spent chewing (~1.25s) before smoothly closing mouth for swallow/gulp. */
   chewPhaseEnd: 0.532,
@@ -11,10 +12,10 @@ export const FEEDING_CONFIG = {
   gulpPhaseEnd: 0.894,
   /** Mouth smooth close duration at start of gulp phase (seconds). */
   gulpMouthCloseSec: 0.22,
-  /** Soft "gulp" SFX trigger offset after feeding starts (ms). */
+  /** Soft "gulp" SFX trigger offset after solid-food feeding starts (ms). */
   gulpSoundAtMs: 1380,
 
-  /** Smooth relaxed chew/chomp motion during Phase 1 (~2.8 Hz). */
+  /** Smooth relaxed chew/chomp motion during solid Phase 1 (~2.8 Hz). */
   chompFreqHz: 2.8,
   chompHeadPitchRad: 0.14,
   chompSnoutBobY: 0.016,
@@ -25,12 +26,40 @@ export const FEEDING_CONFIG = {
   joyBounceHeight: 0.08,
   eatTailWagSpeed: 15,
   eatTailWagAmp: 0.56,
+  eatMouthDampSpeed: 14,
 
-  /** Phase 2 gentle swallow/gulp chin-lift (~12°) & downward neck/spine ripple. */
+  /** Solid Phase 2 gentle swallow/gulp chin-lift (~12°) & downward neck/spine ripple. */
   gulpHeadLiftRad: -0.21,
   gulpNeckLiftRad: -0.09,
   gulpNeckDipRad: 0.14,
   gulpSpineLiftRad: -0.032,
+
+  /** Total liquid drinking/lapping animation length (~2.0s, zero chew/gulp). */
+  drinkingDurationSec: 2.0,
+  /** Fraction spent tilting neck & head down into lapping posture (~0.28s). */
+  drinkTiltEnd: 0.14,
+  /** Fraction where rhythmic lapping ends (~1.64s), leaving ~0.36s happy lift + blink. */
+  drinkLapEnd: 0.82,
+  /** Number of smooth rhythmic tongue lapping dips (4–5 cute dips). */
+  drinkLapCount: 4,
+  /** Forward-downward neck tilt angle during lapping (+X pitches nose down). */
+  drinkNeckTiltRad: 0.34,
+  /** Subtle neck follow-through bob per lap dip. */
+  drinkNeckBobRad: 0.05,
+  /** Base forward-downward head tilt angle during lapping (+X pitches nose down). */
+  drinkHeadTiltRad: 0.24,
+  /** Rhythmic scooping head nod amplitude per lap dip. */
+  drinkHeadScoopRad: 0.14,
+  /** Gentle upward head lift at the satisfied finish (-X lifts nose slightly). */
+  drinkFinishLiftRad: -0.06,
+  /** `MouthOpen` shape-key range pulsed smoothly while lapping (`0.32 <-> 0.82`). */
+  drinkMouthMin: 0.32,
+  drinkMouthMax: 0.82,
+  drinkMouthDampSpeed: 28,
+  drinkTailWagSpeed: 13,
+  drinkTailWagAmp: 0.48,
+  /** Optional gentle follow-up slurp SFX offset during lapping (ms). */
+  drinkSlurpSecondAtMs: 720,
 
   /** Excited anticipation motion while food hovers near Freya's mouth. */
   hoverLeanBodyPitchRad: 0.09,
@@ -42,6 +71,49 @@ export const FEEDING_CONFIG = {
   hoverTongueBobSpeed: 12,
   hoverMouthBobAmp: 0.014,
   hoverBlendSpeed: 10,
+
+  /** Pooled 3D crumb & liquid droplet physics falling near Freya's live mouth. */
+  particles: {
+    crumbPoolSize: 18,
+    dropletPoolSize: 18,
+    gravity: 6.2,
+    mouthSpawnJitterXZ: 0.055,
+    mouthSpawnJitterY: 0.026,
+    fallbackMouthWorldPos: [0, 0.86, 0.52] as readonly [number, number, number],
+    /** Built-in layered rug ellipse dimensions matching `Room3D.tsx` so particles rest on top of the rug. */
+    rugCenterZ: 0.12,
+    rugScaleX: 1.18,
+    rugScaleZ: 0.78,
+
+    eatSpawnStartSec: 0.14,
+    eatSpawnEndSec: 1.18,
+    eatSpawnCount: 12,
+    crumbFloorY: 0.012,
+    crumbBounceRestitution: 0.32,
+    crumbBounceFriction: 0.56,
+    crumbRestSec: 0.95,
+    crumbFadeSec: 0.55,
+    crumbScaleMin: 0.016,
+    crumbScaleMax: 0.028,
+    crumbOutSpeedMin: 0.24,
+    crumbOutSpeedMax: 0.68,
+    crumbUpSpeedMin: 0.28,
+    crumbUpSpeedMax: 0.72,
+    crumbSpinMax: 9.0,
+
+    drinkSpawnStartSec: 0.26,
+    drinkSpawnEndSec: 1.62,
+    drinkSpawnCount: 14,
+    dropletFloorY: 0.01,
+    dropletRestSec: 0.42,
+    dropletFadeSec: 0.48,
+    dropletScaleMin: 0.011,
+    dropletScaleMax: 0.019,
+    dropletOutSpeedMin: 0.18,
+    dropletOutSpeedMax: 0.54,
+    dropletUpSpeedMin: -0.08,
+    dropletUpSpeedMax: 0.32
+  },
 
   /** Blender-measured mouth/muzzle center in `Head` bone local space for `public/models/freya.glb`. */
   mouthLocalGlb: [-0.2758, 0.2899, 0] as readonly [number, number, number],
@@ -60,8 +132,8 @@ export const FEEDING_CONFIG = {
     radiusYRatio: 0.12
   },
 
-  /** Subtle heart particles spawned on successful feed (zero random clutter). */
+  /** Subtle 2D heart particles spawned on successful feed while 3D crumbs/droplets fall onto the floor. */
   crumbIcons: ['/assets/icons/heart.svg'],
   crumbColor: '#F6C278',
-  crumbCount: 4
+  crumbCount: 2
 } as const;
