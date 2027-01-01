@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.49.0';
+export const APP_VERSION = '0.50.1';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,26 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.50.1',
+    date: 'Jan 1, 2027',
+    title: 'Smoother Stall Slide & Bouncier Basket',
+    highlights: [
+      'Combined smooth directional page sliding with the warm smudge/flash veil so changing market stalls feels fluid and cohesive',
+      'Slowed and enlarged the 3D basket hop (540ms, y: -48px lift, 1.12x scale pop) with softer anticipation dip, deeper shadow shrink, and plush cushion settle'
+    ]
+  },
+  {
+    version: '0.50.0',
+    date: 'Jan 1, 2027',
+    title: 'Snappy Food Stall Transitions',
+    highlights: [
+      'Snappy Food Stall Transitions: Switched market paging to a fast flash transition with a lifting & dropping 3D basket and spam-proof controls!',
+      'Kept store_bg.png cleanly anchored while a ~220ms warm directional smudge/flash sweeps across the shelves and swaps food categories right at peak (~95ms)',
+      'Synced a crisp lift-and-drop animation on the 3D basket (y: 0 → -28px → spring cushion drop) with a decoupled shrinking floor shadow and subtle piled-item settle bounce',
+      'Added spam-click guarding during the ~245ms swap cycle plus full timer and animation-control cleanup on close/unmount'
+    ]
+  },
   {
     version: '0.49.0',
     date: 'Jan 1, 2027',

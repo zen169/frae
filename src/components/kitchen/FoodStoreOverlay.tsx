@@ -1,19 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getFoodRequiredLevel } from '../../config/levelRewardsConfig';
 import { FOOD_STORE_CATEGORIES } from '../../config/shopConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { FoodCategory, FoodItem } from '../../types/game';
 import { FOOD_ITEMS } from '../../utils/foodCatalog';
+import { playSound } from '../../utils/sound';
 import { PesoCoin } from '../hud/PesoCoin';
 import { GameIcon } from '../shared/GameIcon';
 import {
   FoodStoreCart,
   getBasketSlotTargetOffset,
+  type BasketHopEvent,
   type BasketImpactEvent,
-  type BasketItem,
-  type BasketRollEvent
+  type BasketItem
 } from './FoodStoreCart';
 import { FoodStoreShelf } from './FoodStoreShelf';
 
@@ -28,6 +29,12 @@ const SHELF_BOTTOM_LIP_GAP = 0.03;
 const MAX_BASKET_ITEMS = 10;
 const FALL_DURATION_SEC = 0.54;
 
+/** Seamless edge-to-edge two-page stall slide + warm streak + bigger basket hop (`540ms`). */
+const SLIDE_DURATION_SEC = 0.46;
+const FLASH_TOTAL_MS = 460;
+const SWAP_LOCK_MS = 550;
+const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
+
 interface FlyingFood {
   id: number;
   iconPath: string;
@@ -40,10 +47,18 @@ interface FlyingFood {
   spinDir: -1 | 1;
 }
 
+interface ActiveSlide {
+  fromIdx: number;
+  toIdx: number;
+  dir: -1 | 1;
+  seq: number;
+}
+
 interface FoodStoreOverlayProps {
   level: number;
   coins: number;
   foodInventory: Record<string, number>;
+  soundMuted: boolean;
   onBuyFood: (foodId: string) => boolean;
   onClose: () => void;
 }
@@ -56,28 +71,38 @@ function splitIntoTwoShelves(category: FoodCategory): [FoodItem[], FoodItem[]] {
   return [sorted.slice(0, topCount), sorted.slice(topCount)];
 }
 
-const stallVariants = {
-  enter: (dir: number) => ({ x: `${dir * 100}%` }),
-  center: { x: '0%' },
-  exit: (dir: number) => ({ x: `${dir * -100}%` })
-};
-
 /** Full-screen wooden market-stall Food Store opened by clicking `Fridge3D`. */
-export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClose }: FoodStoreOverlayProps) {
-  const [[catIdx, direction], setStall] = useState<[number, 1 | -1]>([0, 1]);
+export function FoodStoreOverlay({ level, coins, foodInventory, soundMuted, onBuyFood, onClose }: FoodStoreOverlayProps) {
+  const [catIdx, setCatIdx] = useState(0);
+  const [slide, setSlide] = useState<ActiveSlide | null>(null);
+  const [isSwapping, setIsSwapping] = useState(false);
   const [stageSize, setStageSize] = useState({ w: 430, h: 860 });
   const [flying, setFlying] = useState<FlyingFood[]>([]);
   const [basketItems, setBasketItems] = useState<BasketItem[]>([]);
   const [basketImpact, setBasketImpact] = useState<BasketImpactEvent | null>(null);
-  const [basketRoll, setBasketRoll] = useState<BasketRollEvent | null>(null);
+  const [basketHop, setBasketHop] = useState<BasketHopEvent | null>(null);
   const [balanceShake, setBalanceShake] = useState(false);
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const cartRef = useRef<HTMLDivElement>(null);
   const nextIdRef = useRef(1);
-  const timersRef = useRef<number[]>([]);
+  const isSwappingRef = useRef(false);
+  const swapTimerRef = useRef<number | null>(null);
+  const foodTimersRef = useRef<number[]>([]);
 
-  useEffect(() => () => { timersRef.current.forEach((id) => window.clearTimeout(id)); }, []);
+  const clearSwapTimer = useCallback(() => {
+    if (swapTimerRef.current !== null) {
+      window.clearTimeout(swapTimerRef.current);
+      swapTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => {
+    clearSwapTimer();
+    foodTimersRef.current.forEach((id) => window.clearTimeout(id));
+    foodTimersRef.current = [];
+    isSwappingRef.current = false;
+  }, [clearSwapTimer]);
 
   useLayoutEffect(() => {
     const el = overlayRef.current;
@@ -92,7 +117,7 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
     return () => ro.disconnect();
   }, []);
 
-  // Compute exact cover-fitted image geometry so shelves & price tags stay locked on every screen ratio.
+  // Exact cover-fitted geometry so shelves & price tags stay locked on every screen ratio.
   const scale = Math.max(stageSize.w / STORE_BG_W, stageSize.h / STORE_BG_H);
   const bgW = STORE_BG_W * scale;
   const bgH = STORE_BG_H * scale;
@@ -100,13 +125,31 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
   const bgTop = (stageSize.h - bgH) / 2;
 
   const g = THEME_CONFIG.gameHud;
+  const rt = THEME_CONFIG.roomTransition;
   const cozy = THEME_CONFIG.cozyPalette;
-  const activeCat = FOOD_STORE_CATEGORIES[catIdx] ?? FOOD_STORE_CATEGORIES[0];
-  const [topShelfFoods, bottomShelfFoods] = splitIntoTwoShelves(activeCat.id);
 
+  // Both stalls slide continuously in the same direction (dir=1: both right->left; dir=-1: both left->right).
   const cycleCategory = (dir: -1 | 1) => {
-    setStall(([prev]) => [(prev + dir + FOOD_STORE_CATEGORIES.length) % FOOD_STORE_CATEGORIES.length, dir]);
-    setBasketRoll({ id: nextIdRef.current++, dir });
+    if (isSwappingRef.current || FOOD_STORE_CATEGORIES.length < 2) return;
+    isSwappingRef.current = true;
+    setIsSwapping(true);
+    clearSwapTimer();
+
+    const fromIdx = catIdx;
+    const toIdx = (catIdx + dir + FOOD_STORE_CATEGORIES.length) % FOOD_STORE_CATEGORIES.length;
+    const seq = nextIdRef.current++;
+
+    playSound('card_flip', soundMuted);
+    setSlide({ fromIdx, toIdx, dir, seq });
+    setBasketHop({ id: seq, dir });
+
+    swapTimerRef.current = window.setTimeout(() => {
+      swapTimerRef.current = null;
+      setCatIdx(toIdx);
+      setSlide(null);
+      isSwappingRef.current = false;
+      setIsSwapping(false);
+    }, SWAP_LOCK_MS);
   };
 
   const handleTapFood = (food: FoodItem, iconEl: HTMLElement | null) => {
@@ -114,7 +157,7 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
     if (!onBuyFood(food.id)) {
       setBalanceShake(false);
       window.requestAnimationFrame(() => setBalanceShake(true));
-      timersRef.current.push(window.setTimeout(() => setBalanceShake(false), 360));
+      foodTimersRef.current.push(window.setTimeout(() => setBalanceShake(false), 360));
       return;
     }
 
@@ -148,11 +191,54 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
       }
     ]);
 
-    timersRef.current.push(window.setTimeout(() => {
+    foodTimersRef.current.push(window.setTimeout(() => {
       setFlying((prev) => prev.filter((item) => item.id !== id));
       setBasketItems((prev) => [...prev.slice(-(MAX_BASKET_ITEMS - 1)), { id, iconPath: food.iconPath, slotIdx }]);
-      setBasketImpact({ id, dir: spinDir });
+      if (!isSwappingRef.current) setBasketImpact({ id, dir: spinDir });
     }, Math.round(FALL_DURATION_SEC * 1000)));
+  };
+
+  const renderStallPanel = (idx: number, initialX: string | false, targetX: string) => {
+    const cat = FOOD_STORE_CATEGORIES[idx] ?? FOOD_STORE_CATEGORIES[0];
+    const [topFoods, bottomFoods] = splitIntoTwoShelves(cat.id);
+    return (
+      <motion.div
+        key={`stall-${idx}`}
+        initial={initialX === false ? false : { x: initialX }}
+        animate={{ x: targetX }}
+        transition={{ duration: SLIDE_DURATION_SEC, ease: SLIDE_EASE }}
+        className="absolute inset-0 z-10 overflow-hidden shadow-[0_0_24px_rgba(58,28,8,0.42)]"
+        style={{ willChange: 'transform' }}
+      >
+        <img
+          src={STORE_BG_SRC}
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute select-none"
+          style={{ left: `${bgLeft}px`, top: `${bgTop}px`, width: `${bgW}px`, height: `${bgH}px`, maxWidth: 'none' }}
+        />
+        <FoodStoreShelf
+          foods={topFoods}
+          shelfIndex={0}
+          topPx={bgTop + bgH * SHELF_TOP_RATIO}
+          lipGapPx={Math.round(bgH * SHELF_TOP_LIP_GAP)}
+          level={level}
+          coins={coins}
+          foodInventory={foodInventory}
+          onTapFood={handleTapFood}
+        />
+        <FoodStoreShelf
+          foods={bottomFoods}
+          shelfIndex={1}
+          topPx={bgTop + bgH * SHELF_BOTTOM_RATIO}
+          lipGapPx={Math.round(bgH * SHELF_BOTTOM_LIP_GAP)}
+          level={level}
+          coins={coins}
+          foodInventory={foodInventory}
+          onTapFood={handleTapFood}
+        />
+      </motion.div>
+    );
   };
 
   return (
@@ -163,47 +249,34 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
       className="absolute inset-0 z-40 overflow-hidden"
       style={{ backgroundColor: '#B57B48' }}
     >
-      {/* Rolling market stalls (background + shelves + bowls + taped price tags slide together smoothly) */}
-      <AnimatePresence initial={false} custom={direction}>
-        <motion.div
-          key={activeCat.id}
-          custom={direction}
-          variants={stallVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: 0.44, ease: [0.28, 0.08, 0.22, 1] }}
-          className="absolute inset-0 overflow-hidden shadow-[0_0_24px_rgba(62,30,8,0.45)]"
+      {/* Welded two-page stall carousel: both pages move strictly in the same direction (never reverses) */}
+      <div className="absolute inset-0 z-10 overflow-hidden">
+        {slide
+          ? [
+              renderStallPanel(slide.fromIdx, '0%', slide.dir === 1 ? '-100%' : '100%'),
+              renderStallPanel(slide.toIdx, slide.dir === 1 ? '100%' : '-100%', '0%')
+            ]
+          : [renderStallPanel(catIdx, false, '0%')]}
+      </div>
+
+      {/* Subtle warm directional streak sweeping in the exact same direction as the stall slide */}
+      {slide && (
+        <div
+          key={slide.seq}
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-x-[35%] inset-y-0 z-[15] ${slide.dir === 1 ? 'room-whip-left' : 'room-whip-right'}`}
+          style={{
+            ['--whip-ms' as string]: `${FLASH_TOTAL_MS}ms`,
+            opacity: 0.42,
+            background: `linear-gradient(90deg, transparent 0%, ${rt.dayVeil} 24%, ${rt.streakColorDay} 50%, ${rt.dayVeil} 76%, transparent 100%)`,
+            filter: 'blur(8px)',
+            willChange: 'transform, opacity'
+          }}
         >
-          <img
-            src={STORE_BG_SRC}
-            alt=""
-            draggable={false}
-            className="pointer-events-none absolute select-none"
-            style={{ left: `${bgLeft}px`, top: `${bgTop}px`, width: `${bgW}px`, height: `${bgH}px`, maxWidth: 'none' }}
-          />
-          <FoodStoreShelf
-            foods={topShelfFoods}
-            shelfIndex={0}
-            topPx={bgTop + bgH * SHELF_TOP_RATIO}
-            lipGapPx={Math.round(bgH * SHELF_TOP_LIP_GAP)}
-            level={level}
-            coins={coins}
-            foodInventory={foodInventory}
-            onTapFood={handleTapFood}
-          />
-          <FoodStoreShelf
-            foods={bottomShelfFoods}
-            shelfIndex={1}
-            topPx={bgTop + bgH * SHELF_BOTTOM_RATIO}
-            lipGapPx={Math.round(bgH * SHELF_BOTTOM_LIP_GAP)}
-            level={level}
-            coins={coins}
-            foodInventory={foodInventory}
-            onTapFood={handleTapFood}
-          />
-        </motion.div>
-      </AnimatePresence>
+          <div className="absolute inset-x-0 top-[22%] h-[13%]" style={{ background: `linear-gradient(90deg, transparent 0%, ${rt.streakColorDay} 50%, transparent 100%)`, opacity: 0.48 }} />
+          <div className="absolute inset-x-0 top-[53%] h-[10%]" style={{ background: `linear-gradient(90deg, transparent 0%, ${rt.streakColorDay} 46%, transparent 100%)`, opacity: 0.4 }} />
+        </div>
+      )}
 
       {/* Top HUD bar: 3-column grid keeps ₱ balance perfectly centered and ✕ top-right with zero overlap */}
       <div className="safe-top pointer-events-none absolute inset-x-0 top-0 z-30 grid grid-cols-[44px_1fr_44px] items-center px-3">
@@ -242,6 +315,7 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
       <div className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-2">
         <button
           type="button"
+          disabled={isSwapping}
           aria-label="Previous market stall"
           onClick={() => cycleCategory(-1)}
           className="glossy-circle pointer-events-auto mb-[16px] flex h-[50px] w-[50px] shrink-0 items-center justify-center hover:brightness-105"
@@ -252,11 +326,12 @@ export function FoodStoreOverlay({ level, coins, foodInventory, onBuyFood, onClo
         </button>
 
         <div ref={cartRef} className="flex items-end justify-center">
-          <FoodStoreCart items={basketItems} impact={basketImpact} roll={basketRoll} />
+          <FoodStoreCart items={basketItems} impact={basketImpact} hop={basketHop} />
         </div>
 
         <button
           type="button"
+          disabled={isSwapping}
           aria-label="Next market stall"
           onClick={() => cycleCategory(1)}
           className="glossy-circle pointer-events-auto mb-[16px] flex h-[50px] w-[50px] shrink-0 items-center justify-center hover:brightness-105"
