@@ -66,7 +66,7 @@ export function useRoomActions({
     return true;
   }, [gs.buyFood, gs.state.level, soundMuted]);
 
-  const handleFeedFromInventory = useCallback((foodId: string, clientX?: number, clientY?: number) => {
+  const handleFeedFromInventory = useCallback((foodId: string, clientX?: number, clientY?: number, mode: 'mouth' | 'catch' = 'mouth') => {
     if (gs.state.isSleeping) { fx.showToast('Freya is sleeping in the Bedroom'); return; }
     const food = FOOD_ITEMS.find((f) => f.id === foodId);
     if (!food) return;
@@ -75,8 +75,20 @@ export function useRoomActions({
     setFeedingEvent((prev) => ({
       id: (prev?.id ?? 0) + 1,
       color: food.color ?? FEEDING_CONFIG.crumbColor,
-      consumeStyle: food.consumeStyle
+      consumeStyle: food.consumeStyle,
+      mode
     }));
+    if (mode === 'catch') {
+      const jc = FEEDING_CONFIG.jumpCatch;
+      feedSfxTimersRef.current.push(
+        window.setTimeout(() => playSound('bark', soundMutedRef.current), jc.catchSoundAtMs),
+        window.setTimeout(() => playSound(getFoodSoundKind(food.consumeStyle), soundMutedRef.current), jc.chewStartAfterCatchMs),
+        window.setTimeout(() => playSound('gulp', soundMutedRef.current), jc.chewStartAfterCatchMs + FEEDING_CONFIG.gulpSoundAtMs)
+      );
+      fx.spawnParticles([...FEEDING_CONFIG.crumbIcons], FEEDING_CONFIG.crumbColor, FEEDING_CONFIG.crumbCount, clientX, clientY);
+      showRewardToast(res, `Nice catch! ${food.name} (+${food.hungerRestore} food)`, 'paw_hop');
+      return;
+    }
     if (food.consumeStyle === 'eat') {
       const tid = window.setTimeout(() => playSound('gulp', soundMutedRef.current), FEEDING_CONFIG.gulpSoundAtMs);
       feedSfxTimersRef.current.push(tid);

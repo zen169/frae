@@ -129,8 +129,21 @@ export function KitchenPlates3D({ visible, traySlotsRef, trayVersion }: KitchenP
 
       parseCssTransform2D(slot.plateBounceEl, PLATE_XFORM);
       const baseSlotPxW = pr.width / Math.max(0.1, PLATE_XFORM.scaleX);
-      const plateWorldW = baseSlotPxW * pxToWorld * f3.plateVisualWidthMult;
+      // Smooth hero scale boost for the middle plate (works seamlessly across both looping & static carousels!)
+      const distFromCenterPx = Math.abs(cx - (rect.left + rect.width * 0.5));
+      const heroT = 1 - MathUtils.clamp(distFromCenterPx / f3.heroScaleRadiusPx, 0, 1);
+      const smoothHeroT = heroT * heroT * (3 - 2 * heroT);
+      const heroMult = MathUtils.lerp(f3.sideScaleMult, f3.centerScaleMult, smoothHeroT);
+
+      const plateWorldW = baseSlotPxW * pxToWorld * f3.plateVisualWidthMult * heroMult;
       const plateScale = Math.max(0.001, plateWorldW / f3.plateGlbWidthM);
+
+      // Keep the 2D `xN` badge cleanly positioned above/beside the scaled plate with zero React re-renders.
+      if (slot.badgeEl) {
+        const badgeLiftY = -Math.round((heroMult - 1) * 44);
+        const badgePushX = Math.round((heroMult - 1) * 18);
+        slot.badgeEl.style.translate = `${badgePushX}px ${badgeLiftY}px`;
+      }
 
       if (h.platePivot) {
         h.platePivot.rotation.set(f3.plateTiltXRad, 0, -PLATE_XFORM.rotRad * 0.9);

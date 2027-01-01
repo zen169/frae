@@ -4,10 +4,13 @@ export type ShopTab = 'food' | 'decor' | 'clothing';
 export type FoodCategory = 'meats' | 'fruits' | 'treats';
 export type ConsumeStyle = 'eat' | 'drink';
 
+export type FeedMode = 'mouth' | 'catch';
+
 export interface FeedingEvent {
   id: number;
   color: string;
   consumeStyle: ConsumeStyle;
+  mode?: FeedMode;
 }
 
 export interface FoodStoreCategoryDef {

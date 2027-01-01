@@ -101,7 +101,7 @@ export function DraggedFood3D({
         vis.startDepthT = depthT;
       } else if (vis.phase === 'returning') {
         depthT = vis.startDepthT * (1 - easeOutCubic(clamp01(vis.flightT)));
-      } else if (vis.phase === 'feeding') {
+      } else if (vis.phase === 'feeding' || vis.phase === 'catching') {
         depthT = MathUtils.lerp(vis.startDepthT, 1, easeInCubic(clamp01(vis.flightT)));
       }
     }
@@ -114,7 +114,7 @@ export function DraggedFood3D({
       const rawDist = TO_MOUTH.dot(CAM_FWD) - f3.mouthDepthClearanceM;
       mouthDepth = MathUtils.clamp(rawDist, f3.trayDepthM + 0.45, 6.2);
     }
-    const feedExtraDepth = useVis && vis?.phase === 'feeding' ? easeInCubic(clamp01(vis.flightT)) * 0.2 : 0;
+    const feedExtraDepth = useVis && (vis?.phase === 'feeding' || vis?.phase === 'catching') ? easeInCubic(clamp01(vis.flightT)) * 0.2 : 0;
     const targetDepth = MathUtils.lerp(f3.dragStartDepthM, mouthDepth, depthT) + feedExtraDepth;
 
     if (!snappedRef.current) {
@@ -150,7 +150,7 @@ export function DraggedFood3D({
     );
 
     const rawScale = food?.glbScale ?? 1;
-    const visRatio = useVis && vis ? vis.scale / tcfg.grabScale : hovering ? tcfg.hoverScale / tcfg.grabScale : 1;
+    const visRatio = useVis && vis ? (vis.phase === 'catching' ? vis.scale : vis.scale / tcfg.grabScale) : hovering ? tcfg.hoverScale / tcfg.grabScale : 1;
     const depthBoost = MathUtils.lerp(1, f3.dragMouthScaleBoost, depthT);
     const finalMult = Math.max(0.001, f3.dragBaseScale * visRatio * depthBoost);
     holder.visible = finalMult > 0.015;

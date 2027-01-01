@@ -11,6 +11,8 @@ export const DISH_GLB_PATHS: Record<DishKind, string> = {
   pedestal: '/models/dishes/cake_stand.glb'
 };
 
+export const BASKET_SHOP_GLB_PATH = '/models/dishes/basket_shop.glb';
+
 export const DISH_BY_FOOD: Record<string, DishKind> = {
   salmon: 'plate',
   steak: 'plate',
@@ -42,6 +44,7 @@ export function preloadAllKitchenGlbs(): Promise<void> {
     DISH_GLB_PATHS.bowl,
     DISH_GLB_PATHS.crate,
     DISH_GLB_PATHS.pedestal,
+    BASKET_SHOP_GLB_PATH,
     ...FOOD_ITEMS.map((f) => f.glbPath)
   ];
   return preloadGlbUrls(urls, 'kitchen_foods_and_dishes');
@@ -56,6 +59,7 @@ export interface KitchenPlateSlotRef {
   plateAnchorEl: HTMLElement | null;
   plateBounceEl: HTMLElement | null;
   foodAnimEl: HTMLElement | null;
+  badgeEl: HTMLElement | null;
   isFoodHidden: boolean;
   isVisibleSlot: boolean;
 }
@@ -75,7 +79,7 @@ export interface StoreShelfSlotRef {
 /** Mutable live drag/flight transform mirrored from `useFoodDrag` into `DraggedFood3D` at 60fps. */
 export interface FoodDragVisualRef {
   active: boolean;
-  phase: 'idle' | 'dragging' | 'returning' | 'feeding';
+  phase: 'idle' | 'dragging' | 'returning' | 'feeding' | 'catching';
   foodId: string | null;
   clientX: number;
   clientY: number;

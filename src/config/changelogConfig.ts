@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.56.0';
+export const APP_VERSION = '0.57.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.57.0',
+    date: 'Jan 2, 2027',
+    title: 'Mid-Air Treat Catch & 3D Market Basket',
+    highlights: [
+      'Mid-Air Treat Catch & 3D Market Basket: Drop treats above Freya to watch her leap and catch them, she stays seated while eating, the market basket is now true 3D, and the center Kitchen plate pops larger!',
+      'Added an overhead ready-to-jump crouch anticipation zone (looking up, perked ears, eager mouth & wag) and smooth parabolic mid-air food catch with bark SFX, apex snap-shrink, floor-safe landing cushion, and chew → gulp crumbs',
+      'Guarded the standing Eat clip so Freya keeps her Sit or Lay base pose while chewing, gulping, wagging, and dropping crumbs',
+      'Replaced the 2D SVG store basket with true 3D slatted matte-clay basket_shop.glb (34.5 KB, zero textures) inside FoodStoreCanvas3D with real WebGL depth occlusion, 540ms hop, and impact recoil, plus smooth center hero scaling (1.18x vs 0.92x) on the Kitchen carousel'
+    ]
+  },
   {
     version: '0.56.0',
     date: 'Jan 2, 2027',

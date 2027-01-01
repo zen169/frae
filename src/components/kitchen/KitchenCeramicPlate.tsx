@@ -52,6 +52,7 @@ export function KitchenCeramicPlate({
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const plateBounceRef = useRef<HTMLDivElement | null>(null);
   const foodAnimDivRef = useRef<HTMLDivElement | null>(null);
+  const badgeRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     if (!traySlotsRef) return undefined;
@@ -63,6 +64,7 @@ export function KitchenCeramicPlate({
       plateAnchorEl: btnRef.current,
       plateBounceEl: plateBounceRef.current,
       foodAnimEl: foodAnimDivRef.current,
+      badgeEl: badgeRef.current,
       isFoodHidden,
       isVisibleSlot: isInteractive
     });
@@ -81,6 +83,7 @@ export function KitchenCeramicPlate({
     slot.plateAnchorEl = btnRef.current;
     slot.plateBounceEl = plateBounceRef.current;
     slot.foodAnimEl = foodAnimDivRef.current;
+    slot.badgeEl = badgeRef.current;
   });
 
   useEffect(() => {
@@ -192,10 +195,11 @@ export function KitchenCeramicPlate({
           />
         </span>
         <motion.span
+          ref={badgeRef}
           initial={false}
           animate={{ scale: displayQty > 0 ? 1 : 0, opacity: displayQty > 0 ? 1 : 0 }}
           transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-          className="pointer-events-none absolute right-[0px] top-[6px] z-20 rounded-full border border-[#FFF7E8]/90 px-[7px] py-[2.5px] text-[11px] font-extrabold leading-none tabular-nums text-white shadow-[0_2px_5px_rgba(48,22,4,0.44)]"
+          className="pointer-events-none absolute right-[0px] top-[6px] z-20 rounded-full border border-[#FFF7E8]/90 px-[7px] py-[2.5px] text-[11px] font-extrabold leading-none tabular-nums text-white shadow-[0_2px_5px_rgba(48,22,4,0.44)] will-change-transform"
           style={{ backgroundColor: '#5B3D2C' }}
         >
           x{Math.max(1, displayQty)}

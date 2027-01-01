@@ -56,6 +56,7 @@ interface PetCanvasProps {
   equippedWardrobe: EquippedWardrobe;
   equippedDecorByRoom: EquippedDecorByRoom;
   isFoodHoveringRef?: React.MutableRefObject<boolean>;
+  isFoodAboveRef?: React.MutableRefObject<boolean>;
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
@@ -105,7 +106,7 @@ function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRo
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, roomWhipRef, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef, traySlotsRef, trayVersion = 0, showKitchenPlates = false, draggedFood = null, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
+  isFoodHoveringRef, isFoodAboveRef, foodPointerRef, mouthScreenPosRef, dragVisualRef, traySlotsRef, trayVersion = 0, showKitchenPlates = false, draggedFood = null, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
   onSelectDecorSlot, onClickHouseRadio, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
@@ -222,7 +223,7 @@ export function PetCanvas({
               soapDragRef={bathState.soapDragRef} isBeingSoapedRef={bathState.isBeingSoapedRef} isSprayingRef={bathState.isSprayingRef} wetShakeTrigger={bathState.wetShakeTrigger}
               scrubWiggleRef={bathState.scrubWiggleRef} dirtFadeRef={bathState.dirtFadeRef} dirtMeshRefs={dirtMeshRefs} onNodesReady={setFreyaNodes}
               isDraggingPetRef={isDraggingPetRef} isPickedUpRef={isPickedUpRef}
-              petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef}
+              petPoseRef={petPoseRef} isHiddenRef={isHiddenRef} rootRefOut={rootRefOut} isFoodHoveringRef={isFoodHoveringRef} isFoodAboveRef={isFoodAboveRef}
               foodPointerRef={foodPointerRef} mouthScreenPosRef={mouthScreenPosRef} mouthWorldPosRef={mouthWorldPosRef} feedingEvent={feedingEvent} needs={needs} isSleeping={isSleeping}
               soundMuted={soundMuted} equippedWardrobe={equippedWardrobe} happyPulseId={happyPulseId}
               onSetOnBed={onSetOnBed} onDropBathroomTub={onClickBathroomTub} onDropBathroomBooth={onClickBathroomBooth} onDropBedroomCabinet={onClickBedroomCabinet}

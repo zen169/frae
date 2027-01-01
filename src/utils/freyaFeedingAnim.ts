@@ -99,9 +99,12 @@ export function computeFeedingAnim(
   t: number,
   hoverWeight: number,
   eatingStartedAt: number | null,
-  consumeStyle: ConsumeStyle = 'eat'
+  consumeStyle: ConsumeStyle = 'eat',
+  crouchWeight = 0,
+  catchMouthOpen = 0
 ): FeedingAnimOutput {
   const fc = FEEDING_CONFIG;
+  const jc = fc.jumpCatch;
   const dur = consumeStyle === 'drink' ? fc.drinkingDurationSec : fc.eatingDurationSec;
   let isEating = false, eatU = 0;
   if (eatingStartedAt !== null) {
@@ -110,30 +113,37 @@ export function computeFeedingAnim(
   }
 
   const out = FEED_OUT;
-  out.isEating = isEating; out.isGulpPhase = false; out.hoverWeight = hoverWeight;
-  out.bounceY = 0; out.bodyPitchX = hoverWeight * fc.hoverLeanBodyPitchRad;
-  out.spinePitchX = 0; out.neckPitchX = 0;
-  out.headPitchX = hoverWeight * fc.hoverHeadPitchRad;
+  const excitedW = Math.max(hoverWeight, crouchWeight);
+  out.isEating = isEating; out.isGulpPhase = false; out.hoverWeight = excitedW;
+  out.bounceY = crouchWeight * jc.crouchBodyDropY;
+  out.bodyPitchX = hoverWeight * fc.hoverLeanBodyPitchRad;
+  out.spinePitchX = crouchWeight * jc.crouchSpinePitchRad;
+  out.neckPitchX = crouchWeight * jc.crouchNeckPitchRad;
+  out.headPitchX = hoverWeight * fc.hoverHeadPitchRad + crouchWeight * jc.crouchHeadPitchRad;
   out.headBobY = 0; out.headRollZ = 0;
-  out.snoutBobY = hoverWeight * Math.abs(Math.sin(t * fc.hoverTongueBobSpeed)) * fc.hoverMouthBobAmp;
-  out.snoutScaleY = 1 + hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.05;
+  out.snoutBobY = excitedW * Math.abs(Math.sin(t * fc.hoverTongueBobSpeed)) * fc.hoverMouthBobAmp;
+  out.snoutScaleY = 1 + excitedW * Math.sin(t * fc.hoverTongueBobSpeed) * 0.05;
   out.snoutScaleXZ = 1;
-  out.jawOpenDelta = hoverWeight * (0.18 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.06);
-  out.earPerkZ = hoverWeight * fc.hoverEarPerkZ;
-  out.earPerkX = hoverWeight * fc.hoverEarPerkX;
+  out.jawOpenDelta = Math.max(hoverWeight * (0.18 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.06), crouchWeight * 0.16, catchMouthOpen * 0.34);
+  out.earPerkZ = Math.min(hoverWeight * fc.hoverEarPerkZ, crouchWeight * jc.crouchEarPerkZ);
+  out.earPerkX = Math.max(hoverWeight * fc.hoverEarPerkX, crouchWeight * jc.crouchEarPerkX);
   out.earWiggleZ = 0;
-  out.forceTongueVisible = hoverWeight > 0.15;
-  out.tongueScaleMult = 1 + hoverWeight * (0.22 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.15);
+  out.forceTongueVisible = excitedW > 0.15 || catchMouthOpen > 0.25;
+  out.tongueScaleMult = 1 + excitedW * (0.22 + Math.sin(t * fc.hoverTongueBobSpeed) * 0.15);
   out.tongueRotX = 0;
-  out.tongueRotZ = hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed * 0.8) * 0.16;
-  out.tongueBobY = hoverWeight * Math.sin(t * fc.hoverTongueBobSpeed) * 0.01;
-  out.excitedTail = hoverWeight > 0.15;
-  out.tailWagSpeed = fc.hoverTailWagSpeed;
-  out.tailWagAmp = fc.hoverTailWagAmp;
-  out.smileOverride = hoverWeight > 0.2 ? 1.0 : null;
+  out.tongueRotZ = excitedW * Math.sin(t * fc.hoverTongueBobSpeed * 0.8) * 0.16;
+  out.tongueBobY = excitedW * Math.sin(t * fc.hoverTongueBobSpeed) * 0.01;
+  out.excitedTail = excitedW > 0.15 || catchMouthOpen > 0.1;
+  out.tailWagSpeed = crouchWeight > 0.2 ? jc.crouchTailWagSpeed : fc.hoverTailWagSpeed;
+  out.tailWagAmp = crouchWeight > 0.2 ? jc.crouchTailWagAmp : fc.hoverTailWagAmp;
+  out.smileOverride = excitedW > 0.2 || catchMouthOpen > 0.2 ? 1.0 : null;
   out.eyeSquint = false;
-  out.mouthOpen = hoverWeight * (0.52 + 0.1 * Math.sin(t * fc.hoverTongueBobSpeed));
-  out.mouthDampSpeed = consumeStyle === 'drink' ? fc.drinkMouthDampSpeed : fc.eatMouthDampSpeed;
+  out.mouthOpen = Math.max(
+    hoverWeight * (0.52 + 0.1 * Math.sin(t * fc.hoverTongueBobSpeed)),
+    crouchWeight * (jc.crouchMouthOpen + 0.08 * Math.sin(t * 9)),
+    catchMouthOpen
+  );
+  out.mouthDampSpeed = catchMouthOpen > 0.2 ? 26 : consumeStyle === 'drink' ? fc.drinkMouthDampSpeed : fc.eatMouthDampSpeed;
 
   if (!isEating) return out;
 

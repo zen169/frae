@@ -77,9 +77,9 @@ export class FreyaPoseSolver {
   getPosture(): PosePostureOffsets { return this.posture; }
   isTransitioningOrBlending(): boolean { return this.pendingTargetPose !== null || this.oneShotRemaining > 0 || this.crossfadeGuardSec > 0; }
 
-  /** Trigger optional Blender one-shot clip ('eat' | 'happy'); never force standing Happy over sit/lay/sleep or mid-transition. */
+  /** Trigger optional Blender one-shot clip ('eat' | 'happy'); never force standing clips over sit/lay/sleep or mid-transition. */
   triggerOneShot(kind: 'eat' | 'happy'): void {
-    if (kind === 'happy' && (this.targetPose !== 'stand' || this.activeClipPose !== 'stand' || this.pendingTargetPose !== null)) return;
+    if (this.targetPose !== 'stand' || this.activeClipPose !== 'stand' || this.pendingTargetPose !== null) return;
     const action = this.actions[kind];
     if (!this.mixer || !action || !this.hasPoseClips) return;
     const fadeSec = Math.min(0.28, FREYA_POSES_CONFIG.crossfadeSeconds * 0.45);

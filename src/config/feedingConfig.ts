@@ -124,6 +124,36 @@ export const FEEDING_CONFIG = {
     radiusYRatio: 0.105
   },
 
+  /** Overhead "ready to jump & catch" drop zone strictly above Freya's mouth. */
+  aboveDropZone: {
+    halfWidthRatio: 0.25,
+    minAboveMouthRatio: 0.08,
+    maxAboveMouthRatio: 0.42
+  },
+
+  /** Excited crouch anticipation & smooth parabolic mid-air treat catch constants. */
+  jumpCatch: {
+    crouchBlendSpeed: 10,
+    crouchBodyDropY: -0.055,
+    crouchSpinePitchRad: -0.075,
+    crouchNeckPitchRad: -0.22,
+    crouchHeadPitchRad: -0.32,
+    crouchEarPerkZ: -0.26,
+    crouchEarPerkX: 0.14,
+    crouchMouthOpen: 0.44,
+    crouchTailWagSpeed: 22,
+    crouchTailWagAmp: 0.78,
+    crouchLookUpYOffset: 0.55,
+    foodFallSec: 0.30,
+    jumpDurationSec: 0.60,
+    catchApexAtU: 0.50,
+    jumpPeakY: 0.56,
+    catchInterceptAboveMouthRatio: 0.14,
+    landCushionSec: 0.24,
+    catchSoundAtMs: 280,
+    chewStartAfterCatchMs: 560
+  },
+
   /** Fallback drop zone used only before the 3D mouth coordinate finishes projecting. */
   dropZone: {
     centerXRatio: 0.5,
@@ -167,11 +197,15 @@ export const FEEDING_CONFIG = {
   /** Foreground always-on 3D ceramic plates & bite-sized 3D clay foods in the Kitchen. */
   food3D: {
     plateGlbPath: '/models/dishes/plate_ceramic.glb',
+    basketGlbPath: '/models/dishes/basket_shop.glb',
     plateGlbWidthM: 0.42,
     plateCenterBottomRatio: 0.24,
     plateTiltXRad: 0.32,
     plateSurfaceYFactor: 0.94,
     plateVisualWidthMult: 1.0,
+    centerScaleMult: 1.18,
+    sideScaleMult: 0.92,
+    heroScaleRadiusPx: 112,
     trayDepthM: 2.95,
     dragStartDepthM: 2.40,
     restingFoodTiltXRad: -0.26,

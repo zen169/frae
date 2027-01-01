@@ -15,7 +15,7 @@ import {
   type StoreBasket3DItem,
   type StoreFlying3D
 } from './FoodStoreCanvas3D';
-import { FoodStoreCartLayer, type BasketHopEvent, type BasketImpactEvent } from './FoodStoreCart';
+import { FoodStoreCartShadow, type BasketHopEvent, type BasketImpactEvent } from './FoodStoreCart';
 import { FoodStoreShelf } from './FoodStoreShelf';
 
 const MAX_BASKET_ITEMS = 10;
@@ -68,7 +68,6 @@ export function FoodStoreOverlay({ level, coins, foodInventory, soundMuted, onBu
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const cartRef = useRef<HTMLDivElement>(null);
-  const basketBounceElRef = useRef<HTMLDivElement>(null);
   const storeSlotsRef = useRef<Map<string, StoreShelfSlotRef>>(new Map());
   const nextIdRef = useRef(1);
   const isSwappingRef = useRef(false);
@@ -274,14 +273,14 @@ export function FoodStoreOverlay({ level, coins, foodInventory, soundMuted, onBu
           : [renderBgLayer(catIdx, false, '0%')]}
       </div>
 
-      {/* Layer z-[12]: basket back wall BEHIND 3D piled items */}
+      {/* Layer z-[12]: grounded shadow & layout anchor for the true 3D slatted basket */}
       <div className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-[12] flex items-end justify-center px-4 pb-2">
         <div ref={cartRef} className="flex items-end justify-center">
-          <FoodStoreCartLayer layer="back" impact={basketImpact} hop={basketHop} bounceElRef={basketBounceElRef} />
+          <FoodStoreCartShadow impact={basketImpact} hop={basketHop} />
         </div>
       </div>
 
-      {/* Layer z-[15]: ONE single transparent 3D Canvas (dishes + foods + falling arcs + basket pile) */}
+      {/* Layer z-[15]: ONE transparent 3D Canvas (dishes + foods + falling arcs + true 3D basket + pile) */}
       <FoodStoreCanvas3D
         overlayRef={overlayRef}
         storeSlotsRef={storeSlotsRef}
@@ -289,7 +288,8 @@ export function FoodStoreOverlay({ level, coins, foodInventory, soundMuted, onBu
         flyingItems={flying}
         basketItems={basketItems}
         basketRef={cartRef}
-        basketBounceElRef={basketBounceElRef}
+        basketImpact={basketImpact}
+        basketHop={basketHop}
       />
 
       {/* Layer z-[18]: warm directional streak sweeping with the stall slide */}
@@ -318,7 +318,7 @@ export function FoodStoreOverlay({ level, coins, foodInventory, soundMuted, onBu
           : [renderShelfControlsLayer(catIdx, false, '0%')]}
       </div>
 
-      {/* Layer z-20: glossy < / > arrows flanking basket FRONT slats & handle */}
+      {/* Layer z-20: glossy < / > arrows flanking the true 3D basket */}
       <div className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-2">
         <button
           type="button"
@@ -332,7 +332,7 @@ export function FoodStoreOverlay({ level, coins, foodInventory, soundMuted, onBu
           <ChevronLeft className="game-icon-shadow relative z-10 h-7 w-7" style={{ color: cozy.cream }} strokeWidth={3} />
         </button>
 
-        <FoodStoreCartLayer layer="front" impact={basketImpact} hop={basketHop} />
+        <span className="h-[126px] w-[206px] shrink-0" aria-hidden="true" />
 
         <button
           type="button"

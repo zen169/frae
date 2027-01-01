@@ -12,6 +12,7 @@ interface KitchenFoodTrayProps {
   foodInventory: Record<string, number>;
   frameRef: React.RefObject<HTMLElement>;
   isFoodHoveringRef: React.MutableRefObject<boolean>;
+  isFoodAboveRef?: React.MutableRefObject<boolean>;
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
@@ -20,7 +21,7 @@ interface KitchenFoodTrayProps {
   isPetPresent?: boolean;
   soundMuted?: boolean;
   onDragFoodChange?: (food: FoodItem | null) => void;
-  onFeed: (foodId: string, clientX: number, clientY: number) => void;
+  onFeed: (foodId: string, clientX: number, clientY: number, mode?: 'mouth' | 'catch') => void;
   onBlockedFeed?: () => void;
   onOpenFoodStore: () => void;
 }
@@ -31,7 +32,7 @@ interface KitchenFoodTrayProps {
  * drive `KitchenPlates3D` and `DraggedFood3D` cleanly at 60fps.
  */
 export function KitchenFoodTray({
-  foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+  foodInventory, frameRef, isFoodHoveringRef, isFoodAboveRef, foodPointerRef, mouthScreenPosRef,
   dragVisualRef, traySlotsRef, onTraySlotTopologyChange,
   isPetPresent = true, soundMuted = false,
   onDragFoodChange, onFeed, onBlockedFeed, onOpenFoodStore
@@ -110,6 +111,7 @@ export function KitchenFoodTray({
   const { activeDrag, startDrag } = useFoodDrag({
     frameRef,
     isFoodHoveringRef,
+    isFoodAboveRef,
     foodPointerRef,
     mouthScreenPosRef,
     dragVisualRef,
