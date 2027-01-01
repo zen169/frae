@@ -6,6 +6,7 @@ import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveFoodDrag } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
 import { FOOD_ITEMS } from '../../utils/foodCatalog';
+import type { KitchenPlateSlotRef, LoadedTray3DState } from '../../utils/kitchenTray3D';
 import {
   CeramicPlateGraphic,
   KitchenCeramicPlate,
@@ -19,6 +20,9 @@ interface KitchenPantryGridProps {
   refillingIds: readonly string[];
   refillPopSeq: Record<string, number>;
   catchPulse: PlateCatchPulse | null;
+  loadedTray3D?: LoadedTray3DState;
+  traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
+  onTraySlotTopologyChange?: () => void;
   registerPlateRef: (foodId: string, el: HTMLButtonElement | null, matchEl?: HTMLButtonElement | null) => void;
   onStartDrag: (food: FoodItem, e: React.PointerEvent<HTMLButtonElement>) => void;
   onStepPlate?: () => void;
@@ -42,6 +46,7 @@ const LOOP_OFFSETS = [-2, -1, 0, 1, 2] as const;
  */
 export function KitchenPantryGrid({
   foodInventory, activeDrag, refillingIds, refillPopSeq, catchPulse,
+  loadedTray3D, traySlotsRef, onTraySlotTopologyChange,
   registerPlateRef, onStartDrag, onStepPlate, onOpenFoodStore
 }: KitchenPantryGridProps) {
   const tcfg = FEEDING_CONFIG.tray;
@@ -226,11 +231,14 @@ export function KitchenPantryGrid({
             return (
               <KitchenCeramicPlate
                 key={`loop-${slotIdx}`}
+                slotKey={`loop-${slotIdx}`}
                 food={food}
                 displayQty={displayQty}
                 isFoodHidden={isHeldOrReturning || isRefilling}
                 isRefOwner={isVisible}
                 isInteractive={isVisible}
+                hide2DPlate={Boolean(loadedTray3D?.plateReady)}
+                hide2DFood={Boolean(loadedTray3D?.plateReady && loadedTray3D.foodIds.has(food.id))}
                 refillPopSeq={refillPopSeq[food.id] ?? 0}
                 stepPulse={stepPulse}
                 catchPulse={catchPulse}
@@ -239,6 +247,8 @@ export function KitchenPantryGrid({
                   scale: isVisible ? 1 : tcfg.edgeScale,
                   opacity: isVisible ? 1 : tcfg.edgeOpacity
                 }}
+                traySlotsRef={traySlotsRef}
+                onTraySlotTopologyChange={onTraySlotTopologyChange}
                 registerPlateRef={registerPlateRef}
                 onStartDrag={onStartDrag}
               />
@@ -261,14 +271,19 @@ export function KitchenPantryGrid({
                 return (
                   <KitchenCeramicPlate
                     key={food.id}
+                    slotKey={food.id}
                     food={food}
                     displayQty={displayQty}
                     isFoodHidden={isHeldOrReturning || isRefilling}
                     isRefOwner
                     isInteractive
+                    hide2DPlate={Boolean(loadedTray3D?.plateReady)}
+                    hide2DFood={Boolean(loadedTray3D?.plateReady && loadedTray3D.foodIds.has(food.id))}
                     refillPopSeq={refillPopSeq[food.id] ?? 0}
                     stepPulse={stepPulse}
                     catchPulse={catchPulse}
+                    traySlotsRef={traySlotsRef}
+                    onTraySlotTopologyChange={onTraySlotTopologyChange}
                     registerPlateRef={registerPlateRef}
                     onStartDrag={onStartDrag}
                   />

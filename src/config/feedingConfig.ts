@@ -162,5 +162,23 @@ export const FEEDING_CONFIG = {
     feedShrinkSec: 0.24,
     refillBeatSec: 0.16,
     emptyCartDelayMs: 260
+  },
+
+  /** Foreground always-on 3D ceramic plates & bite-sized 3D clay foods in the Kitchen. */
+  food3D: {
+    plateGlbPath: '/models/dishes/plate_ceramic.glb',
+    plateGlbWidthM: 0.42,
+    plateWellYM: 0.024,
+    plateTiltXRad: 0.48,
+    plateVisualWidthMult: 1.0,
+    trayDepthM: 2.85,
+    restingFoodTiltXRad: -0.22,
+    restingFoodScaleRatio: 0.72,
+    dragBaseScale: 0.72,
+    dragMouthScaleBoost: 1.12,
+    mouthDepthClearanceM: 0.14,
+    depthRampRadiusNdc: 1.25,
+    dragBaseTiltXRad: 0.14,
+    dragMouthTiltXRad: 0.24
   }
 } as const;

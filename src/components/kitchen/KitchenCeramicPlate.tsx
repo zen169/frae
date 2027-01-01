@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import type { FoodItem } from '../../types/game';
+import type { KitchenPlateSlotRef } from '../../utils/kitchenTray3D';
 import { GameIcon } from '../shared/GameIcon';
 
 export interface PlateStepPulse {
@@ -20,12 +21,16 @@ interface CeramicPlateGraphicProps {
   displayQty: number;
   foodControls?: ReturnType<typeof useAnimationControls>;
   shadowControls?: ReturnType<typeof useAnimationControls>;
+  foodAnimDivRef?: React.RefObject<HTMLDivElement>;
+  hide2DPlate?: boolean;
+  hide2DFood?: boolean;
   showBadge?: boolean;
 }
 
 /** Shared bold 3D-shaded ceramic plate + ground shadow + resting food graphic. */
 export function CeramicPlateGraphic({
-  food, displayQty, foodControls, shadowControls, showBadge = true
+  food, displayQty, foodControls, shadowControls, foodAnimDivRef,
+  hide2DPlate = false, hide2DFood = false, showBadge = true
 }: CeramicPlateGraphicProps) {
   const tcfg = FEEDING_CONFIG.tray;
   const uid = useId().replace(/:/g, '');
@@ -43,7 +48,9 @@ export function CeramicPlateGraphic({
 
       <svg
         viewBox="0 0 96 36"
-        className="pointer-events-none absolute bottom-[3px] left-1/2 z-0 h-[35px] w-[92px] -translate-x-1/2 drop-shadow-[0_3px_3px_rgba(62,30,6,0.3)]"
+        className={`pointer-events-none absolute bottom-[3px] left-1/2 z-0 h-[35px] w-[92px] -translate-x-1/2 drop-shadow-[0_3px_3px_rgba(62,30,6,0.3)] ${
+          hide2DPlate ? 'opacity-0' : 'opacity-100'
+        }`}
         aria-hidden="true"
       >
         <defs>
@@ -73,6 +80,7 @@ export function CeramicPlateGraphic({
         style={{ width: `${tcfg.foodIconSizePx}px`, height: `${tcfg.foodIconSizePx}px` }}
       >
         <motion.div
+          ref={foodAnimDivRef}
           animate={foodControls}
           className="pointer-events-none flex h-full w-full items-center justify-center"
           style={{ transformOrigin: '50% 82%' }}
@@ -80,7 +88,9 @@ export function CeramicPlateGraphic({
           <GameIcon
             src={food.iconPath}
             size={tcfg.foodIconSizePx}
-            className="pointer-events-none drop-shadow-[0_6px_6px_rgba(58,28,8,0.32)]"
+            className={`pointer-events-none drop-shadow-[0_6px_6px_rgba(58,28,8,0.32)] ${
+              hide2DFood ? 'opacity-0' : 'opacity-100'
+            }`}
           />
         </motion.div>
       </span>
@@ -101,15 +111,20 @@ export function CeramicPlateGraphic({
 }
 
 interface KitchenCeramicPlateProps {
+  slotKey: string;
   food: FoodItem;
   displayQty: number;
   isFoodHidden: boolean;
   isRefOwner: boolean;
   isInteractive: boolean;
+  hide2DPlate?: boolean;
+  hide2DFood?: boolean;
   refillPopSeq: number;
   stepPulse: PlateStepPulse;
   catchPulse: PlateCatchPulse | null;
   loopPose?: { x: number; scale: number; opacity: number };
+  traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
+  onTraySlotTopologyChange?: () => void;
   registerPlateRef: (foodId: string, el: HTMLButtonElement | null, matchEl?: HTMLButtonElement | null) => void;
   onStartDrag: (food: FoodItem, e: React.PointerEvent<HTMLButtonElement>) => void;
 }
@@ -119,8 +134,9 @@ interface KitchenCeramicPlateProps {
  * and infinite circular looping mode (`>3` foods, with off-screen edge shrink/grow).
  */
 export function KitchenCeramicPlate({
-  food, displayQty, isFoodHidden, isRefOwner, isInteractive,
-  refillPopSeq, stepPulse, catchPulse, loopPose, registerPlateRef, onStartDrag
+  slotKey, food, displayQty, isFoodHidden, isRefOwner, isInteractive,
+  hide2DPlate = false, hide2DFood = false,
+  refillPopSeq, stepPulse, catchPulse, loopPose, traySlotsRef, onTraySlotTopologyChange, registerPlateRef, onStartDrag
 }: KitchenCeramicPlateProps) {
   const tcfg = FEEDING_CONFIG.tray;
   const plateControls = useAnimationControls();
@@ -130,6 +146,38 @@ export function KitchenCeramicPlate({
   const lastStepSeqRef = useRef(stepPulse.seq);
   const lastCatchSeqRef = useRef(catchPulse?.seq ?? 0);
   const btnRef = useRef<HTMLButtonElement | null>(null);
+  const plateBounceRef = useRef<HTMLDivElement | null>(null);
+  const foodAnimDivRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!traySlotsRef) return undefined;
+    traySlotsRef.current.set(slotKey, {
+      key: slotKey,
+      foodId: food.id,
+      glbPath: food.glbPath ?? null,
+      glbScale: food.glbScale ?? 1,
+      plateAnchorEl: btnRef.current,
+      plateBounceEl: plateBounceRef.current,
+      foodAnimEl: foodAnimDivRef.current,
+      isFoodHidden,
+      isVisibleSlot: isInteractive
+    });
+    onTraySlotTopologyChange?.();
+    return () => {
+      traySlotsRef.current.delete(slotKey);
+      onTraySlotTopologyChange?.();
+    };
+  }, [food.glbPath, food.glbScale, food.id, onTraySlotTopologyChange, slotKey, traySlotsRef]);
+
+  useEffect(() => {
+    const slot = traySlotsRef?.current.get(slotKey);
+    if (!slot) return;
+    slot.isFoodHidden = isFoodHidden;
+    slot.isVisibleSlot = isInteractive;
+    slot.plateAnchorEl = btnRef.current;
+    slot.plateBounceEl = plateBounceRef.current;
+    slot.foodAnimEl = foodAnimDivRef.current;
+  });
 
   useEffect(() => {
     const el = btnRef.current;
@@ -215,6 +263,7 @@ export function KitchenCeramicPlate({
       }`}
     >
       <motion.div
+        ref={plateBounceRef}
         animate={plateControls}
         className="relative flex h-full w-full flex-col items-center justify-end"
         style={{ transformOrigin: '50% 84%' }}
@@ -224,6 +273,9 @@ export function KitchenCeramicPlate({
           displayQty={displayQty}
           foodControls={foodControls}
           shadowControls={shadowControls}
+          foodAnimDivRef={foodAnimDivRef}
+          hide2DPlate={hide2DPlate}
+          hide2DFood={hide2DFood}
         />
       </motion.div>
     </button>

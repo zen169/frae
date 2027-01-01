@@ -160,6 +160,13 @@ export async function loadOptionalTexture(
   return clone;
 }
 
+/** Synchronously returns a cloned `Object3D` when already cached, or `null`. */
+export function getCachedGlbClone(url: string | null | undefined): Object3D | null {
+  if (!url) return null;
+  const cached = glbTemplateCache.get(url);
+  return cached ? cached.clone(true) : null;
+}
+
 /** Clears cached asset misses (useful in dev HMR after dropping new `.glb`/`.png` files). */
 export function resetCustomAssetCaches(): void {
   missingGlbUrls.clear();

@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.54.0';
+export const APP_VERSION = '0.55.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.55.0',
+    date: 'Jan 2, 2027',
+    title: 'Always-On 3D Kitchen Plates',
+    highlights: [
+      'Always-On 3D Kitchen Plates: Foods now sit in 3D on ceramic plates, scale down to a cute bite-size, and smoothly glide closer to Freya as you drag toward her!',
+      'Modeled 4 tiny smooth matte-clay 3D dishes in Blender (plate_ceramic, bowl_ceramic, crate_wood, cake_stand; 13.3–14.5 KB each, 56.6 KB total, zero PNG textures)',
+      'Added foreground KitchenPlates3D inside the existing WebGL canvas synced 1:1 with the infinite looping carousel, step wobble, catch bounce, and refill pop (with SVG fallback if a model is missing)',
+      'Shrank dragged 3D foods to bite-size (~0.72x) with smooth continuous depth-toward-Freya easing all the way to her live muzzle depth across drag, return arc, and feeding shrink flights'
+    ]
+  },
   {
     version: '0.54.0',
     date: 'Jan 2, 2027',

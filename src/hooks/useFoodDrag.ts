@@ -3,6 +3,7 @@ import { animate, useMotionValue, type AnimationPlaybackControls } from 'framer-
 import type { MouthScreenPos } from '../components/pet/FreyaModel';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
 import type { FoodItem } from '../types/game';
+import type { FoodDragVisualRef } from '../utils/kitchenTray3D';
 
 export type FoodDragPhase = 'dragging' | 'returning' | 'feeding';
 
@@ -25,6 +26,7 @@ interface UseFoodDragParams {
   isFoodHoveringRef: React.MutableRefObject<boolean>;
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
+  dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
   getPlateIconRect: (foodId: string) => FoodOriginRect | null;
   getFoodQty: (foodId: string) => number;
   onFeed: (foodId: string, clientX: number, clientY: number) => void;
@@ -42,7 +44,7 @@ const easeOutCubic = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
  * live mouth-only drop detection, curved gravity return arcs, and shrink-to-mouth flights.
  */
 export function useFoodDrag({
-  frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+  frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef,
   getPlateIconRect, getFoodQty, onFeed, onStartFeedFlight, onReturnCatch, onCancelRefill
 }: UseFoodDragParams) {
   const [activeDrag, setActiveDrag] = useState<ActiveFoodDrag | null>(null);
@@ -54,11 +56,11 @@ export function useFoodDrag({
 
   // Store changing callbacks/refs in a single ref so `window` listeners never tear down mid-drag.
   const cbRef = useRef({
-    frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+    frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef,
     getPlateIconRect, getFoodQty, onFeed, onStartFeedFlight, onReturnCatch, onCancelRefill
   });
   cbRef.current = {
-    frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+    frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef,
     getPlateIconRect, getFoodQty, onFeed, onStartFeedFlight, onReturnCatch, onCancelRefill
   };
 
@@ -144,7 +146,20 @@ export function useFoodDrag({
       const instVx = (targetRef.current.x - lastTargetXRef.current) / dt;
       lastTargetXRef.current = targetRef.current.x;
       smoothVxRef.current += (instVx - smoothVxRef.current) * (1 - Math.exp(-dt * 12));
-      rotateMV.set(clamp(smoothVxRef.current * tcfg.velocityTiltFactor, -tcfg.maxTiltDeg, tcfg.maxTiltDeg));
+      const rotDeg = clamp(smoothVxRef.current * tcfg.velocityTiltFactor, -tcfg.maxTiltDeg, tcfg.maxTiltDeg);
+      rotateMV.set(rotDeg);
+      const vis = cbRef.current.dragVisualRef?.current;
+      if (vis) {
+        vis.active = true;
+        vis.phase = 'dragging';
+        vis.foodId = dragRef.current.food.id;
+        vis.clientX = posRef.current.x;
+        vis.clientY = posRef.current.y;
+        vis.scale = scaleMV.get();
+        vis.rotateDeg = rotDeg;
+        vis.opacity = 1;
+        vis.flightT = 0;
+      }
 
       rafRef.current = window.requestAnimationFrame(tick);
     };
@@ -187,11 +202,26 @@ export function useFoodDrag({
       posRef.current = { x, y };
       xMV.set(x);
       yMV.set(y);
-      scaleMV.set(startScale + (1 - startScale) * easeOutCubic(t));
-      rotateMV.set(startRotate * (1 - t) + Math.sin(Math.PI * t) * 7 * bowSide);
+      const sc = startScale + (1 - startScale) * easeOutCubic(t);
+      const rd = startRotate * (1 - t) + Math.sin(Math.PI * t) * 7 * bowSide;
+      scaleMV.set(sc);
+      rotateMV.set(rd);
       opacityMV.set(1);
+      const vis = cbRef.current.dragVisualRef?.current;
+      if (vis) {
+        vis.active = true;
+        vis.phase = 'returning';
+        vis.foodId = d.food.id;
+        vis.clientX = x;
+        vis.clientY = y;
+        vis.scale = sc;
+        vis.rotateDeg = rd;
+        vis.opacity = 1;
+        vis.flightT = t;
+      }
 
       if (t >= 1) {
+        if (vis) { vis.active = false; vis.phase = 'idle'; vis.foodId = null; }
         rafRef.current = null;
         dragRef.current = null;
         setActiveDrag(null);
@@ -237,11 +267,27 @@ export function useFoodDrag({
       posRef.current = { x, y };
       xMV.set(x);
       yMV.set(y);
-      scaleMV.set(Math.max(0, startScale * (1 - e)));
-      rotateMV.set(startRotate + e * 18 * spinDir);
-      opacityMV.set(t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28));
+      const sc = Math.max(0, startScale * (1 - e));
+      const rd = startRotate + e * 18 * spinDir;
+      const op = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+      scaleMV.set(sc);
+      rotateMV.set(rd);
+      opacityMV.set(op);
+      const vis = cbRef.current.dragVisualRef?.current;
+      if (vis) {
+        vis.active = true;
+        vis.phase = 'feeding';
+        vis.foodId = d.food.id;
+        vis.clientX = x;
+        vis.clientY = y;
+        vis.scale = sc;
+        vis.rotateDeg = rd;
+        vis.opacity = op;
+        vis.flightT = t;
+      }
 
       if (t >= 1) {
+        if (vis) { vis.active = false; vis.phase = 'idle'; vis.foodId = null; }
         rafRef.current = null;
         dragRef.current = null;
         setActiveDrag(null);
@@ -283,6 +329,8 @@ export function useFoodDrag({
       window.removeEventListener('blur', onBlur);
       stopAnimLoop();
       cbRef.current.isFoodHoveringRef.current = false;
+      const vis = cbRef.current.dragVisualRef?.current;
+      if (vis) { vis.active = false; vis.phase = 'idle'; vis.foodId = null; }
     };
   }, [launchFeedShrink, launchReturnArc, stopAnimLoop, updateHoverAndPointer]);
 
@@ -316,6 +364,19 @@ export function useFoodDrag({
     scaleMV.set(1);
     rotateMV.set(0);
     opacityMV.set(1);
+    const vis = cbRef.current.dragVisualRef?.current;
+    if (vis) {
+      vis.active = true;
+      vis.phase = 'dragging';
+      vis.foodId = food.id;
+      vis.clientX = origin.centerX;
+      vis.clientY = origin.centerY;
+      vis.scale = 1;
+      vis.rotateDeg = 0;
+      vis.opacity = 1;
+      vis.flightT = 0;
+      vis.startDepthT = 0;
+    }
     setActiveDrag(d);
     updateHoverAndPointer(e.clientX, e.clientY);
 

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import { useFoodDrag, type FoodOriginRect } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
+import type { FoodDragVisualRef, KitchenPlateSlotRef, LoadedTray3DState } from '../../utils/kitchenTray3D';
 import { playSound } from '../../utils/sound';
 import type { MouthScreenPos } from '../pet/FreyaModel';
 import { GameIcon } from '../shared/GameIcon';
@@ -15,6 +16,10 @@ interface KitchenFoodTrayProps {
   isFoodHoveringRef: React.MutableRefObject<boolean>;
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
+  dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
+  traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
+  loadedTray3D?: LoadedTray3DState;
+  onTraySlotTopologyChange?: () => void;
   isPetPresent?: boolean;
   hide2DDragGhost?: boolean;
   soundMuted?: boolean;
@@ -31,6 +36,7 @@ interface KitchenFoodTrayProps {
  */
 export function KitchenFoodTray({
   foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+  dragVisualRef, traySlotsRef, loadedTray3D, onTraySlotTopologyChange,
   isPetPresent = true, hide2DDragGhost = false, soundMuted = false,
   onDragFoodChange, onFeed, onBlockedFeed, onOpenFoodStore
 }: KitchenFoodTrayProps) {
@@ -110,6 +116,7 @@ export function KitchenFoodTray({
     isFoodHoveringRef,
     foodPointerRef,
     mouthScreenPosRef,
+    dragVisualRef,
     getPlateIconRect,
     getFoodQty,
     onFeed,
@@ -119,8 +126,8 @@ export function KitchenFoodTray({
   });
 
   useEffect(() => {
-    onDragFoodChange?.(activeDrag?.phase === 'dragging' ? activeDrag.food : null);
-  }, [activeDrag?.food, activeDrag?.phase, onDragFoodChange]);
+    onDragFoodChange?.(activeDrag ? activeDrag.food : null);
+  }, [activeDrag, onDragFoodChange]);
 
   useEffect(() => () => { onDragFoodChange?.(null); }, [onDragFoodChange]);
 
@@ -134,7 +141,7 @@ export function KitchenFoodTray({
     startDrag(food, e);
   }, [isFoodHoveringRef, isPetPresent, onBlockedFeed, startDrag]);
 
-  const hideGhostForGlb = activeDrag?.phase === 'dragging' && hide2DDragGhost;
+  const hideGhostForGlb = Boolean(activeDrag) && hide2DDragGhost;
 
   return (
     <>
@@ -149,6 +156,9 @@ export function KitchenFoodTray({
             refillingIds={refillingIds}
             refillPopSeq={refillPopSeq}
             catchPulse={catchPulse}
+            loadedTray3D={loadedTray3D}
+            traySlotsRef={traySlotsRef}
+            onTraySlotTopologyChange={onTraySlotTopologyChange}
             registerPlateRef={registerPlateRef}
             onStartDrag={handleStartDrag}
             onStepPlate={handleStepPlate}

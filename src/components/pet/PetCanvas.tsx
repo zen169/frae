@@ -6,6 +6,7 @@ import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FeedingEvent, FoodItem, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
+import type { FoodDragVisualRef, KitchenPlateSlotRef, LoadedTray3DState } from '../../utils/kitchenTray3D';
 import { useManilaSky, type ManilaSkyState } from '../../utils/manilaSky';
 import { playSound } from '../../utils/sound';
 import { BathEffects3D } from '../bath/BathEffects3D';
@@ -16,6 +17,7 @@ import { CanvasErrorBoundary } from './CanvasErrorBoundary';
 import { DraggedFood3D } from './DraggedFood3D';
 import { FeedingParticles3D, type MouthWorldPos } from './FeedingParticles3D';
 import { FreyaModel, type MouthScreenPos } from './FreyaModel';
+import { KitchenPlates3D } from './KitchenPlates3D';
 import { MoodEffects3D } from './MoodEffects3D';
 import { Room3D } from './Room3D';
 import { RoomProps3D } from './RoomProps3D';
@@ -56,6 +58,11 @@ interface PetCanvasProps {
   isFoodHoveringRef?: React.MutableRefObject<boolean>;
   foodPointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
+  dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
+  traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
+  trayVersion?: number;
+  showKitchenPlates?: boolean;
+  onLoadedTray3DChange?: (state: LoadedTray3DState) => void;
   draggedFood?: FoodItem | null;
   onDraggedFoodGlbChange?: (loaded: boolean) => void;
   feedingEvent?: FeedingEvent | null;
@@ -100,7 +107,7 @@ function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRo
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, roomWhipRef, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, draggedFood = null, onDraggedFoodGlbChange, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
+  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef, traySlotsRef, trayVersion = 0, showKitchenPlates = false, onLoadedTray3DChange, draggedFood = null, onDraggedFoodGlbChange, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
   onSelectDecorSlot, onClickHouseRadio, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
@@ -191,12 +198,23 @@ export function PetCanvas({
             <DynamicGroundShadow petPoseRef={petPoseRef} visible={!isDecorate && !isBath && toiletPhase !== 'privacy' && showFreyaInRoom} />
             <MoodEffects3D petPoseRef={petPoseRef} needs={needs} isSleeping={isSleeping} visible={!isDecorate && !isBath && toiletPhase === 'idle' && showFreyaInRoom} />
             <FeedingParticles3D visible={activeRoom === 'kitchen' && !isDecorate && !isWardrobe && !isFoodStore && !isBath && toiletPhase === 'idle' && showFreyaInRoom} feedingEvent={feedingEvent} mouthWorldPosRef={mouthWorldPosRef} />
+            {traySlotsRef && (
+              <KitchenPlates3D
+                visible={showKitchenPlates && activeRoom === 'kitchen' && !isFoodStore && !isDecorate && !isWardrobe && !isBath && toiletPhase === 'idle'}
+                traySlotsRef={traySlotsRef}
+                trayVersion={trayVersion}
+                onLoadedTray3DChange={onLoadedTray3DChange}
+              />
+            )}
             {foodPointerRef && isFoodHoveringRef && (
               <DraggedFood3D
                 food={draggedFood}
                 active={activeRoom === 'kitchen' && !isFoodStore && !isDecorate && !isWardrobe && Boolean(draggedFood)}
                 foodPointerRef={foodPointerRef}
                 isFoodHoveringRef={isFoodHoveringRef}
+                mouthScreenPosRef={mouthScreenPosRef}
+                mouthWorldPosRef={mouthWorldPosRef}
+                dragVisualRef={dragVisualRef}
                 onGlbActiveChange={onDraggedFoodGlbChange}
               />
             )}
