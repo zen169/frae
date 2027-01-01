@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 
 export interface GameIconProps {
-  /** Public path to an `.svg` / `.png` icon (e.g. `"/assets/foods/kibble.svg"`). */
+  /** Public path to an `.svg` / `.png` icon (e.g. `"/assets/foods/bone.svg"`). */
   src?: string | null;
   /** Accessible alt text (leave empty for decorative icons). */
   alt?: string;

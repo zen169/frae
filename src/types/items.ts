@@ -1,7 +1,7 @@
 import type { ActiveRoom, NeedKey, RoomSlot, SoundKind, WardrobeSlot } from './game';
 
 export type ShopTab = 'food' | 'decor' | 'clothing';
-export type FoodCategory = 'meals' | 'sweets';
+export type FoodCategory = 'meats' | 'fruits' | 'treats';
 export type ConsumeStyle = 'eat' | 'drink';
 
 export interface FeedingEvent {

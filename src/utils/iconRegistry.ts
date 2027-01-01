@@ -28,15 +28,21 @@ export const GAME_ICONS = {
 } as const;
 
 export const FOOD_ICON_PATHS = {
-  kibble: '/assets/foods/kibble.svg',
-  bone: '/assets/foods/bone.svg',
   salmon: '/assets/foods/salmon.svg',
-  milk: '/assets/foods/milk.svg',
-  apple: '/assets/foods/apple.svg',
+  steak: '/assets/foods/steak.svg',
+  fried_chicken: '/assets/foods/fried_chicken.svg',
+  shrimp: '/assets/foods/shrimp.svg',
+  meatball: '/assets/foods/meatball.svg',
   banana: '/assets/foods/banana.svg',
   strawberry: '/assets/foods/strawberry.svg',
-  pupcup: '/assets/foods/pupcup.svg',
-  pupcake: '/assets/foods/pupcake.svg'
+  watermelon: '/assets/foods/watermelon.svg',
+  blueberry: '/assets/foods/blueberry.svg',
+  carrot: '/assets/foods/carrot.svg',
+  bone: '/assets/foods/bone.svg',
+  star_biscuit: '/assets/foods/star_biscuit.svg',
+  pretzel: '/assets/foods/pretzel.svg',
+  heart_biscuit: '/assets/foods/heart_biscuit.svg',
+  doggy_donut: '/assets/foods/doggy_donut.svg'
 } as const;
 
 export const MINIGAME_ICON_PATHS = {

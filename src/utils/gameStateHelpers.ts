@@ -12,11 +12,13 @@ import { normalizeStreak } from './streakHelpers';
 
 const ROOM_KEYS: readonly ActiveRoom[] = ['house', 'kitchen', 'toilet', 'bedroom'];
 const DEPRECATED_DECOR_SLOTS = new Set<string>(['lights', 'plant', 'windowTheme']);
+const REMOVED_FOOD_IDS = new Set<string>(['kibble', 'milk', 'apple', 'pupcup', 'pupcake']);
 
 function sanitizeFoodInventory(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_FOOD_INVENTORY };
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (REMOVED_FOOD_IDS.has(k)) continue;
     if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(0, Math.floor(v));
   }
   return out;

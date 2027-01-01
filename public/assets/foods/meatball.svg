@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="mbGrad" cx="34%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#C98360"/>
+      <stop offset="52%" stop-color="#8C5239"/>
+      <stop offset="100%" stop-color="#582D1C"/>
+    </radialGradient>
+    <radialGradient id="mbGlow" cx="50%" cy="85%" r="55%">
+      <stop offset="0%" stop-color="#A66547" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#582D1C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="4" fill="#4A2E1E" opacity="0.22"/>
+  <!-- Plump glossy braised meatball -->
+  <circle cx="32" cy="33" r="20.5" fill="url(#mbGrad)" stroke="#4C2617" stroke-width="2.6"/>
+  <!-- Warm bounce-light bottom rim -->
+  <circle cx="32" cy="33" r="19" fill="url(#mbGlow)"/>
+  <!-- Savory browned sear spots & texture dimples -->
+  <g fill="#582B1A" opacity="0.48">
+    <ellipse cx="24" cy="36" rx="3.4" ry="2.2" transform="rotate(-16 24 36)"/>
+    <ellipse cx="39" cy="27" rx="3.8" ry="2.4" transform="rotate(20 39 27)"/>
+    <ellipse cx="35.5" cy="42.5" rx="3.2" ry="1.9" transform="rotate(-10 35.5 42.5)"/>
+    <circle cx="43.5" cy="38" r="1.8"/>
+    <circle cx="29" cy="24" r="1.6"/>
+    <circle cx="19.5" cy="28" r="1.4"/>
+  </g>
+  <!-- Subtle lighter meat highlights -->
+  <g fill="#D19471" opacity="0.42">
+    <circle cx="34.5" cy="32.5" r="2.2"/>
+    <circle cx="27.2" cy="43.5" r="1.7"/>
+    <circle cx="41.5" cy="32.5" r="1.5"/>
+  </g>
+  <!-- Tiny fresh green herb flecks -->
+  <g fill="#6EA653" stroke="#3D612D" stroke-width="0.6">
+    <ellipse cx="28" cy="29.5" rx="2.2" ry="1.1" transform="rotate(-24 28 29.5)"/>
+    <ellipse cx="38.2" cy="36" rx="2.3" ry="1.1" transform="rotate(18 38.2 36)"/>
+    <ellipse cx="31.5" cy="40" rx="1.7" ry="0.9" transform="rotate(34 31.5 40)"/>
+  </g>
+  <!-- Glossy savory glaze arc -->
+  <path d="M18.2 26 C20.2 19.8 26.2 16 32.5 16.2" stroke="#FFEAD9" stroke-width="3.2" stroke-linecap="round" opacity="0.68"/>
+  <circle cx="17.2" cy="31" r="1.8" fill="#FFEAD9" opacity="0.58"/>
+</svg>
+

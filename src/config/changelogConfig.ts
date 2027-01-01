@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.51.0';
+export const APP_VERSION = '0.53.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,28 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.53.0',
+    date: 'Jan 2, 2027',
+    title: 'New 15-Food Menu',
+    highlights: [
+      'New 15-Food Menu: 3 cozy stalls (Meats, Fruits & Veggies, Treats & Bakery) with 11 brand-new standalone foods!',
+      'Added Steak Bite, Crispy Chicken, Cooked Shrimp, Meatball, Watermelon, Blueberry, Carrot, Star Biscuit, Soft Pretzel, Heart Biscuit, and Doggy Donut with cohesive custom cartoon SVG icons',
+      'Organized the Food Store into 3 stalls (3 items top shelf, 2 items bottom shelf) and updated starter pantry, Level Pass unlocks (Lv. 4 Watermelon, Lv. 8 Salmon Fillet, Lv. 9 Doggy Donut), Treat Merge, and Puppy Match',
+      'Retired kibble, milk, apple, pup-cup, and pup-cake safely without affecting existing valid food counts or saved progress'
+    ]
+  },
+  {
+    version: '0.52.0',
+    date: 'Jan 1, 2027',
+    title: 'Smooth Kitchen Carousel',
+    highlights: [
+      'Smooth Kitchen Carousel: Fixed food dragging, enlarged ceramic plates with edge-scaling slide-ins, and added infinite looping!',
+      'Fixed frozen dragging permanently by backing window pointer listeners with stable refs and driving dragged food position, scale, tilt, and opacity solely through Framer Motion MotionValues',
+      'Enlarged ceramic plates (92×94px) and food icons (64px) across a full-width carousel where incoming/outgoing plates smoothly scale between 0.55 and 1.0 past the screen edges',
+      'Added infinite 5-slot modular circular looping when owning 4+ foods with unique virtual keys, centered static mode for 1–3 foods, and smooth anchor-preserving plate collapse'
+    ]
+  },
   {
     version: '0.51.0',
     date: 'Jan 1, 2027',

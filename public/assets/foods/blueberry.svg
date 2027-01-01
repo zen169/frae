@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="bbBack" cx="35%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#9EB2FF"/>
+      <stop offset="52%" stop-color="#5B6FC9"/>
+      <stop offset="100%" stop-color="#35428A"/>
+    </radialGradient>
+    <radialGradient id="bbFront" cx="34%" cy="30%" r="74%">
+      <stop offset="0%" stop-color="#B6C6FF"/>
+      <stop offset="48%" stop-color="#5E75D4"/>
+      <stop offset="100%" stop-color="#33408C"/>
+    </radialGradient>
+    <linearGradient id="bbLeaf" x1="20" y1="10" x2="42" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9FE38E"/>
+      <stop offset="100%" stop-color="#4A9E58"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="20" ry="4" fill="#3B2E4A" opacity="0.2"/>
+  <!-- One tiny cozy leaf tucked behind -->
+  <path
+    d="M31 20 C27 10.5 34 7.5 42.5 10.8 C44.5 16.5 40 22 31 20 Z"
+    fill="url(#bbLeaf)"
+    stroke="#345E38"
+    stroke-width="2.1"
+    stroke-linejoin="round"
+  />
+  <path d="M33.5 18.2 C35.5 15 38 13.5 40.5 12.2" stroke="#3B7A43" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/>
+  <!-- Back overlapping blueberry -->
+  <circle cx="40.5" cy="29.5" r="13.5" fill="url(#bbBack)" stroke="#293168" stroke-width="2.4"/>
+  <!-- Back berry calyx crown -->
+  <ellipse cx="42" cy="21" rx="4.5" ry="2.2" fill="#2A3470" stroke="#1E2452" stroke-width="1.4" transform="rotate(14 42 21)"/>
+  <path d="M33.5 23 C36 20 39 19 41.5 19.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.62"/>
+  <!-- Front plump blueberry -->
+  <circle cx="25.5" cy="36.8" r="15.8" fill="url(#bbFront)" stroke="#293168" stroke-width="2.5"/>
+  <!-- Distinctive scalloped dark-indigo star crown -->
+  <path
+    d="M20.2 26.8 L22.2 23.4 L25.5 25 L28.8 23.4 L30.8 26.8 L28.2 29.2 L22.8 29.2 Z"
+    fill="#293373"
+    stroke="#1D2352"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+  />
+  <ellipse cx="25.5" cy="26.8" rx="3.2" ry="1.4" fill="#1C234D"/>
+  <!-- Soft frosted berry bloom & glossy shine -->
+  <path d="M14.8 33.8 C15.2 29.5 17.5 27.2 19.6 26.2" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.78"/>
+  <circle cx="15" cy="39.2" r="2" fill="#FFFFFF" opacity="0.68"/>
+  <path d="M23.5 48 C29 48.8 34.5 46.5 37.2 41.8" stroke="#97ABFF" stroke-width="1.8" stroke-linecap="round" opacity="0.45"/>
+</svg>
+

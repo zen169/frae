@@ -130,7 +130,7 @@ export const GAME_CONFIG = {
   bathBubbleReward: { hygiene: 8, coins: 0 },
 
   needMeta: [
-    { key: 'hunger' as NeedKey, label: 'Food', iconPath: '/assets/foods/kibble.svg', color: '#F4A261' },
+    { key: 'hunger' as NeedKey, label: 'Food', iconPath: '/assets/foods/bone.svg', color: '#F4A261' },
     { key: 'energy' as NeedKey, label: 'Energy', iconPath: 'lucide:zap', color: '#8B79D9' },
     { key: 'happiness' as NeedKey, label: 'Happy', iconPath: '/assets/icons/heart.svg', color: '#F07D62' },
     { key: 'hygiene' as NeedKey, label: 'Clean', iconPath: 'lucide:droplets', color: '#68B2E8' }

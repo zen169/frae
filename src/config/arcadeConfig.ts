@@ -31,13 +31,13 @@ export const TREAT_MERGE_CONFIG = {
   spawnTwoChance: 0.9, minSwipePx: 22, happiness: 14,
   tileTierBonus: { 64: 2, 128: 4, 256: 7, 512: 10, 1024: 14 } as Record<number, number>,
   tiles: {
-    2: { label: 'Kibble', iconPath: FOOD_ICON_PATHS.kibble, bg: '#FFF7E8', border: '#E8CFB0', text: '#6D4C32' },
-    4: { label: 'Bone', iconPath: FOOD_ICON_PATHS.bone, bg: '#FFEFD1', border: '#E6B97D', text: '#6B4626' },
-    8: { label: 'Apple', iconPath: FOOD_ICON_PATHS.apple, bg: '#FFE2DC', border: '#E79A8B', text: '#8C3629' },
-    16: { label: 'Milk', iconPath: FOOD_ICON_PATHS.milk, bg: '#E6F5FF', border: '#8EC4E6', text: '#265E82' },
-    32: { label: 'Pup-Cup', iconPath: FOOD_ICON_PATHS.pupcup, bg: '#FFE8F2', border: '#E89DC0', text: '#8A335C' },
+    2: { label: 'Carrot', iconPath: FOOD_ICON_PATHS.carrot, bg: '#FFF1E3', border: '#EBB17A', text: '#874615' },
+    4: { label: 'Blueberry', iconPath: FOOD_ICON_PATHS.blueberry, bg: '#EAEFFF', border: '#99A8E3', text: '#2D3C82' },
+    8: { label: 'Banana', iconPath: FOOD_ICON_PATHS.banana, bg: '#FFF8D6', border: '#E8C966', text: '#75540E' },
+    16: { label: 'Bone', iconPath: FOOD_ICON_PATHS.bone, bg: '#FFEFD1', border: '#E6B97D', text: '#6B4626' },
+    32: { label: 'Donut', iconPath: FOOD_ICON_PATHS.doggy_donut, bg: '#FFE6F0', border: '#E896B8', text: '#8A2F58' },
     64: { label: 'Salmon', iconPath: FOOD_ICON_PATHS.salmon, bg: '#FFE4D0', border: '#EB9D68', text: '#8A441A' },
-    128: { label: 'Pup-Cake', iconPath: FOOD_ICON_PATHS.pupcake, bg: '#EFE7FF', border: '#AE97E8', text: '#4C368A' },
+    128: { label: 'Steak', iconPath: FOOD_ICON_PATHS.steak, bg: '#F7E3DF', border: '#C98273', text: '#6E2B1E' },
     256: { label: 'Collar', iconPath: GAME_ICONS.wardrobeCollar, bg: '#FFD8E6', border: '#E0799F', text: '#852449' },
     512: { label: 'Crown', iconPath: GAME_ICONS.crown, bg: '#FFF0B3', border: '#E5AE30', text: '#7A5208' },
     1024: { label: 'Trophy', iconPath: GAME_ICONS.trophy, bg: '#FFE38A', border: '#D49117', text: '#613D00' }
@@ -87,7 +87,7 @@ export const PUPPY_MATCH_CONFIG = {
     { id: 'bone', label: 'Bone', iconPath: FOOD_ICON_PATHS.bone },
     { id: 'teddy', label: 'Teddy', iconPath: MINIGAME_ICON_PATHS.teddy },
     { id: 'crown', label: 'Crown', iconPath: GAME_ICONS.crown },
-    { id: 'milk', label: 'Milk', iconPath: FOOD_ICON_PATHS.milk },
+    { id: 'doggy_donut', label: 'Donut', iconPath: FOOD_ICON_PATHS.doggy_donut },
     { id: 'strawberry', label: 'Strawberry', iconPath: FOOD_ICON_PATHS.strawberry },
     { id: 'ball', label: 'Ball', iconPath: MINIGAME_ICON_PATHS.ball },
     { id: 'bathtub', label: 'Bathtub', iconPath: MINIGAME_ICON_PATHS.bathtubMini }

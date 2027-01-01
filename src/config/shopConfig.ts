@@ -5,15 +5,16 @@ import { getAllCatalogOutfitItems } from '../utils/outfitCatalog';
 
 /** Starter food pantry stash granted once on new game or v4 -> v5 migration. */
 export const DEFAULT_FOOD_INVENTORY: Record<string, number> = {
-  kibble: 3,
-  bone: 1
+  bone: 3,
+  carrot: 2
 };
 
 export const KITCHEN_PANTRY_PAGE_SIZE = 3;
 
 export const FOOD_STORE_CATEGORIES: readonly FoodStoreCategoryDef[] = [
-  { id: 'meals', label: 'MEALS & TREATS' },
-  { id: 'sweets', label: 'FRUITS & SWEETS' }
+  { id: 'meats', label: 'MEATS & PROTEIN' },
+  { id: 'fruits', label: 'FRUITS & VEGGIES' },
+  { id: 'treats', label: 'TREATS & BAKERY' }
 ];
 
 export const FOOD_STORE_SHELF_COUNT = 2;
@@ -27,7 +28,7 @@ export const ROOM_DECOR_TABS: readonly { id: ActiveRoom; label: string; iconPath
 
 /**
  * Consumable foods moved into `src/data/foodsCatalog.json` (with custom 2D icon & 3D `.glb` support).
- * All 9 original food IDs are preserved intact.
+ * All 15 standalone foods live in `src/data/foodsCatalog.json` across 3 stalls (`meats`, `fruits`, `treats`).
  */
 export const FOOD_ITEMS: FoodItem[] = CATALOG_FOOD_ITEMS;
 

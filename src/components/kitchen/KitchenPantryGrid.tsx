@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
@@ -6,7 +6,12 @@ import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveFoodDrag } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
 import { FOOD_ITEMS } from '../../utils/foodCatalog';
-import { KitchenCeramicPlate, type PlateCatchPulse, type PlateStepPulse } from './KitchenCeramicPlate';
+import {
+  CeramicPlateGraphic,
+  KitchenCeramicPlate,
+  type PlateCatchPulse,
+  type PlateStepPulse
+} from './KitchenCeramicPlate';
 
 interface KitchenPantryGridProps {
   foodInventory: Record<string, number>;
@@ -14,16 +19,26 @@ interface KitchenPantryGridProps {
   refillingIds: readonly string[];
   refillPopSeq: Record<string, number>;
   catchPulse: PlateCatchPulse | null;
-  registerPlateRef: (foodId: string, el: HTMLButtonElement | null) => void;
+  registerPlateRef: (foodId: string, el: HTMLButtonElement | null, matchEl?: HTMLButtonElement | null) => void;
   onStartDrag: (food: FoodItem, e: React.PointerEvent<HTMLButtonElement>) => void;
   onStepPlate?: () => void;
   onOpenFoodStore: () => void;
 }
 
+interface ExitingLoopGhost {
+  key: number;
+  food: FoodItem;
+  x: number;
+}
+
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+const LOOP_OFFSETS = [-2, -1, 0, 1, 2] as const;
+
 /**
- * One-plate-at-a-time sliding Kitchen ceramic-plate carousel (up to 3 visible).
- * Smoothly collapses & slides remaining plates together when a food runs out,
- * shows only the glossy Cart button once the exit animation clears on an empty pantry.
+ * Full-width ceramic-plate carousel:
+ * - `>3` foods: infinite 5-slot circular loop with off-screen edge shrink/grow (`0.55 <-> 1.0`).
+ * - `1-3` foods: centered static layout with `AnimatePresence` gap-collapse and no wrap duplicates.
+ * - Empty pantry: single glossy Cart button after the last plate finishes exiting.
  */
 export function KitchenPantryGrid({
   foodInventory, activeDrag, refillingIds, refillPopSeq, catchPulse,
@@ -34,26 +49,64 @@ export function KitchenPantryGrid({
   const cozy = THEME_CONFIG.cozyPalette;
   const hud = THEME_CONFIG.hud;
 
-  const ownedFoods = FOOD_ITEMS.filter((f) => (foodInventory[f.id] ?? 0) > 0);
-  const maxStart = Math.max(0, ownedFoods.length - tcfg.visiblePlates);
-  const [startIndex, setStartIndex] = useState(0);
+  const ownedFoods = useMemo(
+    () => FOOD_ITEMS.filter((f) => (foodInventory[f.id] ?? 0) > 0),
+    [foodInventory]
+  );
+  const isLooping = ownedFoods.length > tcfg.visiblePlates;
+
+  const [centerSlot, setCenterSlot] = useState(0);
+  const [phaseShift, setPhaseShift] = useState(0);
   const [stepPulse, setStepPulse] = useState<PlateStepPulse>({ dir: 1, seq: 0 });
   const [showEmptyCart, setShowEmptyCart] = useState(() => ownedFoods.length === 0);
+  const [exitingGhost, setExitingGhost] = useState<ExitingLoopGhost | null>(null);
+
   const swipeStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const prevStateRef = useRef({ foods: ownedFoods, centerSlot, phaseShift });
+  const ghostSeqRef = useRef(1);
+  const ghostTimerRef = useRef<number | null>(null);
 
-  const safeStart = Math.min(startIndex, maxStart);
-  const showArrows = ownedFoods.length > tcfg.visiblePlates;
-  const pitchPx = tcfg.plateWidthPx + tcfg.plateGapPx;
-  const trackViewportWidth = tcfg.visiblePlates * tcfg.plateWidthPx + (tcfg.visiblePlates - 1) * tcfg.plateGapPx;
-  const padXPx = 8;
-  const trackX = ownedFoods.length > tcfg.visiblePlates ? -safeStart * pitchPx : 0;
+  useEffect(() => () => {
+    if (ghostTimerRef.current !== null) window.clearTimeout(ghostTimerRef.current);
+  }, []);
 
-  // Keep startIndex clamped smoothly whenever plates vanish so the tray never shows an empty gap.
+  // Cancel any pending tray swipe immediately when a food drag becomes active.
   useEffect(() => {
-    setStartIndex((prev) => (prev > maxStart ? maxStart : prev));
-  }, [maxStart]);
+    if (activeDrag?.phase === 'dragging') swipeStartRef.current = null;
+  }, [activeDrag?.phase]);
 
-  // Let the final empty plate finish shrinking out before popping in the glossy Cart button.
+  // Preserve visual anchor on food removal in loop mode & briefly animate the empty plate shrinking out.
+  useEffect(() => {
+    const prev = prevStateRef.current;
+    prevStateRef.current = { foods: ownedFoods, centerSlot, phaseShift };
+    if (ownedFoods.length >= prev.foods.length || prev.foods.length <= tcfg.visiblePlates) return;
+
+    const removed = prev.foods.find((pf) => !ownedFoods.some((of) => of.id === pf.id));
+    if (removed) {
+      for (const rel of [-1, 0, 1] as const) {
+        const idx = mod(prev.centerSlot + rel + prev.phaseShift, prev.foods.length);
+        if (prev.foods[idx]?.id === removed.id) {
+          if (ghostTimerRef.current !== null) window.clearTimeout(ghostTimerRef.current);
+          setExitingGhost({ key: ghostSeqRef.current++, food: removed, x: rel * tcfg.sideOffsetPx });
+          ghostTimerRef.current = window.setTimeout(() => {
+            ghostTimerRef.current = null;
+            setExitingGhost(null);
+          }, 280);
+          break;
+        }
+      }
+    }
+
+    if (ownedFoods.length > tcfg.visiblePlates) {
+      const prevAnchor = prev.foods[mod(prev.centerSlot + prev.phaseShift, prev.foods.length)];
+      const keptIdx = prevAnchor ? ownedFoods.findIndex((f) => f.id === prevAnchor.id) : -1;
+      const targetIdx = keptIdx >= 0 ? keptIdx : mod(prev.centerSlot + prev.phaseShift, ownedFoods.length);
+      setPhaseShift(targetIdx - mod(prev.centerSlot, ownedFoods.length));
+    } else if (phaseShift !== 0) {
+      setPhaseShift(0);
+    }
+  }, [centerSlot, ownedFoods, phaseShift, tcfg.sideOffsetPx, tcfg.visiblePlates]);
+
   useEffect(() => {
     if (ownedFoods.length > 0) {
       setShowEmptyCart(false);
@@ -64,35 +117,50 @@ export function KitchenPantryGrid({
   }, [ownedFoods.length, tcfg.emptyCartDelayMs]);
 
   const stepBy = useCallback((dir: 1 | -1) => {
-    const next = Math.max(0, Math.min(maxStart, safeStart + dir));
-    if (next === safeStart) return;
-    setStartIndex(next);
+    if (!isLooping) return;
+    setCenterSlot((prev) => prev + dir);
     setStepPulse((p) => ({ dir, seq: p.seq + 1 }));
     onStepPlate?.();
-  }, [maxStart, onStepPlate, safeStart]);
+  }, [isLooping, onStepPlate]);
+
+  const stepByRef = useRef(stepBy);
+  stepByRef.current = stepBy;
+  const activeDragPhaseRef = useRef(activeDrag?.phase ?? null);
+  activeDragPhaseRef.current = activeDrag?.phase ?? null;
+
+  // Window pointerup/cancel for tray swipes so releases outside the tray bar never get stuck.
+  useEffect(() => {
+    const onWinUp = (e: PointerEvent) => {
+      const start = swipeStartRef.current;
+      if (!start || start.id !== e.pointerId) return;
+      swipeStartRef.current = null;
+      if (activeDragPhaseRef.current === 'dragging') return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (Math.abs(dx) >= tcfg.swipeThresholdPx && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        stepByRef.current(dx < 0 ? 1 : -1);
+      }
+    };
+    const onWinCancel = (e: PointerEvent) => {
+      if (swipeStartRef.current?.id === e.pointerId) swipeStartRef.current = null;
+    };
+    window.addEventListener('pointerup', onWinUp);
+    window.addEventListener('pointercancel', onWinCancel);
+    return () => {
+      window.removeEventListener('pointerup', onWinUp);
+      window.removeEventListener('pointercancel', onWinCancel);
+    };
+  }, [tcfg.swipeThresholdPx]);
 
   const handleTrayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!showArrows) return;
-    if ((e.target as HTMLElement).closest('[data-plate-btn="true"]')) return;
+    if (!isLooping || activeDrag?.phase === 'dragging') return;
+    if ((e.target as HTMLElement).closest('[data-plate-btn="true"], [data-carousel-arrow="true"]')) return;
     swipeStartRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
 
-  const handleTrayPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const start = swipeStartRef.current;
-    if (!start || start.id !== e.pointerId) return;
-    swipeStartRef.current = null;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    if (Math.abs(dx) >= tcfg.swipeThresholdPx && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      stepBy(dx < 0 ? 1 : -1);
-    }
-  };
-
-  const cancelSwipe = () => { swipeStartRef.current = null; };
-
   if (showEmptyCart) {
     return (
-      <div className="flex w-full items-center justify-center">
+      <div className="flex w-full items-center justify-center pb-2">
         <motion.button
           type="button"
           initial={{ scale: 0.45, opacity: 0 }}
@@ -100,11 +168,11 @@ export function KitchenPantryGrid({
           transition={{ type: 'spring', stiffness: 410, damping: 20, mass: 0.78 }}
           onClick={onOpenFoodStore}
           aria-label="Open food store"
-          className="glossy-circle flex h-[54px] w-[54px] items-center justify-center hover:brightness-105"
+          className="glossy-circle flex h-[58px] w-[58px] items-center justify-center hover:brightness-105"
           style={{ background: g.shopBg }}
         >
           <span className="glossy-sheen" />
-          <ShoppingCart className="game-icon-shadow relative z-10 h-[25px] w-[25px]" style={{ color: cozy.cream }} strokeWidth={2.2} />
+          <ShoppingCart className="game-icon-shadow relative z-10 h-[26px] w-[26px]" style={{ color: cozy.cream }} strokeWidth={2.2} />
         </motion.button>
       </div>
     );
@@ -112,92 +180,149 @@ export function KitchenPantryGrid({
 
   return (
     <div
-      className="flex touch-none items-end justify-center gap-1"
+      className="relative w-full touch-none overflow-hidden pt-[28px] pb-[10px]"
       onPointerDown={handleTrayPointerDown}
-      onPointerUp={handleTrayPointerUp}
-      onPointerCancel={cancelSwipe}
-      onPointerLeave={cancelSwipe}
     >
-      <AnimatePresence initial={false}>
-        {showArrows && (
-          <motion.button
-            key="prev-plate"
-            type="button"
-            aria-label="Previous food plate"
-            disabled={safeStart <= 0}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: safeStart <= 0 ? 0.35 : 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.6 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => stepBy(-1)}
-            className="glossy-circle mb-[10px] flex h-[34px] w-[34px] shrink-0 items-center justify-center disabled:cursor-default"
-            style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
+      <div className="relative w-full" style={{ height: `${tcfg.plateHeightPx}px` }}>
+        {/* Left/right wrappers hold `absolute` so `.glossy-circle` (`position: relative`) never breaks alignment */}
+        <AnimatePresence initial={false}>
+          {isLooping && (
+            <motion.div
+              key="prev-plate"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 0.96, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ duration: 0.18 }}
+              className="pointer-events-auto absolute left-2 top-1/2 z-30 -translate-y-1/2"
+            >
+              <button
+                data-carousel-arrow="true"
+                type="button"
+                aria-label="Previous food plate"
+                onClick={() => stepBy(-1)}
+                className="glossy-circle flex h-[34px] w-[34px] items-center justify-center hover:brightness-105"
+                style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
+              >
+                <ChevronLeft className="h-[19px] w-[19px]" strokeWidth={2.8} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {isLooping ? (
+          LOOP_OFFSETS.map((rel) => {
+            const slotIdx = centerSlot + rel;
+            const food = ownedFoods[mod(slotIdx + phaseShift, ownedFoods.length)];
+            const absRel = Math.abs(rel);
+            const x = rel === 0 ? 0 : Math.sign(rel) * (absRel === 1 ? tcfg.sideOffsetPx : tcfg.offscreenOffsetPx);
+            const isVisible = absRel <= 1;
+            const qty = foodInventory[food.id] ?? 0;
+            const isHeldOrReturning = Boolean(
+              activeDrag && activeDrag.food.id === food.id && (activeDrag.phase === 'dragging' || activeDrag.phase === 'returning')
+            );
+            const isRefilling = refillingIds.includes(food.id);
+            const displayQty = isHeldOrReturning ? Math.max(0, qty - 1) : qty;
+
+            return (
+              <KitchenCeramicPlate
+                key={`loop-${slotIdx}`}
+                food={food}
+                displayQty={displayQty}
+                isFoodHidden={isHeldOrReturning || isRefilling}
+                isRefOwner={isVisible}
+                isInteractive={isVisible}
+                refillPopSeq={refillPopSeq[food.id] ?? 0}
+                stepPulse={stepPulse}
+                catchPulse={catchPulse}
+                loopPose={{
+                  x,
+                  scale: isVisible ? 1 : tcfg.edgeScale,
+                  opacity: isVisible ? 1 : tcfg.edgeOpacity
+                }}
+                registerPlateRef={registerPlateRef}
+                onStartDrag={onStartDrag}
+              />
+            );
+          })
+        ) : (
+          <div
+            className="flex h-full w-full items-end justify-center"
+            style={{ gap: `${tcfg.plateGapPx}px` }}
           >
-            <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={2.7} />
-          </motion.button>
+            <AnimatePresence mode="popLayout" initial={false}>
+              {ownedFoods.map((food) => {
+                const qty = foodInventory[food.id] ?? 0;
+                const isHeldOrReturning = Boolean(
+                  activeDrag && activeDrag.food.id === food.id && (activeDrag.phase === 'dragging' || activeDrag.phase === 'returning')
+                );
+                const isRefilling = refillingIds.includes(food.id);
+                const displayQty = isHeldOrReturning ? Math.max(0, qty - 1) : qty;
+
+                return (
+                  <KitchenCeramicPlate
+                    key={food.id}
+                    food={food}
+                    displayQty={displayQty}
+                    isFoodHidden={isHeldOrReturning || isRefilling}
+                    isRefOwner
+                    isInteractive
+                    refillPopSeq={refillPopSeq[food.id] ?? 0}
+                    stepPulse={stepPulse}
+                    catchPulse={catchPulse}
+                    registerPlateRef={registerPlateRef}
+                    onStartDrag={onStartDrag}
+                  />
+                );
+              })}
+            </AnimatePresence>
+          </div>
         )}
-      </AnimatePresence>
 
-      {/* Horizontal clip viewport keeps vertical headspace clear for wobble, badge & refill bounce */}
-      <div
-        className="pointer-events-none relative overflow-x-clip overflow-y-visible pt-[22px] pb-[6px]"
-        style={{ width: `${trackViewportWidth + padXPx * 2}px`, paddingLeft: `${padXPx}px`, paddingRight: `${padXPx}px` }}
-      >
-        <motion.div
-          animate={{ x: trackX }}
-          transition={{ type: 'spring', stiffness: 315, damping: 27, mass: 0.86 }}
-          className={`pointer-events-auto relative flex items-end ${
-            ownedFoods.length <= tcfg.visiblePlates ? 'justify-center' : 'justify-start'
-          }`}
-          style={{ width: `${trackViewportWidth}px`, minHeight: `${tcfg.plateHeightPx}px`, gap: `${tcfg.plateGapPx}px` }}
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {ownedFoods.map((food) => {
-              const qty = foodInventory[food.id] ?? 0;
-              const isHeldOrReturning = Boolean(
-                activeDrag && activeDrag.food.id === food.id && (activeDrag.phase === 'dragging' || activeDrag.phase === 'returning')
-              );
-              const isRefilling = refillingIds.includes(food.id);
-              const isFoodHidden = isHeldOrReturning || isRefilling;
-              const displayQty = isHeldOrReturning ? Math.max(0, qty - 1) : qty;
+        {/* Brief shrink-out overlay when the last copy of a looped food hits zero */}
+        <AnimatePresence>
+          {exitingGhost && (
+            <motion.div
+              key={`exit-${exitingGhost.key}`}
+              initial={{ x: exitingGhost.x, scale: 1, opacity: 1, y: 0 }}
+              animate={{ x: exitingGhost.x, scale: 0.3, opacity: 0, y: 14 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.24, ease: 'easeIn' }}
+              className="pointer-events-none absolute bottom-0 left-1/2 z-10 flex flex-col items-center justify-end"
+              style={{
+                width: `${tcfg.plateWidthPx}px`,
+                height: `${tcfg.plateHeightPx}px`,
+                marginLeft: `${-tcfg.plateWidthPx / 2}px`
+              }}
+            >
+              <CeramicPlateGraphic food={exitingGhost.food} displayQty={0} showBadge={false} />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-              return (
-                <KitchenCeramicPlate
-                  key={food.id}
-                  food={food}
-                  displayQty={displayQty}
-                  isFoodHidden={isFoodHidden}
-                  refillPopSeq={refillPopSeq[food.id] ?? 0}
-                  stepPulse={stepPulse}
-                  catchPulse={catchPulse}
-                  registerPlateRef={registerPlateRef}
-                  onStartDrag={onStartDrag}
-                />
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
+        <AnimatePresence initial={false}>
+          {isLooping && (
+            <motion.div
+              key="next-plate"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 0.96, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ duration: 0.18 }}
+              className="pointer-events-auto absolute right-2 top-1/2 z-30 -translate-y-1/2"
+            >
+              <button
+                data-carousel-arrow="true"
+                type="button"
+                aria-label="Next food plate"
+                onClick={() => stepBy(1)}
+                className="glossy-circle flex h-[34px] w-[34px] items-center justify-center hover:brightness-105"
+                style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
+              >
+                <ChevronRight className="h-[19px] w-[19px]" strokeWidth={2.8} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-
-      <AnimatePresence initial={false}>
-        {showArrows && (
-          <motion.button
-            key="next-plate"
-            type="button"
-            aria-label="Next food plate"
-            disabled={safeStart >= maxStart}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: safeStart >= maxStart ? 0.35 : 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.6 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => stepBy(1)}
-            className="glossy-circle mb-[10px] flex h-[34px] w-[34px] shrink-0 items-center justify-center disabled:cursor-default"
-            style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
-          >
-            <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2.7} />
-          </motion.button>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="carrotBody" x1="14" y1="22" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFBB6E"/>
+      <stop offset="48%" stop-color="#F28430"/>
+      <stop offset="100%" stop-color="#C95916"/>
+    </linearGradient>
+    <linearGradient id="carrotLeaf" x1="36" y1="6" x2="58" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9BE388"/>
+      <stop offset="100%" stop-color="#489E52"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="54" rx="17" ry="3.8" fill="#4A2E1E" opacity="0.18"/>
+  <g transform="rotate(4 32 32)">
+    <!-- Lush feathery green carrot tops -->
+    <path
+      d="M41 21 C41 13.5 45.2 7 50.5 7.5 C52.2 12 48.8 18 44 21.5 Z"
+      fill="url(#carrotLeaf)"
+      stroke="#316136"
+      stroke-width="2.1"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M43 22 C48.5 15.5 55.5 14 57 18.8 C55 23.5 49 25 43.5 24 Z"
+      fill="url(#carrotLeaf)"
+      stroke="#316136"
+      stroke-width="2.1"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M40 20 C35.5 14.5 34.5 9.8 39 8.2 C42.8 10.2 43.5 15.8 42 20.5 Z"
+      fill="url(#carrotLeaf)"
+      stroke="#316136"
+      stroke-width="2.1"
+      stroke-linejoin="round"
+    />
+    <!-- Crisp plump tapered orange carrot -->
+    <path
+      d="M36 16.2 C40 13.2 46.8 17.8 48.2 22.8 C49.5 27.6 46.2 31.8 41.2 35.5 L18.5 51.8 C14.8 54.4 10.8 51.2 12.8 46.8 L27 25.2 C29.8 20.8 32.5 18.8 36 16.2 Z"
+      fill="url(#carrotBody)"
+      stroke="#6B3314"
+      stroke-width="2.5"
+      stroke-linejoin="round"
+    />
+    <!-- Classic horizontal ridge lines -->
+    <g stroke="#B84B12" stroke-width="2" stroke-linecap="round" opacity="0.65">
+      <path d="M31.5 21 C34.5 22.8 37.2 25.5 39.2 28.5"/>
+      <path d="M27.8 32.5 C30 33.8 31.8 35.6 33.2 37.5"/>
+      <path d="M21 38 C22.5 39 24.2 40.6 25.4 42.2"/>
+      <path d="M17 45 C18 45.8 19 46.8 19.6 47.6"/>
+    </g>
+    <!-- Glossy sunlit top-left highlight -->
+    <path d="M34.2 20.2 C30 23.5 24 31.2 18.8 40.5" stroke="#FFF2D6" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+  </g>
+</svg>
+

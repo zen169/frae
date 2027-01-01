@@ -40,7 +40,7 @@ export const DECORATE_CONFIG = {
         { slot: 'wallpaper', label: 'Wallpaper', iconPath: '/assets/icons/decor_wallpaper.svg', position: [0.12, 2.52, -2.02] },
         { slot: 'fridge', label: 'Fridge', iconPath: 'lucide:fridge', position: [-1.08, 1.78, -1.28] },
         { slot: 'table', label: 'Table', iconPath: 'lucide:utensils', position: [0.98, 1.24, -1.32] },
-        { slot: 'bowls', label: 'Bowls', iconPath: '/assets/foods/kibble.svg', position: [0.7, 0.34, 0.14] },
+        { slot: 'bowls', label: 'Bowls', iconPath: '/assets/foods/bone.svg', position: [0.7, 0.34, 0.14] },
         { slot: 'rug', label: 'Rug', iconPath: '/assets/icons/decor_furniture.svg', position: [-0.08, 0.24, 0.22] },
         { slot: 'floor', label: 'Floor', iconPath: '/assets/icons/decor_floor.svg', position: [1.04, 0.24, 0.72] }
       ]

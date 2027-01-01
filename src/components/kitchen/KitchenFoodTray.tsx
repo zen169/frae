@@ -25,16 +25,16 @@ interface KitchenFoodTrayProps {
 }
 
 /**
- * Floating Kitchen ceramic-plate carousel & smooth zero-cut drag-to-feed overlay.
- * Preserves live mouth-only drop detection, optional 3D `.glb` drag previews (`DraggedFood3D`),
- * curved return-to-plate catch shakes, shrink-to-mouth feeding, and sleeping guards.
+ * Full-width floating Kitchen ceramic-plate carousel & smooth zero-cut drag-to-feed overlay.
+ * Drives the floating food solely via Framer Motion MotionValues (zero transform conflicts),
+ * preserving live mouth-only drop detection, 3D `.glb` previews (`DraggedFood3D`), and sleep guards.
  */
 export function KitchenFoodTray({
   foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
   isPetPresent = true, hide2DDragGhost = false, soundMuted = false,
   onDragFoodChange, onFeed, onBlockedFeed, onOpenFoodStore
 }: KitchenFoodTrayProps) {
-  const plateRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
+  const plateRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const refillTimersRef = useRef<Map<string, number>>(new Map());
   const inventoryRef = useRef(foodInventory);
   inventoryRef.current = foodInventory;
@@ -50,9 +50,12 @@ export function KitchenFoodTray({
     refillTimersRef.current.clear();
   }, []);
 
-  const registerPlateRef = useCallback((foodId: string, el: HTMLButtonElement | null) => {
-    if (el) plateRefs.current.set(foodId, el);
-    else plateRefs.current.delete(foodId);
+  const registerPlateRef = useCallback((foodId: string, el: HTMLButtonElement | null, matchEl?: HTMLButtonElement | null) => {
+    if (el) {
+      plateRefs.current.set(foodId, el);
+    } else if (!matchEl || plateRefs.current.get(foodId) === matchEl) {
+      plateRefs.current.delete(foodId);
+    }
   }, []);
 
   const getPlateIconRect = useCallback((foodId: string): FoodOriginRect | null => {
@@ -102,7 +105,7 @@ export function KitchenFoodTray({
     playSound('card_flip', soundMutedRef.current);
   }, []);
 
-  const { activeDrag, ghostRef, scaleMV, rotateMV, opacityMV, startDrag } = useFoodDrag({
+  const { activeDrag, xMV, yMV, scaleMV, rotateMV, opacityMV, startDrag } = useFoodDrag({
     frameRef,
     isFoodHoveringRef,
     foodPointerRef,
@@ -115,7 +118,6 @@ export function KitchenFoodTray({
     onCancelRefill: cancelRefill
   });
 
-  // Notify PetCanvas / DraggedFood3D only while actively held (2D ghost takes over for flight arcs).
   useEffect(() => {
     onDragFoodChange?.(activeDrag?.phase === 'dragging' ? activeDrag.food : null);
   }, [activeDrag?.food, activeDrag?.phase, onDragFoodChange]);
@@ -137,10 +139,10 @@ export function KitchenFoodTray({
   return (
     <>
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] z-20 px-2"
+        className="pointer-events-none absolute inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-20"
         aria-label="Kitchen pantry"
       >
-        <div className="pointer-events-auto mx-auto flex w-fit max-w-[368px] items-end justify-center">
+        <div className="pointer-events-auto w-full">
           <KitchenPantryGrid
             foodInventory={foodInventory}
             activeDrag={activeDrag}
@@ -155,26 +157,28 @@ export function KitchenFoodTray({
         </div>
       </div>
 
-      {/* Zero-cut floating food spawned at exact resting plate rect & size; hidden when a 3D `.glb` renders */}
+      {/* MotionValue-only positioning & scaling (zero competing style/animate transforms) */}
       {activeDrag && (
-        <div
-          ref={ghostRef}
+        <motion.div
           className={`pointer-events-none fixed left-0 top-0 z-50 flex items-center justify-center will-change-transform ${
             hideGhostForGlb ? 'opacity-0' : 'opacity-100'
           }`}
           style={{
+            x: xMV,
+            y: yMV,
             width: `${activeDrag.origin.sizePx}px`,
             height: `${activeDrag.origin.sizePx}px`,
-            transform: `translate3d(${activeDrag.origin.centerX}px, ${activeDrag.origin.centerY}px, 0) translate(-50%, -50%)`
+            marginLeft: `${-activeDrag.origin.sizePx / 2}px`,
+            marginTop: `${-activeDrag.origin.sizePx / 2}px`
           }}
         >
           <motion.span
             style={{ scale: scaleMV, rotate: rotateMV, opacity: opacityMV, transformOrigin: '50% 50%' }}
-            className="inline-flex h-full w-full items-center justify-center drop-shadow-[0_10px_14px_rgba(51,34,25,0.42)]"
+            className="inline-flex h-full w-full items-center justify-center drop-shadow-[0_12px_16px_rgba(51,34,25,0.44)]"
           >
             <GameIcon src={activeDrag.food.iconPath} size={activeDrag.origin.sizePx} />
           </motion.span>
-        </div>
+        </motion.div>
       )}
     </>
   );

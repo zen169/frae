@@ -9,15 +9,21 @@ import { GameIcon } from '../shared/GameIcon';
 type DisplayKind = 'bowl' | 'plate' | 'crate' | 'pedestal';
 
 const DISPLAY_BY_FOOD: Record<string, DisplayKind> = {
-  milk: 'plate',
-  kibble: 'bowl',
-  bone: 'crate',
   salmon: 'plate',
-  apple: 'crate',
+  steak: 'plate',
+  fried_chicken: 'bowl',
+  shrimp: 'plate',
+  meatball: 'bowl',
   banana: 'crate',
   strawberry: 'bowl',
-  pupcup: 'pedestal',
-  pupcake: 'pedestal'
+  watermelon: 'plate',
+  blueberry: 'bowl',
+  carrot: 'crate',
+  bone: 'crate',
+  star_biscuit: 'pedestal',
+  pretzel: 'plate',
+  heart_biscuit: 'pedestal',
+  doggy_donut: 'pedestal'
 };
 
 const FALLBACK_DISPLAYS: readonly DisplayKind[] = ['bowl', 'plate', 'crate'];

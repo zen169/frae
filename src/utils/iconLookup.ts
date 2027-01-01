@@ -28,7 +28,7 @@ export type LucideIconToken =
 export function resolveActivityIcon(kind: ActivityKind, iconPath?: string | null): string {
   if (iconPath && (iconPath.startsWith('/') || iconPath.startsWith('lucide:'))) return iconPath;
   switch (kind) {
-    case 'feed': return FOOD_ICON_PATHS.kibble;
+    case 'feed': return FOOD_ICON_PATHS.bone;
     case 'pet': return GAME_ICONS.paw;
     case 'bath': return 'lucide:droplets';
     case 'potty': return 'lucide:droplets';
@@ -57,7 +57,7 @@ export function resolveSlotIcon(slot: string): string {
     case 'radio': return 'lucide:radio';
     case 'fridge': return 'lucide:fridge';
     case 'table': return 'lucide:utensils';
-    case 'bowls': return FOOD_ICON_PATHS.kibble;
+    case 'bowls': return FOOD_ICON_PATHS.bone;
     case 'shower': return 'lucide:shower';
     case 'bathtub': return 'lucide:bath';
     case 'toilet': return 'lucide:droplets';
