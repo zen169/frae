@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.53.0';
+export const APP_VERSION = '0.54.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.54.0',
+    date: 'Jan 2, 2027',
+    title: '3D Clay Foods',
+    highlights: [
+      '3D Clay Foods: All 15 standalone treats now appear in crisp smooth 3D when dragged to Freya!',
+      'Modeled all 15 stylized matte-clay foods in Blender (bone, star biscuit, pretzel, heart biscuit, doggy donut, banana, strawberry, watermelon, blueberry, carrot, salmon, steak, crispy chicken, shrimp, and meatball) with flat solid Principled BSDF materials and zero PNG textures',
+      'Exported tiny centered normalized .glb files (~13–32 KB each, 343 KB total) wired into foodsCatalog.json with balanced drag scales and smooth 2D-to-3D handoff',
+      'Protected cached food geometry/material clones across repeated drags for stall-free 60fps mobile feeding'
+    ]
+  },
   {
     version: '0.53.0',
     date: 'Jan 2, 2027',

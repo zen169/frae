@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector3, type Group, type Object3D } from 'three';
 import type { FoodItem } from '../../types/game';
-import { disposeObject3D, loadOptionalGlb } from '../../utils/customAssetLoader';
+import { loadOptionalGlb } from '../../utils/customAssetLoader';
 
 interface DraggedFood3DProps {
   food: FoodItem | null;
@@ -36,7 +36,6 @@ export function DraggedFood3D({
 
   useEffect(() => {
     let alive = true;
-    let mounted: Object3D | null = null;
     snappedRef.current = false;
     if (!glbPath) {
       setLoadedModel(null);
@@ -44,18 +43,14 @@ export function DraggedFood3D({
       return undefined;
     }
     void loadOptionalGlb(glbPath, `Food3D_${food?.id ?? 'item'}`).then((obj) => {
-      if (!alive) {
-        if (obj) disposeObject3D(obj);
-        return;
-      }
-      mounted = obj;
+      if (!alive) return;
       setLoadedModel(obj);
       onGlbActiveChange?.(Boolean(obj));
     });
     return () => {
       alive = false;
       onGlbActiveChange?.(false);
-      if (mounted) disposeObject3D(mounted);
+      // Do not dispose cloned geometry/materials shared with glbTemplateCache.
     };
   }, [food?.id, glbPath, onGlbActiveChange]);
 
