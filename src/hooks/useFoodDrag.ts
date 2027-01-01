@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { animate, useMotionValue, type AnimationPlaybackControls } from 'framer-motion';
 import type { MouthScreenPos } from '../components/pet/FreyaModel';
 import { FEEDING_CONFIG } from '../config/feedingConfig';
 import type { FoodItem } from '../types/game';
 
+export type FoodDragPhase = 'dragging' | 'returning' | 'feeding';
+
+export interface FoodOriginRect {
+  centerX: number;
+  centerY: number;
+  sizePx: number;
+}
+
 export interface ActiveFoodDrag {
+  id: number;
   food: FoodItem;
+  phase: FoodDragPhase;
+  origin: FoodOriginRect;
   pointerId: number;
 }
 
@@ -13,25 +25,72 @@ interface UseFoodDragParams {
   isFoodHoveringRef: React.MutableRefObject<boolean>;
   foodPointerRef: React.MutableRefObject<{ x: number; y: number }>;
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
+  getPlateIconRect: (foodId: string) => FoodOriginRect | null;
+  getFoodQty: (foodId: string) => number;
   onFeed: (foodId: string, clientX: number, clientY: number) => void;
+  onStartFeedFlight: (foodId: string, remainingQty: number) => void;
+  onReturnCatch: (foodId: string, dirSign: 1 | -1) => void;
+  onCancelRefill: (foodId: string) => void;
 }
 
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
+
 /**
- * Touch + mouse pointer drag-to-feed hook with zero-lag DOM ghost transform updates,
- * normalized food-tracking coordinates for Freya, and tight live mouth-only drop detection.
+ * Zero-cut pointer drag-to-feed hook with Framer Motion spring scaling, velocity tilt,
+ * live mouth-only drop detection, curved gravity return arcs, and shrink-to-mouth flights.
  */
-export function useFoodDrag({ frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, onFeed }: UseFoodDragParams) {
+export function useFoodDrag({
+  frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
+  getPlateIconRect, getFoodQty, onFeed, onStartFeedFlight, onReturnCatch, onCancelRefill
+}: UseFoodDragParams) {
   const [activeDrag, setActiveDrag] = useState<ActiveFoodDrag | null>(null);
-  const [isHovering, setIsHovering] = useState(false);
+  const scaleMV = useMotionValue(1);
+  const rotateMV = useMotionValue(0);
+  const opacityMV = useMotionValue(1);
 
-  const dragRef = useRef<ActiveFoodDrag | null>(null);
-  const hoverRef = useRef(false);
   const ghostRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<ActiveFoodDrag | null>(null);
+  const nextIdRef = useRef(1);
+  const hoverRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const scaleAnimRef = useRef<AnimationPlaybackControls | null>(null);
 
-  const updatePointerState = useCallback((clientX: number, clientY: number) => {
-    if (ghostRef.current) {
-      ghostRef.current.style.transform = `translate3d(${clientX}px, ${clientY}px, 0) translate(-50%, -50%)`;
+  const posRef = useRef({ x: 0, y: 0 });
+  const targetRef = useRef({ x: 0, y: 0 });
+  const lastTargetXRef = useRef(0);
+  const lastFrameTimeRef = useRef(0);
+  const smoothVxRef = useRef(0);
+
+  const stopAnimLoop = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     }
+    scaleAnimRef.current?.stop();
+    scaleAnimRef.current = null;
+  }, []);
+
+  const writeGhostPos = useCallback((x: number, y: number) => {
+    if (!ghostRef.current) return;
+    ghostRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+  }, []);
+
+  const getMouthTargetPx = useCallback(() => {
+    const frame = frameRef.current;
+    if (!frame) return { x: posRef.current.x, y: posRef.current.y, rx: 60, ry: 45 };
+    const rect = frame.getBoundingClientRect();
+    const mp = mouthScreenPosRef?.current;
+    const useMouth = Boolean(mp && mp.valid);
+    return {
+      x: rect.left + rect.width * (useMouth ? mp!.x : FEEDING_CONFIG.dropZone.centerXRatio),
+      y: rect.top + rect.height * (useMouth ? mp!.y : FEEDING_CONFIG.dropZone.centerYRatio),
+      rx: rect.width * (useMouth ? FEEDING_CONFIG.mouthDropZone.radiusXRatio : FEEDING_CONFIG.dropZone.radiusXRatio),
+      ry: rect.height * (useMouth ? FEEDING_CONFIG.mouthDropZone.radiusYRatio : FEEDING_CONFIG.dropZone.radiusYRatio)
+    };
+  }, [frameRef, mouthScreenPosRef]);
+
+  const updateHoverAndPointer = useCallback((clientX: number, clientY: number): boolean => {
     const frame = frameRef.current;
     if (!frame) return false;
     const rect = frame.getBoundingClientRect();
@@ -39,40 +98,168 @@ export function useFoodDrag({ frameRef, isFoodHoveringRef, foodPointerRef, mouth
 
     const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
-    foodPointerRef.current = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) };
+    foodPointerRef.current = { x: clamp(nx, -1, 1), y: clamp(ny, -1, 1) };
 
-    const mp = mouthScreenPosRef?.current;
-    const useMouth = Boolean(mp && mp.valid);
-    const cx = rect.left + rect.width * (useMouth ? mp!.x : FEEDING_CONFIG.dropZone.centerXRatio);
-    const cy = rect.top + rect.height * (useMouth ? mp!.y : FEEDING_CONFIG.dropZone.centerYRatio);
-    const rx = rect.width * (useMouth ? FEEDING_CONFIG.mouthDropZone.radiusXRatio : FEEDING_CONFIG.dropZone.radiusXRatio);
-    const ry = rect.height * (useMouth ? FEEDING_CONFIG.mouthDropZone.radiusYRatio : FEEDING_CONFIG.dropZone.radiusYRatio);
-    const dx = (clientX - cx) / Math.max(1, rx);
-    const dy = (clientY - cy) / Math.max(1, ry);
+    const m = getMouthTargetPx();
+    const dx = (clientX - m.x) / Math.max(1, m.rx);
+    const dy = (clientY - m.y) / Math.max(1, m.ry);
     const inside = dx * dx + dy * dy <= 1;
     if (inside !== hoverRef.current) {
       hoverRef.current = inside;
       isFoodHoveringRef.current = inside;
-      setIsHovering(inside);
+      if (dragRef.current?.phase === 'dragging') {
+        scaleAnimRef.current?.stop();
+        scaleAnimRef.current = animate(
+          scaleMV,
+          inside ? FEEDING_CONFIG.tray.hoverScale : FEEDING_CONFIG.tray.grabScale,
+          { type: 'spring', stiffness: 360, damping: 24, mass: 0.72 }
+        );
+      }
     }
     return inside;
-  }, [foodPointerRef, frameRef, isFoodHoveringRef, mouthScreenPosRef]);
+  }, [foodPointerRef, frameRef, getMouthTargetPx, isFoodHoveringRef, scaleMV]);
+
+  const startDragLoop = useCallback((flightId: number) => {
+    const tcfg = FEEDING_CONFIG.tray;
+    lastFrameTimeRef.current = performance.now();
+    const tick = (now: number) => {
+      if (!dragRef.current || dragRef.current.id !== flightId || dragRef.current.phase !== 'dragging') return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTimeRef.current) / 1000));
+      lastFrameTimeRef.current = now;
+
+      const alpha = 1 - Math.exp(-dt * tcfg.grabPullSpeed);
+      posRef.current.x += (targetRef.current.x - posRef.current.x) * alpha;
+      posRef.current.y += (targetRef.current.y - posRef.current.y) * alpha;
+      writeGhostPos(posRef.current.x, posRef.current.y);
+
+      const instVx = (targetRef.current.x - lastTargetXRef.current) / dt;
+      lastTargetXRef.current = targetRef.current.x;
+      smoothVxRef.current += (instVx - smoothVxRef.current) * (1 - Math.exp(-dt * 12));
+      rotateMV.set(clamp(smoothVxRef.current * tcfg.velocityTiltFactor, -tcfg.maxTiltDeg, tcfg.maxTiltDeg));
+
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [rotateMV, writeGhostPos]);
+
+  const launchReturnArc = useCallback((d: ActiveFoodDrag) => {
+    const tcfg = FEEDING_CONFIG.tray;
+    stopAnimLoop();
+    hoverRef.current = false;
+    isFoodHoveringRef.current = false;
+
+    const returningDrag: ActiveFoodDrag = { ...d, phase: 'returning' };
+    dragRef.current = returningDrag;
+    setActiveDrag(returningDrag);
+
+    const startX = posRef.current.x;
+    const startY = posRef.current.y;
+    const startScale = scaleMV.get();
+    const startRotate = rotateMV.get();
+    const initialDest = getPlateIconRect(d.food.id) ?? d.origin;
+    const dist = Math.hypot(initialDest.centerX - startX, initialDest.centerY - startY);
+    const durMs = clamp(tcfg.returnMinDurationMs + dist * tcfg.returnMsPerPx, tcfg.returnMinDurationMs, tcfg.returnMaxDurationMs);
+    const arcLift = clamp(dist * 0.24, tcfg.returnArcLiftMinPx, tcfg.returnArcLiftMaxPx);
+    const bowSide = startX >= initialDest.centerX ? 1 : -1;
+    const bowX = clamp(Math.abs(startX - initialDest.centerX) * 0.14, 10, 32) * bowSide;
+    const startedAt = performance.now();
+
+    const tick = (now: number) => {
+      if (!dragRef.current || dragRef.current.id !== returningDrag.id) return;
+      const t = Math.min(1, (now - startedAt) / durMs);
+      const liveDest = getPlateIconRect(d.food.id) ?? initialDest;
+      // Gentle gravity-weighted Bezier progression: crisp lift, floaty apex, tactile drop onto plate.
+      const u = t * (0.86 + 0.14 * t);
+      const inv = 1 - u;
+      const ctrlX = (startX + liveDest.centerX) * 0.5 + bowX;
+      const ctrlY = Math.min(startY, liveDest.centerY) - arcLift;
+      const x = inv * inv * startX + 2 * inv * u * ctrlX + u * u * liveDest.centerX;
+      const y = inv * inv * startY + 2 * inv * u * ctrlY + u * u * liveDest.centerY;
+
+      posRef.current = { x, y };
+      writeGhostPos(x, y);
+      scaleMV.set(startScale + (1 - startScale) * easeOutCubic(t));
+      rotateMV.set(startRotate * (1 - t) + Math.sin(Math.PI * t) * 7 * bowSide);
+      opacityMV.set(1);
+
+      if (t >= 1) {
+        rafRef.current = null;
+        dragRef.current = null;
+        setActiveDrag(null);
+        onReturnCatch(d.food.id, bowSide);
+        return;
+      }
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [getPlateIconRect, isFoodHoveringRef, onReturnCatch, opacityMV, rotateMV, scaleMV, stopAnimLoop, writeGhostPos]);
+
+  const launchFeedShrink = useCallback((d: ActiveFoodDrag) => {
+    const tcfg = FEEDING_CONFIG.tray;
+    stopAnimLoop();
+    hoverRef.current = false;
+    isFoodHoveringRef.current = false;
+
+    const feedingDrag: ActiveFoodDrag = { ...d, phase: 'feeding' };
+    dragRef.current = feedingDrag;
+    setActiveDrag(feedingDrag);
+
+    const startX = posRef.current.x;
+    const startY = posRef.current.y;
+    const startScale = scaleMV.get();
+    const startRotate = rotateMV.get();
+    const initMouth = getMouthTargetPx();
+    const spinDir = startX >= initMouth.x ? -1 : 1;
+    const remainingQty = Math.max(0, getFoodQty(d.food.id) - 1);
+
+    onStartFeedFlight(d.food.id, remainingQty);
+    onFeed(d.food.id, initMouth.x, initMouth.y);
+
+    const durMs = tcfg.feedShrinkSec * 1000;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      if (!dragRef.current || dragRef.current.id !== feedingDrag.id) return;
+      const t = Math.min(1, (now - startedAt) / durMs);
+      const e = t * t * (0.72 + 0.28 * t);
+      const liveMouth = getMouthTargetPx();
+      const x = startX + (liveMouth.x - startX) * e;
+      const y = startY + (liveMouth.y - startY) * e;
+
+      posRef.current = { x, y };
+      writeGhostPos(x, y);
+      scaleMV.set(Math.max(0, startScale * (1 - e)));
+      rotateMV.set(startRotate + e * 18 * spinDir);
+      opacityMV.set(t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28));
+
+      if (t >= 1) {
+        rafRef.current = null;
+        dragRef.current = null;
+        setActiveDrag(null);
+        return;
+      }
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [getFoodQty, getMouthTargetPx, isFoodHoveringRef, onFeed, onStartFeedFlight, opacityMV, rotateMV, scaleMV, stopAnimLoop, writeGhostPos]);
+
+  useLayoutEffect(() => {
+    if (activeDrag) writeGhostPos(posRef.current.x, posRef.current.y);
+  }, [activeDrag, writeGhostPos]);
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
-      if (!dragRef.current || e.pointerId !== dragRef.current.pointerId) return;
-      updatePointerState(e.clientX, e.clientY);
+      const d = dragRef.current;
+      if (!d || d.phase !== 'dragging' || e.pointerId !== d.pointerId) return;
+      targetRef.current = { x: e.clientX, y: e.clientY };
+      updateHoverAndPointer(e.clientX, e.clientY);
     };
     const onEnd = (e: PointerEvent) => {
       const d = dragRef.current;
-      if (!d || e.pointerId !== d.pointerId) return;
-      const shouldFeed = e.type === 'pointerup' && updatePointerState(e.clientX, e.clientY);
-      dragRef.current = null;
-      hoverRef.current = false;
-      isFoodHoveringRef.current = false;
-      setActiveDrag(null);
-      setIsHovering(false);
-      if (shouldFeed) onFeed(d.food.id, e.clientX, e.clientY);
+      if (!d || d.phase !== 'dragging' || e.pointerId !== d.pointerId) return;
+      targetRef.current = { x: e.clientX, y: e.clientY };
+      const shouldFeed = e.type === 'pointerup' && updateHoverAndPointer(e.clientX, e.clientY);
+      if (shouldFeed) launchFeedShrink(d);
+      else launchReturnArc(d);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onEnd);
@@ -81,19 +268,48 @@ export function useFoodDrag({ frameRef, isFoodHoveringRef, foodPointerRef, mouth
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
+      stopAnimLoop();
       isFoodHoveringRef.current = false;
     };
-  }, [isFoodHoveringRef, onFeed, updatePointerState]);
+  }, [isFoodHoveringRef, launchFeedShrink, launchReturnArc, stopAnimLoop, updateHoverAndPointer]);
 
   const startDrag = useCallback((food: FoodItem, e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault();
-    const d: ActiveFoodDrag = { food, pointerId: e.pointerId };
+    stopAnimLoop();
+    onCancelRefill(food.id);
+
+    const iconEl = e.currentTarget.querySelector<HTMLElement>('[data-plate-icon-slot="true"]');
+    const rect = (iconEl ?? e.currentTarget).getBoundingClientRect();
+    const origin: FoodOriginRect = {
+      centerX: rect.left + rect.width * 0.5,
+      centerY: rect.top + rect.height * 0.5,
+      sizePx: Math.max(24, Math.round(rect.width || FEEDING_CONFIG.tray.foodIconSizePx))
+    };
+
+    const id = nextIdRef.current++;
+    const d: ActiveFoodDrag = { id, food, phase: 'dragging', origin, pointerId: e.pointerId };
     dragRef.current = d;
+    hoverRef.current = false;
+    isFoodHoveringRef.current = false;
+    posRef.current = { x: origin.centerX, y: origin.centerY };
+    targetRef.current = { x: e.clientX, y: e.clientY };
+    lastTargetXRef.current = e.clientX;
+    smoothVxRef.current = 0;
+
+    scaleMV.set(1);
+    rotateMV.set(0);
+    opacityMV.set(1);
     setActiveDrag(d);
-    requestAnimationFrame(() => updatePointerState(e.clientX, e.clientY));
-  }, [updatePointerState]);
+    updateHoverAndPointer(e.clientX, e.clientY);
 
-  return { activeDrag, isHovering, ghostRef, startDrag };
+    scaleAnimRef.current = animate(
+      scaleMV,
+      hoverRef.current ? FEEDING_CONFIG.tray.hoverScale : FEEDING_CONFIG.tray.grabScale,
+      { type: 'spring', stiffness: 360, damping: 23, mass: 0.72 }
+    );
+    startDragLoop(id);
+  }, [isFoodHoveringRef, onCancelRefill, opacityMV, rotateMV, scaleMV, startDragLoop, stopAnimLoop, updateHoverAndPointer]);
+
+  return { activeDrag, ghostRef, scaleMV, rotateMV, opacityMV, startDrag };
 }
-

@@ -135,5 +135,28 @@ export const FEEDING_CONFIG = {
   /** Subtle 2D heart particles spawned on successful feed while 3D crumbs/droplets fall onto the floor. */
   crumbIcons: ['/assets/icons/heart.svg'],
   crumbColor: '#F6C278',
-  crumbCount: 2
+  crumbCount: 2,
+
+  /** Kitchen ceramic-plate carousel, smooth grab, curved return arc & refill physics. */
+  tray: {
+    visiblePlates: 3,
+    plateWidthPx: 74,
+    plateHeightPx: 78,
+    plateGapPx: 12,
+    foodIconSizePx: 50,
+    swipeThresholdPx: 28,
+    grabScale: 1.35,
+    hoverScale: 1.48,
+    grabPullSpeed: 22,
+    velocityTiltFactor: 0.018,
+    maxTiltDeg: 14,
+    returnMinDurationMs: 175,
+    returnMaxDurationMs: 480,
+    returnMsPerPx: 0.65,
+    returnArcLiftMinPx: 34,
+    returnArcLiftMaxPx: 96,
+    feedShrinkSec: 0.24,
+    refillBeatSec: 0.16,
+    emptyCartDelayMs: 260
+  }
 } as const;

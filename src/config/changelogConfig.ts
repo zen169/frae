@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.50.1';
+export const APP_VERSION = '0.51.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.51.0',
+    date: 'Jan 1, 2027',
+    title: 'Kitchen Plate Physics',
+    highlights: [
+      'Kitchen Plate Physics: Foods sit on ceramic plates that scroll one by one with subtle jiggle, smooth grabs, bounce-back plate catches, shrink-into-mouth feeding, and smooth refills!',
+      'Rendered each owned treat on a 3D-shaded ceramic plate with soft ground shadow and corner xN badge, stepping one plate at a time via < / > arrows or tray swipe with tactile inertia wobble',
+      'Spawned dragged foods at the exact resting plate position and size with a spring scale-up lift, velocity tilt, hidden source plate, and decremented badge while held',
+      'Added curved gravity return arcs with dual plate+food catch impact shakes on missed drops, shrink-into-mouth feeding, spring refill pops, and AnimatePresence collapse/slide when a food runs out'
+    ]
+  },
   {
     version: '0.50.1',
     date: 'Jan 1, 2027',

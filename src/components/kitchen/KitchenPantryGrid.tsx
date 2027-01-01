@@ -1,45 +1,103 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
-import { KITCHEN_PANTRY_PAGE_SIZE } from '../../config/shopConfig';
+import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveFoodDrag } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
 import { FOOD_ITEMS } from '../../utils/foodCatalog';
-import { GameIcon } from '../shared/GameIcon';
+import { KitchenCeramicPlate, type PlateCatchPulse, type PlateStepPulse } from './KitchenCeramicPlate';
 
 interface KitchenPantryGridProps {
   foodInventory: Record<string, number>;
-  page: number;
   activeDrag: ActiveFoodDrag | null;
-  onChangePage: (page: number) => void;
+  refillingIds: readonly string[];
+  refillPopSeq: Record<string, number>;
+  catchPulse: PlateCatchPulse | null;
+  registerPlateRef: (foodId: string, el: HTMLButtonElement | null) => void;
   onStartDrag: (food: FoodItem, e: React.PointerEvent<HTMLButtonElement>) => void;
+  onStepPlate?: () => void;
   onOpenFoodStore: () => void;
 }
 
 /**
- * Pure background-free floating food icons (3/page) with only a tiny corner `xN` badge.
- * Arrows appear only when owned foods exceed 3; empty pantry shows only a glossy Cart button.
+ * One-plate-at-a-time sliding Kitchen ceramic-plate carousel (up to 3 visible).
+ * Smoothly collapses & slides remaining plates together when a food runs out,
+ * shows only the glossy Cart button once the exit animation clears on an empty pantry.
  */
 export function KitchenPantryGrid({
-  foodInventory, page, activeDrag, onChangePage, onStartDrag, onOpenFoodStore
+  foodInventory, activeDrag, refillingIds, refillPopSeq, catchPulse,
+  registerPlateRef, onStartDrag, onStepPlate, onOpenFoodStore
 }: KitchenPantryGridProps) {
+  const tcfg = FEEDING_CONFIG.tray;
   const g = THEME_CONFIG.gameHud;
   const cozy = THEME_CONFIG.cozyPalette;
   const hud = THEME_CONFIG.hud;
 
   const ownedFoods = FOOD_ITEMS.filter((f) => (foodInventory[f.id] ?? 0) > 0);
-  const totalPages = Math.max(1, Math.ceil(ownedFoods.length / KITCHEN_PANTRY_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages - 1);
-  const showArrows = ownedFoods.length > KITCHEN_PANTRY_PAGE_SIZE;
-  const visibleFoods = ownedFoods.slice(
-    safePage * KITCHEN_PANTRY_PAGE_SIZE,
-    safePage * KITCHEN_PANTRY_PAGE_SIZE + KITCHEN_PANTRY_PAGE_SIZE
-  );
+  const maxStart = Math.max(0, ownedFoods.length - tcfg.visiblePlates);
+  const [startIndex, setStartIndex] = useState(0);
+  const [stepPulse, setStepPulse] = useState<PlateStepPulse>({ dir: 1, seq: 0 });
+  const [showEmptyCart, setShowEmptyCart] = useState(() => ownedFoods.length === 0);
+  const swipeStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
 
-  if (ownedFoods.length === 0) {
+  const safeStart = Math.min(startIndex, maxStart);
+  const showArrows = ownedFoods.length > tcfg.visiblePlates;
+  const pitchPx = tcfg.plateWidthPx + tcfg.plateGapPx;
+  const trackViewportWidth = tcfg.visiblePlates * tcfg.plateWidthPx + (tcfg.visiblePlates - 1) * tcfg.plateGapPx;
+  const padXPx = 8;
+  const trackX = ownedFoods.length > tcfg.visiblePlates ? -safeStart * pitchPx : 0;
+
+  // Keep startIndex clamped smoothly whenever plates vanish so the tray never shows an empty gap.
+  useEffect(() => {
+    setStartIndex((prev) => (prev > maxStart ? maxStart : prev));
+  }, [maxStart]);
+
+  // Let the final empty plate finish shrinking out before popping in the glossy Cart button.
+  useEffect(() => {
+    if (ownedFoods.length > 0) {
+      setShowEmptyCart(false);
+      return undefined;
+    }
+    const tid = window.setTimeout(() => setShowEmptyCart(true), tcfg.emptyCartDelayMs);
+    return () => window.clearTimeout(tid);
+  }, [ownedFoods.length, tcfg.emptyCartDelayMs]);
+
+  const stepBy = useCallback((dir: 1 | -1) => {
+    const next = Math.max(0, Math.min(maxStart, safeStart + dir));
+    if (next === safeStart) return;
+    setStartIndex(next);
+    setStepPulse((p) => ({ dir, seq: p.seq + 1 }));
+    onStepPlate?.();
+  }, [maxStart, onStepPlate, safeStart]);
+
+  const handleTrayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!showArrows) return;
+    if ((e.target as HTMLElement).closest('[data-plate-btn="true"]')) return;
+    swipeStartRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+
+  const handleTrayPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    if (!start || start.id !== e.pointerId) return;
+    swipeStartRef.current = null;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= tcfg.swipeThresholdPx && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      stepBy(dx < 0 ? 1 : -1);
+    }
+  };
+
+  const cancelSwipe = () => { swipeStartRef.current = null; };
+
+  if (showEmptyCart) {
     return (
       <div className="flex w-full items-center justify-center">
-        <button
+        <motion.button
           type="button"
+          initial={{ scale: 0.45, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 410, damping: 20, mass: 0.78 }}
           onClick={onOpenFoodStore}
           aria-label="Open food store"
           className="glossy-circle flex h-[54px] w-[54px] items-center justify-center hover:brightness-105"
@@ -47,68 +105,99 @@ export function KitchenPantryGrid({
         >
           <span className="glossy-sheen" />
           <ShoppingCart className="game-icon-shadow relative z-10 h-[25px] w-[25px]" style={{ color: cozy.cream }} strokeWidth={2.2} />
-        </button>
+        </motion.button>
       </div>
     );
   }
 
   return (
-    <div className="flex w-full items-center justify-center gap-2">
-      {showArrows && (
-        <button
-          type="button"
-          aria-label="Previous food page"
-          disabled={safePage <= 0}
-          onClick={() => onChangePage(Math.max(0, safePage - 1))}
-          className="glossy-circle flex h-[36px] w-[36px] shrink-0 items-center justify-center disabled:opacity-35"
-          style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
-        >
-          <ChevronLeft className="h-5 w-5" strokeWidth={2.6} />
-        </button>
-      )}
+    <div
+      className="flex touch-none items-end justify-center gap-1"
+      onPointerDown={handleTrayPointerDown}
+      onPointerUp={handleTrayPointerUp}
+      onPointerCancel={cancelSwipe}
+      onPointerLeave={cancelSwipe}
+    >
+      <AnimatePresence initial={false}>
+        {showArrows && (
+          <motion.button
+            key="prev-plate"
+            type="button"
+            aria-label="Previous food plate"
+            disabled={safeStart <= 0}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: safeStart <= 0 ? 0.35 : 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => stepBy(-1)}
+            className="glossy-circle mb-[10px] flex h-[34px] w-[34px] shrink-0 items-center justify-center disabled:cursor-default"
+            style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
+          >
+            <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={2.7} />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
-      <div className="flex items-center justify-center gap-5 px-2">
-        {visibleFoods.map((food) => {
-          const qty = foodInventory[food.id] ?? 0;
-          const draggingThis = activeDrag?.food.id === food.id;
-          return (
-            <button
-              key={food.id}
-              type="button"
-              onPointerDown={(e) => onStartDrag(food, e)}
-              aria-label={food.name}
-              className={`relative flex h-[54px] w-[54px] touch-none select-none items-center justify-center bg-transparent p-0 transition-transform ${
-                draggingThis ? 'scale-90 opacity-40' : 'hover:scale-105 active:scale-95'
-              } cursor-grab active:cursor-grabbing`}
-            >
-              <GameIcon
-                src={food.iconPath}
-                size={46}
-                className="pointer-events-none drop-shadow-[0_5px_6px_rgba(51,34,25,0.34)]"
-              />
-              <span
-                className="pointer-events-none absolute -right-1 -top-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white shadow-md"
-                style={{ backgroundColor: '#5B3D2C' }}
-              >
-                x{qty}
-              </span>
-            </button>
-          );
-        })}
+      {/* Horizontal clip viewport keeps vertical headspace clear for wobble, badge & refill bounce */}
+      <div
+        className="pointer-events-none relative overflow-x-clip overflow-y-visible pt-[22px] pb-[6px]"
+        style={{ width: `${trackViewportWidth + padXPx * 2}px`, paddingLeft: `${padXPx}px`, paddingRight: `${padXPx}px` }}
+      >
+        <motion.div
+          animate={{ x: trackX }}
+          transition={{ type: 'spring', stiffness: 315, damping: 27, mass: 0.86 }}
+          className={`pointer-events-auto relative flex items-end ${
+            ownedFoods.length <= tcfg.visiblePlates ? 'justify-center' : 'justify-start'
+          }`}
+          style={{ width: `${trackViewportWidth}px`, minHeight: `${tcfg.plateHeightPx}px`, gap: `${tcfg.plateGapPx}px` }}
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
+            {ownedFoods.map((food) => {
+              const qty = foodInventory[food.id] ?? 0;
+              const isHeldOrReturning = Boolean(
+                activeDrag && activeDrag.food.id === food.id && (activeDrag.phase === 'dragging' || activeDrag.phase === 'returning')
+              );
+              const isRefilling = refillingIds.includes(food.id);
+              const isFoodHidden = isHeldOrReturning || isRefilling;
+              const displayQty = isHeldOrReturning ? Math.max(0, qty - 1) : qty;
+
+              return (
+                <KitchenCeramicPlate
+                  key={food.id}
+                  food={food}
+                  displayQty={displayQty}
+                  isFoodHidden={isFoodHidden}
+                  refillPopSeq={refillPopSeq[food.id] ?? 0}
+                  stepPulse={stepPulse}
+                  catchPulse={catchPulse}
+                  registerPlateRef={registerPlateRef}
+                  onStartDrag={onStartDrag}
+                />
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
       </div>
 
-      {showArrows && (
-        <button
-          type="button"
-          aria-label="Next food page"
-          disabled={safePage >= totalPages - 1}
-          onClick={() => onChangePage(Math.min(totalPages - 1, safePage + 1))}
-          className="glossy-circle flex h-[36px] w-[36px] shrink-0 items-center justify-center disabled:opacity-35"
-          style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
-        >
-          <ChevronRight className="h-5 w-5" strokeWidth={2.6} />
-        </button>
-      )}
+      <AnimatePresence initial={false}>
+        {showArrows && (
+          <motion.button
+            key="next-plate"
+            type="button"
+            aria-label="Next food plate"
+            disabled={safeStart >= maxStart}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: safeStart >= maxStart ? 0.35 : 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => stepBy(1)}
+            className="glossy-circle mb-[10px] flex h-[34px] w-[34px] shrink-0 items-center justify-center disabled:cursor-default"
+            style={{ background: g.noteBg, color: cozy.cocoa, borderColor: hud.border }}
+          >
+            <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2.7} />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
