@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import { useFoodDrag, type FoodOriginRect } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
-import type { FoodDragVisualRef, KitchenPlateSlotRef, LoadedTray3DState } from '../../utils/kitchenTray3D';
+import type { FoodDragVisualRef, KitchenPlateSlotRef } from '../../utils/kitchenTray3D';
 import { playSound } from '../../utils/sound';
 import type { MouthScreenPos } from '../pet/FreyaModel';
-import { GameIcon } from '../shared/GameIcon';
 import type { PlateCatchPulse } from './KitchenCeramicPlate';
 import { KitchenPantryGrid } from './KitchenPantryGrid';
 
@@ -18,10 +16,8 @@ interface KitchenFoodTrayProps {
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
   traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
-  loadedTray3D?: LoadedTray3DState;
   onTraySlotTopologyChange?: () => void;
   isPetPresent?: boolean;
-  hide2DDragGhost?: boolean;
   soundMuted?: boolean;
   onDragFoodChange?: (food: FoodItem | null) => void;
   onFeed: (foodId: string, clientX: number, clientY: number) => void;
@@ -30,14 +26,14 @@ interface KitchenFoodTrayProps {
 }
 
 /**
- * Full-width floating Kitchen ceramic-plate carousel & smooth zero-cut drag-to-feed overlay.
- * Drives the floating food solely via Framer Motion MotionValues (zero transform conflicts),
- * preserving live mouth-only drop detection, 3D `.glb` previews (`DraggedFood3D`), and sleep guards.
+ * Pure 3D-backed floating Kitchen tray overlay (zero 2D food SVGs or drag ghosts):
+ * pointer events, spring carousel physics, `xN` badges, and `useFoodDrag` flights
+ * drive `KitchenPlates3D` and `DraggedFood3D` cleanly at 60fps.
  */
 export function KitchenFoodTray({
   foodInventory, frameRef, isFoodHoveringRef, foodPointerRef, mouthScreenPosRef,
-  dragVisualRef, traySlotsRef, loadedTray3D, onTraySlotTopologyChange,
-  isPetPresent = true, hide2DDragGhost = false, soundMuted = false,
+  dragVisualRef, traySlotsRef, onTraySlotTopologyChange,
+  isPetPresent = true, soundMuted = false,
   onDragFoodChange, onFeed, onBlockedFeed, onOpenFoodStore
 }: KitchenFoodTrayProps) {
   const plateRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -111,7 +107,7 @@ export function KitchenFoodTray({
     playSound('card_flip', soundMutedRef.current);
   }, []);
 
-  const { activeDrag, xMV, yMV, scaleMV, rotateMV, opacityMV, startDrag } = useFoodDrag({
+  const { activeDrag, startDrag } = useFoodDrag({
     frameRef,
     isFoodHoveringRef,
     foodPointerRef,
@@ -141,55 +137,26 @@ export function KitchenFoodTray({
     startDrag(food, e);
   }, [isFoodHoveringRef, isPetPresent, onBlockedFeed, startDrag]);
 
-  const hideGhostForGlb = Boolean(activeDrag) && hide2DDragGhost;
-
   return (
-    <>
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-20"
-        aria-label="Kitchen pantry"
-      >
-        <div className="pointer-events-auto w-full">
-          <KitchenPantryGrid
-            foodInventory={foodInventory}
-            activeDrag={activeDrag}
-            refillingIds={refillingIds}
-            refillPopSeq={refillPopSeq}
-            catchPulse={catchPulse}
-            loadedTray3D={loadedTray3D}
-            traySlotsRef={traySlotsRef}
-            onTraySlotTopologyChange={onTraySlotTopologyChange}
-            registerPlateRef={registerPlateRef}
-            onStartDrag={handleStartDrag}
-            onStepPlate={handleStepPlate}
-            onOpenFoodStore={onOpenFoodStore}
-          />
-        </div>
+    <div
+      className="pointer-events-none absolute inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-20"
+      aria-label="Kitchen pantry"
+    >
+      <div className="pointer-events-auto w-full">
+        <KitchenPantryGrid
+          foodInventory={foodInventory}
+          activeDrag={activeDrag}
+          refillingIds={refillingIds}
+          refillPopSeq={refillPopSeq}
+          catchPulse={catchPulse}
+          traySlotsRef={traySlotsRef}
+          onTraySlotTopologyChange={onTraySlotTopologyChange}
+          registerPlateRef={registerPlateRef}
+          onStartDrag={handleStartDrag}
+          onStepPlate={handleStepPlate}
+          onOpenFoodStore={onOpenFoodStore}
+        />
       </div>
-
-      {/* MotionValue-only positioning & scaling (zero competing style/animate transforms) */}
-      {activeDrag && (
-        <motion.div
-          className={`pointer-events-none fixed left-0 top-0 z-50 flex items-center justify-center will-change-transform ${
-            hideGhostForGlb ? 'opacity-0' : 'opacity-100'
-          }`}
-          style={{
-            x: xMV,
-            y: yMV,
-            width: `${activeDrag.origin.sizePx}px`,
-            height: `${activeDrag.origin.sizePx}px`,
-            marginLeft: `${-activeDrag.origin.sizePx / 2}px`,
-            marginTop: `${-activeDrag.origin.sizePx / 2}px`
-          }}
-        >
-          <motion.span
-            style={{ scale: scaleMV, rotate: rotateMV, opacity: opacityMV, transformOrigin: '50% 50%' }}
-            className="inline-flex h-full w-full items-center justify-center drop-shadow-[0_12px_16px_rgba(51,34,25,0.44)]"
-          >
-            <GameIcon src={activeDrag.food.iconPath} size={activeDrag.origin.sizePx} />
-          </motion.span>
-        </motion.div>
-      )}
-    </>
+    </div>
   );
 }

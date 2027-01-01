@@ -11,10 +11,46 @@ export const DEFAULT_FOOD_INVENTORY: Record<string, number> = {
 
 export const KITCHEN_PANTRY_PAGE_SIZE = 3;
 
+/**
+ * Per-stall backgrounds & exact measured painted shelf ledge ratios (all 3 are `756×1344` pixel-aligned):
+ * - `meats`: terracotta/cream awning (`store_bg.png`)
+ * - `fruits`: sunny yellow/cream awning (`store_bg_fruits.jpg`)
+ * - `treats`: sky-blue/cream awning (`store_bg_treats.jpg`)
+ */
 export const FOOD_STORE_CATEGORIES: readonly FoodStoreCategoryDef[] = [
-  { id: 'meats', label: 'MEATS & PROTEIN' },
-  { id: 'fruits', label: 'FRUITS & VEGGIES' },
-  { id: 'treats', label: 'TREATS & BAKERY' }
+  {
+    id: 'meats',
+    label: 'MEATS & PROTEIN',
+    bgSrc: '/assets/store_bg.png',
+    bgWidth: 756,
+    bgHeight: 1344,
+    shelfTopRatio: 0.369,
+    shelfTopLipGap: 0.025,
+    shelfBottomRatio: 0.602,
+    shelfBottomLipGap: 0.03
+  },
+  {
+    id: 'fruits',
+    label: 'FRUITS & VEGGIES',
+    bgSrc: '/assets/store_bg_fruits.jpg',
+    bgWidth: 756,
+    bgHeight: 1344,
+    shelfTopRatio: 0.369,
+    shelfTopLipGap: 0.025,
+    shelfBottomRatio: 0.602,
+    shelfBottomLipGap: 0.03
+  },
+  {
+    id: 'treats',
+    label: 'TREATS & BAKERY',
+    bgSrc: '/assets/store_bg_treats.jpg',
+    bgWidth: 756,
+    bgHeight: 1344,
+    shelfTopRatio: 0.369,
+    shelfTopLipGap: 0.025,
+    shelfBottomRatio: 0.602,
+    shelfBottomLipGap: 0.03
+  }
 ];
 
 export const FOOD_STORE_SHELF_COUNT = 2;

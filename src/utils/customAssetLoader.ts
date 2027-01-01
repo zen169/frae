@@ -167,9 +167,40 @@ export function getCachedGlbClone(url: string | null | undefined): Object3D | nu
   return cached ? cached.clone(true) : null;
 }
 
+const preloadedBatches = new Set<string>();
+
+/** Quietly preloads & caches a list of `.glb` URLs in parallel (deduped across mounts). */
+export async function preloadGlbUrls(urls: readonly (string | null | undefined)[], batchKey?: string): Promise<void> {
+  if (batchKey && preloadedBatches.has(batchKey)) return;
+  const unique = Array.from(new Set(urls.filter((u): u is string => Boolean(u))));
+  if (unique.length === 0) return;
+  if (batchKey) preloadedBatches.add(batchKey);
+  await Promise.allSettled(unique.map((u) => loadOptionalGlb(u)));
+}
+
+/** Recursively assigns `renderOrder` (and optional `depthTest`) on every mesh inside an object. */
+export function setObjectRenderOrder(root: Object3D, order: number, depthTest?: boolean): void {
+  root.traverse((obj) => {
+    const mesh = obj as { isMesh?: boolean; renderOrder?: number; material?: unknown };
+    if (!mesh.isMesh) return;
+    mesh.renderOrder = order;
+    if (depthTest !== undefined && mesh.material) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        const mat = m as { depthTest?: boolean; needsUpdate?: boolean };
+        if (mat.depthTest !== depthTest) {
+          mat.depthTest = depthTest;
+          mat.needsUpdate = true;
+        }
+      }
+    }
+  });
+}
+
 /** Clears cached asset misses (useful in dev HMR after dropping new `.glb`/`.png` files). */
 export function resetCustomAssetCaches(): void {
   missingGlbUrls.clear();
   missingTextureUrls.clear();
+  preloadedBatches.clear();
 }
 

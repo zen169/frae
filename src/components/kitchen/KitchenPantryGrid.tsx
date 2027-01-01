@@ -6,9 +6,8 @@ import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveFoodDrag } from '../../hooks/useFoodDrag';
 import type { FoodItem } from '../../types/game';
 import { FOOD_ITEMS } from '../../utils/foodCatalog';
-import type { KitchenPlateSlotRef, LoadedTray3DState } from '../../utils/kitchenTray3D';
+import type { KitchenPlateSlotRef } from '../../utils/kitchenTray3D';
 import {
-  CeramicPlateGraphic,
   KitchenCeramicPlate,
   type PlateCatchPulse,
   type PlateStepPulse
@@ -20,7 +19,6 @@ interface KitchenPantryGridProps {
   refillingIds: readonly string[];
   refillPopSeq: Record<string, number>;
   catchPulse: PlateCatchPulse | null;
-  loadedTray3D?: LoadedTray3DState;
   traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
   onTraySlotTopologyChange?: () => void;
   registerPlateRef: (foodId: string, el: HTMLButtonElement | null, matchEl?: HTMLButtonElement | null) => void;
@@ -29,24 +27,18 @@ interface KitchenPantryGridProps {
   onOpenFoodStore: () => void;
 }
 
-interface ExitingLoopGhost {
-  key: number;
-  food: FoodItem;
-  x: number;
-}
-
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const LOOP_OFFSETS = [-2, -1, 0, 1, 2] as const;
 
 /**
- * Full-width ceramic-plate carousel:
+ * Full-width 3D-backed ceramic-plate carousel (ZERO 2D food/plate SVGs):
  * - `>3` foods: infinite 5-slot circular loop with off-screen edge shrink/grow (`0.55 <-> 1.0`).
  * - `1-3` foods: centered static layout with `AnimatePresence` gap-collapse and no wrap duplicates.
  * - Empty pantry: single glossy Cart button after the last plate finishes exiting.
  */
 export function KitchenPantryGrid({
   foodInventory, activeDrag, refillingIds, refillPopSeq, catchPulse,
-  loadedTray3D, traySlotsRef, onTraySlotTopologyChange,
+  traySlotsRef, onTraySlotTopologyChange,
   registerPlateRef, onStartDrag, onStepPlate, onOpenFoodStore
 }: KitchenPantryGridProps) {
   const tcfg = FEEDING_CONFIG.tray;
@@ -64,43 +56,19 @@ export function KitchenPantryGrid({
   const [phaseShift, setPhaseShift] = useState(0);
   const [stepPulse, setStepPulse] = useState<PlateStepPulse>({ dir: 1, seq: 0 });
   const [showEmptyCart, setShowEmptyCart] = useState(() => ownedFoods.length === 0);
-  const [exitingGhost, setExitingGhost] = useState<ExitingLoopGhost | null>(null);
 
   const swipeStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const prevStateRef = useRef({ foods: ownedFoods, centerSlot, phaseShift });
-  const ghostSeqRef = useRef(1);
-  const ghostTimerRef = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (ghostTimerRef.current !== null) window.clearTimeout(ghostTimerRef.current);
-  }, []);
-
-  // Cancel any pending tray swipe immediately when a food drag becomes active.
   useEffect(() => {
     if (activeDrag?.phase === 'dragging') swipeStartRef.current = null;
   }, [activeDrag?.phase]);
 
-  // Preserve visual anchor on food removal in loop mode & briefly animate the empty plate shrinking out.
+  // Preserve visual anchor when a looped food runs out.
   useEffect(() => {
     const prev = prevStateRef.current;
     prevStateRef.current = { foods: ownedFoods, centerSlot, phaseShift };
     if (ownedFoods.length >= prev.foods.length || prev.foods.length <= tcfg.visiblePlates) return;
-
-    const removed = prev.foods.find((pf) => !ownedFoods.some((of) => of.id === pf.id));
-    if (removed) {
-      for (const rel of [-1, 0, 1] as const) {
-        const idx = mod(prev.centerSlot + rel + prev.phaseShift, prev.foods.length);
-        if (prev.foods[idx]?.id === removed.id) {
-          if (ghostTimerRef.current !== null) window.clearTimeout(ghostTimerRef.current);
-          setExitingGhost({ key: ghostSeqRef.current++, food: removed, x: rel * tcfg.sideOffsetPx });
-          ghostTimerRef.current = window.setTimeout(() => {
-            ghostTimerRef.current = null;
-            setExitingGhost(null);
-          }, 280);
-          break;
-        }
-      }
-    }
 
     if (ownedFoods.length > tcfg.visiblePlates) {
       const prevAnchor = prev.foods[mod(prev.centerSlot + prev.phaseShift, prev.foods.length)];
@@ -110,7 +78,7 @@ export function KitchenPantryGrid({
     } else if (phaseShift !== 0) {
       setPhaseShift(0);
     }
-  }, [centerSlot, ownedFoods, phaseShift, tcfg.sideOffsetPx, tcfg.visiblePlates]);
+  }, [centerSlot, ownedFoods, phaseShift, tcfg.visiblePlates]);
 
   useEffect(() => {
     if (ownedFoods.length > 0) {
@@ -237,8 +205,6 @@ export function KitchenPantryGrid({
                 isFoodHidden={isHeldOrReturning || isRefilling}
                 isRefOwner={isVisible}
                 isInteractive={isVisible}
-                hide2DPlate={Boolean(loadedTray3D?.plateReady)}
-                hide2DFood={Boolean(loadedTray3D?.plateReady && loadedTray3D.foodIds.has(food.id))}
                 refillPopSeq={refillPopSeq[food.id] ?? 0}
                 stepPulse={stepPulse}
                 catchPulse={catchPulse}
@@ -277,8 +243,6 @@ export function KitchenPantryGrid({
                     isFoodHidden={isHeldOrReturning || isRefilling}
                     isRefOwner
                     isInteractive
-                    hide2DPlate={Boolean(loadedTray3D?.plateReady)}
-                    hide2DFood={Boolean(loadedTray3D?.plateReady && loadedTray3D.foodIds.has(food.id))}
                     refillPopSeq={refillPopSeq[food.id] ?? 0}
                     stepPulse={stepPulse}
                     catchPulse={catchPulse}
@@ -292,27 +256,6 @@ export function KitchenPantryGrid({
             </AnimatePresence>
           </div>
         )}
-
-        {/* Brief shrink-out overlay when the last copy of a looped food hits zero */}
-        <AnimatePresence>
-          {exitingGhost && (
-            <motion.div
-              key={`exit-${exitingGhost.key}`}
-              initial={{ x: exitingGhost.x, scale: 1, opacity: 1, y: 0 }}
-              animate={{ x: exitingGhost.x, scale: 0.3, opacity: 0, y: 14 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.24, ease: 'easeIn' }}
-              className="pointer-events-none absolute bottom-0 left-1/2 z-10 flex flex-col items-center justify-end"
-              style={{
-                width: `${tcfg.plateWidthPx}px`,
-                height: `${tcfg.plateHeightPx}px`,
-                marginLeft: `${-tcfg.plateWidthPx / 2}px`
-              }}
-            >
-              <CeramicPlateGraphic food={exitingGhost.food} displayQty={0} showBadge={false} />
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <AnimatePresence initial={false}>
           {isLooping && (

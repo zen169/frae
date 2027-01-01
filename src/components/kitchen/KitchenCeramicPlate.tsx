@@ -1,9 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import type { FoodItem } from '../../types/game';
 import type { KitchenPlateSlotRef } from '../../utils/kitchenTray3D';
-import { GameIcon } from '../shared/GameIcon';
 
 export interface PlateStepPulse {
   dir: 1 | -1;
@@ -16,100 +15,6 @@ export interface PlateCatchPulse {
   seq: number;
 }
 
-interface CeramicPlateGraphicProps {
-  food: FoodItem;
-  displayQty: number;
-  foodControls?: ReturnType<typeof useAnimationControls>;
-  shadowControls?: ReturnType<typeof useAnimationControls>;
-  foodAnimDivRef?: React.RefObject<HTMLDivElement>;
-  hide2DPlate?: boolean;
-  hide2DFood?: boolean;
-  showBadge?: boolean;
-}
-
-/** Shared bold 3D-shaded ceramic plate + ground shadow + resting food graphic. */
-export function CeramicPlateGraphic({
-  food, displayQty, foodControls, shadowControls, foodAnimDivRef,
-  hide2DPlate = false, hide2DFood = false, showBadge = true
-}: CeramicPlateGraphicProps) {
-  const tcfg = FEEDING_CONFIG.tray;
-  const uid = useId().replace(/:/g, '');
-  const plateGradId = `kplate-${uid}`;
-  const wellGradId = `kwell-${uid}`;
-
-  return (
-    <>
-      <motion.span
-        aria-hidden="true"
-        animate={shadowControls}
-        className="pointer-events-none absolute bottom-[0px] left-1/2 h-[12px] w-[82px] -translate-x-1/2 rounded-[50%]"
-        style={{ background: 'radial-gradient(ellipse at center, rgba(56,26,8,0.48) 0%, rgba(56,26,8,0) 76%)' }}
-      />
-
-      <svg
-        viewBox="0 0 96 36"
-        className={`pointer-events-none absolute bottom-[3px] left-1/2 z-0 h-[35px] w-[92px] -translate-x-1/2 drop-shadow-[0_3px_3px_rgba(62,30,6,0.3)] ${
-          hide2DPlate ? 'opacity-0' : 'opacity-100'
-        }`}
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id={plateGradId} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#D3B99C" />
-            <stop offset="28%" stopColor="#FFFDF8" />
-            <stop offset="72%" stopColor="#F5E7D4" />
-            <stop offset="100%" stopColor="#BFA07E" />
-          </linearGradient>
-          <radialGradient id={wellGradId} cx="50%" cy="40%" r="58%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="58%" stopColor="#FAF1E3" />
-            <stop offset="100%" stopColor="#DFC7AA" />
-          </radialGradient>
-        </defs>
-        <path d="M21 27 Q48 35 75 27 L71 32 Q48 36 25 32 Z" fill="#9A7656" opacity="0.9" />
-        <ellipse cx="48" cy="19" rx="46" ry="13.8" fill={`url(#${plateGradId})`} stroke="#8C6746" strokeWidth="1.6" />
-        <ellipse cx="48" cy="17" rx="39.5" ry="10.8" fill="none" stroke="#D98365" strokeWidth="1.5" opacity="0.88" />
-        <ellipse cx="48" cy="17" rx="32.5" ry="8.6" fill={`url(#${wellGradId})`} stroke="#CBB195" strokeWidth="1" />
-        <path d="M14 13.5 Q48 5.5 82 13.5" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" opacity="0.86" />
-      </svg>
-
-      {/* Unscaled anchor slot guarantees accurate getBoundingClientRect() even while food is hidden */}
-      <span
-        data-plate-icon-slot="true"
-        className="pointer-events-none relative z-10 mb-[14px] flex items-center justify-center"
-        style={{ width: `${tcfg.foodIconSizePx}px`, height: `${tcfg.foodIconSizePx}px` }}
-      >
-        <motion.div
-          ref={foodAnimDivRef}
-          animate={foodControls}
-          className="pointer-events-none flex h-full w-full items-center justify-center"
-          style={{ transformOrigin: '50% 82%' }}
-        >
-          <GameIcon
-            src={food.iconPath}
-            size={tcfg.foodIconSizePx}
-            className={`pointer-events-none drop-shadow-[0_6px_6px_rgba(58,28,8,0.32)] ${
-              hide2DFood ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-        </motion.div>
-      </span>
-
-      {showBadge && (
-        <motion.span
-          initial={false}
-          animate={{ scale: displayQty > 0 ? 1 : 0, opacity: displayQty > 0 ? 1 : 0 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-          className="pointer-events-none absolute right-[0px] top-[6px] z-20 rounded-full border border-[#FFF7E8]/90 px-[7px] py-[2.5px] text-[11px] font-extrabold leading-none tabular-nums text-white shadow-[0_2px_5px_rgba(48,22,4,0.44)]"
-          style={{ backgroundColor: '#5B3D2C' }}
-        >
-          x{Math.max(1, displayQty)}
-        </motion.span>
-      )}
-    </>
-  );
-}
-
 interface KitchenCeramicPlateProps {
   slotKey: string;
   food: FoodItem;
@@ -117,8 +22,6 @@ interface KitchenCeramicPlateProps {
   isFoodHidden: boolean;
   isRefOwner: boolean;
   isInteractive: boolean;
-  hide2DPlate?: boolean;
-  hide2DFood?: boolean;
   refillPopSeq: number;
   stepPulse: PlateStepPulse;
   catchPulse: PlateCatchPulse | null;
@@ -130,13 +33,14 @@ interface KitchenCeramicPlateProps {
 }
 
 /**
- * Interactive cozy 3D-shaded ceramic plate slot for both static centered mode (`1-3` foods)
- * and infinite circular looping mode (`>3` foods, with off-screen edge shrink/grow).
+ * Pure 3D-backed Kitchen carousel hit slot (ZERO 2D plate/food SVGs):
+ * drives spring animations, soft ground contact shadow, and crisp `xN` badge while
+ * `KitchenPlates3D` mirrors the live DOM transforms onto the real 3D clay plates & foods.
  */
 export function KitchenCeramicPlate({
   slotKey, food, displayQty, isFoodHidden, isRefOwner, isInteractive,
-  hide2DPlate = false, hide2DFood = false,
-  refillPopSeq, stepPulse, catchPulse, loopPose, traySlotsRef, onTraySlotTopologyChange, registerPlateRef, onStartDrag
+  refillPopSeq, stepPulse, catchPulse, loopPose, traySlotsRef, onTraySlotTopologyChange,
+  registerPlateRef, onStartDrag
 }: KitchenCeramicPlateProps) {
   const tcfg = FEEDING_CONFIG.tray;
   const plateControls = useAnimationControls();
@@ -268,15 +172,34 @@ export function KitchenCeramicPlate({
         className="relative flex h-full w-full flex-col items-center justify-end"
         style={{ transformOrigin: '50% 84%' }}
       >
-        <CeramicPlateGraphic
-          food={food}
-          displayQty={displayQty}
-          foodControls={foodControls}
-          shadowControls={shadowControls}
-          foodAnimDivRef={foodAnimDivRef}
-          hide2DPlate={hide2DPlate}
-          hide2DFood={hide2DFood}
+        <motion.span
+          aria-hidden="true"
+          animate={shadowControls}
+          className="pointer-events-none absolute bottom-[0px] left-1/2 h-[12px] w-[78px] -translate-x-1/2 rounded-[50%]"
+          style={{ background: 'radial-gradient(ellipse at center, rgba(56,26,8,0.42) 0%, rgba(56,26,8,0) 76%)' }}
         />
+        {/* Invisible animation carrier mirrored directly onto the 3D food model */}
+        <span
+          data-plate-icon-slot="true"
+          className="pointer-events-none relative z-10 mb-[14px] flex items-center justify-center"
+          style={{ width: `${tcfg.foodIconSizePx}px`, height: `${tcfg.foodIconSizePx}px` }}
+        >
+          <motion.div
+            ref={foodAnimDivRef}
+            animate={foodControls}
+            className="pointer-events-none h-full w-full"
+            style={{ transformOrigin: '50% 82%' }}
+          />
+        </span>
+        <motion.span
+          initial={false}
+          animate={{ scale: displayQty > 0 ? 1 : 0, opacity: displayQty > 0 ? 1 : 0 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+          className="pointer-events-none absolute right-[0px] top-[6px] z-20 rounded-full border border-[#FFF7E8]/90 px-[7px] py-[2.5px] text-[11px] font-extrabold leading-none tabular-nums text-white shadow-[0_2px_5px_rgba(48,22,4,0.44)]"
+          style={{ backgroundColor: '#5B3D2C' }}
+        >
+          x{Math.max(1, displayQty)}
+        </motion.span>
       </motion.div>
     </button>
   );

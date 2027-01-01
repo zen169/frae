@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { MathUtils, Vector3, type Group, type Object3D } from 'three';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
 import type { FoodItem } from '../../types/game';
-import { getCachedGlbClone, loadOptionalGlb } from '../../utils/customAssetLoader';
+import { getCachedGlbClone, loadOptionalGlb, setObjectRenderOrder } from '../../utils/customAssetLoader';
 import type { FoodDragVisualRef } from '../../utils/kitchenTray3D';
 import type { MouthWorldPos } from './FeedingParticles3D';
 import type { MouthScreenPos } from './FreyaModel';
@@ -16,7 +16,6 @@ interface DraggedFood3DProps {
   mouthScreenPosRef?: React.MutableRefObject<MouthScreenPos>;
   mouthWorldPosRef?: React.MutableRefObject<MouthWorldPos>;
   dragVisualRef?: React.MutableRefObject<FoodDragVisualRef>;
-  onGlbActiveChange?: (hasLoadedGlb: boolean) => void;
 }
 
 const RAY_DIR = new Vector3();
@@ -28,53 +27,45 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 const easeOutCubic = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
 const easeInCubic = (t: number) => t * t * t;
+const DRAG_RENDER_ORDER = 50;
 
 /**
- * Bite-sized 3D clay food preview following the pointer across `dragging`, `returning`,
- * and `feeding` flights. Smoothly glides deeper into the room toward Freya's live muzzle
- * depth (`mouthWorldPosRef`) as screen proximity to her mouth increases.
+ * Bite-sized 3D clay food lifted straight off its Kitchen 3D plate.
+ * Starts strictly in front of `KitchenPlates3D` (`dragStartDepthM = 2.40m < 2.95m`, `renderOrder = 50`)
+ * and smoothly glides deeper into the room toward Freya's live `mouthWorldPosRef` as the drag approaches her muzzle.
  */
 export function DraggedFood3D({
   food, active, foodPointerRef, isFoodHoveringRef,
-  mouthScreenPosRef, mouthWorldPosRef, dragVisualRef, onGlbActiveChange
+  mouthScreenPosRef, mouthWorldPosRef, dragVisualRef
 }: DraggedFood3DProps) {
   const [loaded, setLoaded] = useState<{ path: string; obj: Object3D } | null>(null);
   const holderRef = useRef<Group>(null);
   const clockRef = useRef(0);
   const snappedRef = useRef(false);
-  const depthRef = useRef<number>(FEEDING_CONFIG.food3D.trayDepthM);
+  const depthRef = useRef<number>(FEEDING_CONFIG.food3D.dragStartDepthM);
   const glbPath = active && food?.glbPath ? food.glbPath : null;
 
   useEffect(() => {
     let alive = true;
     snappedRef.current = false;
-    depthRef.current = FEEDING_CONFIG.food3D.trayDepthM;
+    depthRef.current = FEEDING_CONFIG.food3D.dragStartDepthM;
     if (!glbPath) {
       setLoaded(null);
-      onGlbActiveChange?.(false);
       return undefined;
     }
-    // Mount cached clone synchronously on frame 0 so lifting off a 3D plate has zero pop.
     const cached = getCachedGlbClone(glbPath);
     if (cached) {
+      setObjectRenderOrder(cached, DRAG_RENDER_ORDER);
       setLoaded({ path: glbPath, obj: cached });
-      onGlbActiveChange?.(true);
-      return () => {
-        alive = false;
-        onGlbActiveChange?.(false);
-      };
+      return () => { alive = false; };
     }
     void loadOptionalGlb(glbPath, `Food3D_${food?.id ?? 'item'}`).then((obj) => {
-      if (!alive) return;
-      setLoaded(obj ? { path: glbPath, obj } : null);
-      onGlbActiveChange?.(Boolean(obj));
+      if (!alive || !obj) return;
+      setObjectRenderOrder(obj, DRAG_RENDER_ORDER);
+      setLoaded({ path: glbPath, obj });
     });
-    return () => {
-      alive = false;
-      onGlbActiveChange?.(false);
-      // Never dispose cloned geometry/materials shared with glbTemplateCache.
-    };
-  }, [food?.id, glbPath, onGlbActiveChange]);
+    return () => { alive = false; };
+  }, [food?.id, glbPath]);
 
   const activeObj = glbPath && loaded?.path === glbPath ? loaded.obj : null;
 
@@ -103,7 +94,8 @@ export function DraggedFood3D({
     const mNdcY = -((mp && mp.valid ? mp.y : FEEDING_CONFIG.dropZone.centerYRatio) * 2 - 1);
     const distNdc = Math.hypot(ndcX - mNdcX, ndcY - mNdcY);
 
-    let depthT = smoothstep(clamp01(1 - distNdc / f3.depthRampRadiusNdc));
+    // Stay strictly in front of the tray plates (depthT = 0) until lifted closer to Freya's muzzle.
+    let depthT = smoothstep(clamp01((f3.depthStartRadiusNdc - distNdc) / f3.depthStartRadiusNdc));
     if (useVis && vis) {
       if (vis.phase === 'dragging') {
         vis.startDepthT = depthT;
@@ -120,10 +112,10 @@ export function DraggedFood3D({
     if (mw && mw.valid) {
       TO_MOUTH.copy(mw.pos).sub(camera.position);
       const rawDist = TO_MOUTH.dot(CAM_FWD) - f3.mouthDepthClearanceM;
-      mouthDepth = MathUtils.clamp(rawDist, f3.trayDepthM + 0.4, 6.2);
+      mouthDepth = MathUtils.clamp(rawDist, f3.trayDepthM + 0.45, 6.2);
     }
     const feedExtraDepth = useVis && vis?.phase === 'feeding' ? easeInCubic(clamp01(vis.flightT)) * 0.2 : 0;
-    const targetDepth = MathUtils.lerp(f3.trayDepthM, mouthDepth, depthT) + feedExtraDepth;
+    const targetDepth = MathUtils.lerp(f3.dragStartDepthM, mouthDepth, depthT) + feedExtraDepth;
 
     if (!snappedRef.current) {
       depthRef.current = targetDepth;
@@ -131,11 +123,13 @@ export function DraggedFood3D({
       depthRef.current = MathUtils.lerp(depthRef.current, targetDepth, Math.min(1, dt * 16));
     }
 
+    // Strictly closer near the tray (2.40m < 2.95m) with renderOrder 50 — never mutate shared mat.depthTest.
+
     RAY_DIR.set(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
     const cosAngle = Math.max(0.35, RAY_DIR.dot(CAM_FWD));
     TARGET_POS.copy(camera.position).addScaledVector(RAY_DIR, depthRef.current / cosAngle);
 
-    const bobAmp = useVis && vis?.phase !== 'dragging' ? 0 : (1 - depthT * 0.55) * 0.016;
+    const bobAmp = useVis && vis?.phase !== 'dragging' ? 0 : (1 - depthT * 0.55) * 0.014;
     TARGET_POS.y += Math.sin(clockRef.current * 4.4) * bobAmp;
 
     if (!snappedRef.current || (useVis && vis?.phase !== 'dragging')) {
@@ -146,7 +140,7 @@ export function DraggedFood3D({
     }
 
     const tiltDeg = useVis && vis ? vis.rotateDeg : 0;
-    const swayAmp = useVis && vis?.phase !== 'dragging' ? 0.04 : MathUtils.lerp(0.22, 0.08, depthT);
+    const swayAmp = useVis && vis?.phase !== 'dragging' ? 0.04 : MathUtils.lerp(0.20, 0.08, depthT);
     const hovering = isFoodHoveringRef.current;
     const pitchBase = MathUtils.lerp(f3.dragBaseTiltXRad, f3.dragMouthTiltXRad, depthT) + (hovering ? 0.05 : 0);
     holder.rotation.set(
@@ -170,7 +164,7 @@ export function DraggedFood3D({
   if (!activeObj || !active) return null;
 
   return (
-    <group ref={holderRef} name="DraggedFood3D">
+    <group ref={holderRef} name="DraggedFood3D" renderOrder={DRAG_RENDER_ORDER}>
       <primitive object={activeObj} />
     </group>
   );

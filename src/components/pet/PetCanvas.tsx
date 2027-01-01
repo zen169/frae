@@ -6,7 +6,7 @@ import { THEME_CONFIG } from '../../config/themeConfig';
 import type { ActiveSoapDragRef } from '../../hooks/useBathSession';
 import type { ActiveRoom, EquippedDecorByRoom, EquippedWardrobe, FeedingEvent, FoodItem, FreyaPose, PetNeeds, ToiletPhase, TouchPart } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
-import type { FoodDragVisualRef, KitchenPlateSlotRef, LoadedTray3DState } from '../../utils/kitchenTray3D';
+import type { FoodDragVisualRef, KitchenPlateSlotRef } from '../../utils/kitchenTray3D';
 import { useManilaSky, type ManilaSkyState } from '../../utils/manilaSky';
 import { playSound } from '../../utils/sound';
 import { BathEffects3D } from '../bath/BathEffects3D';
@@ -62,9 +62,7 @@ interface PetCanvasProps {
   traySlotsRef?: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
   trayVersion?: number;
   showKitchenPlates?: boolean;
-  onLoadedTray3DChange?: (state: LoadedTray3DState) => void;
   draggedFood?: FoodItem | null;
-  onDraggedFoodGlbChange?: (loaded: boolean) => void;
   feedingEvent?: FeedingEvent | null;
   happyPulseId: number;
   commandedPose?: FreyaPose | null;
@@ -107,7 +105,7 @@ function SceneAtmosphere({ activeRoom, isSleeping, sky }: { activeRoom: ActiveRo
 
 export function PetCanvas({
   activeRoom, isSleeping, isWardrobe, isDecorate, isFoodStore, isBath, roomWhipRef, bathState, toiletPhase, activeDecorSlot, isOnBed, needs, equippedWardrobe, equippedDecorByRoom,
-  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef, traySlotsRef, trayVersion = 0, showKitchenPlates = false, onLoadedTray3DChange, draggedFood = null, onDraggedFoodGlbChange, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
+  isFoodHoveringRef, foodPointerRef, mouthScreenPosRef, dragVisualRef, traySlotsRef, trayVersion = 0, showKitchenPlates = false, draggedFood = null, feedingEvent = null, happyPulseId, commandedPose = null, spinTrigger = 0, soundMuted, isPlayingMusic, isSpotifyActive,
   onSelectDecorSlot, onClickHouseRadio, onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onSetOnBed, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet,
   onClearPoseCommand, onCustomModelStatus, onTouchPart
 }: PetCanvasProps) {
@@ -203,7 +201,6 @@ export function PetCanvas({
                 visible={showKitchenPlates && activeRoom === 'kitchen' && !isFoodStore && !isDecorate && !isWardrobe && !isBath && toiletPhase === 'idle'}
                 traySlotsRef={traySlotsRef}
                 trayVersion={trayVersion}
-                onLoadedTray3DChange={onLoadedTray3DChange}
               />
             )}
             {foodPointerRef && isFoodHoveringRef && (
@@ -215,7 +212,6 @@ export function PetCanvas({
                 mouthScreenPosRef={mouthScreenPosRef}
                 mouthWorldPosRef={mouthWorldPosRef}
                 dragVisualRef={dragVisualRef}
-                onGlbActiveChange={onDraggedFoodGlbChange}
               />
             )}
             <BathEffects3D visible={isBath && activeRoom === 'toilet'} showerXLocalRef={bathState.showerXLocalRef} isSprayingRef={bathState.isSprayingRef} dropSplashTrigger={bathState.dropSplashTrigger} wetShakeTrigger={bathState.wetShakeTrigger} />

@@ -10,12 +10,12 @@ import {
   type PerspectiveCamera
 } from 'three';
 import { FEEDING_CONFIG } from '../../config/feedingConfig';
-import { getCachedGlbClone, loadOptionalGlb } from '../../utils/customAssetLoader';
+import { getCachedGlbClone, loadOptionalGlb, setObjectRenderOrder } from '../../utils/customAssetLoader';
 import {
-  getCachedModelMinY,
+  getCachedModelBounds,
   parseCssTransform2D,
+  preloadAllKitchenGlbs,
   type KitchenPlateSlotRef,
-  type LoadedTray3DState,
   type ParsedCssTransform2D
 } from '../../utils/kitchenTray3D';
 
@@ -23,7 +23,6 @@ interface KitchenPlates3DProps {
   visible: boolean;
   traySlotsRef: React.MutableRefObject<Map<string, KitchenPlateSlotRef>>;
   trayVersion: number;
-  onLoadedTray3DChange?: (state: LoadedTray3DState) => void;
 }
 
 interface MountedSlotHandle {
@@ -32,83 +31,56 @@ interface MountedSlotHandle {
   platePivot: Group | null;
   foodPivot: Group | null;
   shadowMesh: Mesh | null;
+  plateTopSurfaceY: number;
   foodMinY: number;
   hasFoodGlb: boolean;
 }
 
-const SHARED_SHADOW_GEO = new CircleGeometry(0.135, 16);
+const SHARED_SHADOW_GEO = new CircleGeometry(0.14, 16);
 const SHARED_SHADOW_MAT = new MeshBasicMaterial({
   color: '#5A3A24',
   transparent: true,
-  opacity: 0.2,
+  opacity: 0.22,
   depthWrite: false
 });
 
 const PLATE_XFORM: ParsedCssTransform2D = { rotRad: 0, scaleX: 1, scaleY: 1, tx: 0, ty: 0 };
 const FOOD_XFORM: ParsedCssTransform2D = { rotRad: 0, scaleX: 1, scaleY: 1, tx: 0, ty: 0 };
+const PLATE_RENDER_ORDER = 20;
 
 /**
  * Renders always-visible 3D `plate_ceramic.glb` plates and resting 3D clay food `.glb`s
- * in camera-locked foreground space inside the existing `PetCanvas` WebGL context.
- * Mirrors every carousel slide, edge scale, step wobble, catch bounce, and refill pop
- * from DOM transforms via a single zero-GC `useFrame` pass (zero React `setState` per frame).
+ * in camera-locked foreground space inside `PetCanvas` (zero extra WebGL context).
+ * Each food is nested DIRECTLY inside its `platePivot` `<group>` and seated squarely on
+ * `plate_ceramic.glb`'s measured top surface so it NEVER sinks below the plate.
  */
-export function KitchenPlates3D({
-  visible,
-  traySlotsRef,
-  trayVersion,
-  onLoadedTray3DChange
-}: KitchenPlates3DProps) {
+export function KitchenPlates3D({ visible, traySlotsRef, trayVersion }: KitchenPlates3DProps) {
   const hudRootRef = useRef<Group>(null);
   const handlesRef = useRef<Map<string, MountedSlotHandle>>(new Map());
-  const loadedFoodIdsRef = useRef<Set<string>>(new Set());
-  const [plateTemplateReady, setPlateTemplateReady] = useState(() =>
+  const [assetsReady, setAssetsReady] = useState(() =>
     Boolean(getCachedGlbClone(FEEDING_CONFIG.food3D.plateGlbPath))
   );
-
-  // Build lightweight list of active slot descriptors ONLY when `trayVersion` changes.
-  const [slotList, setSlotList] = useState<Array<{ key: string; foodId: string; glbPath: string | null; glbScale: number | [number, number, number] }>>([]);
+  const [slotList, setSlotList] = useState<Array<{ key: string; foodId: string; glbPath: string | null }>>([]);
 
   useEffect(() => {
-    if (!visible) return undefined;
     let alive = true;
-    const platePath = FEEDING_CONFIG.food3D.plateGlbPath;
-    if (getCachedGlbClone(platePath)) {
-      setPlateTemplateReady(true);
-      return undefined;
-    }
-    void loadOptionalGlb(platePath, 'Dish_plate_ceramic').then((obj) => {
-      if (!alive || !obj) return;
-      setPlateTemplateReady(true);
+    void preloadAllKitchenGlbs().then(() => {
+      if (alive) setAssetsReady(true);
     });
     return () => { alive = false; };
-  }, [visible]);
+  }, []);
 
   useEffect(() => {
     if (!visible) {
       setSlotList([]);
       return;
     }
-    const next: Array<{ key: string; foodId: string; glbPath: string | null; glbScale: number | [number, number, number] }> = [];
+    const next: Array<{ key: string; foodId: string; glbPath: string | null }> = [];
     traySlotsRef.current.forEach((slot) => {
-      next.push({ key: slot.key, foodId: slot.foodId, glbPath: slot.glbPath, glbScale: slot.glbScale });
+      next.push({ key: slot.key, foodId: slot.foodId, glbPath: slot.glbPath });
     });
     setSlotList(next);
   }, [traySlotsRef, trayVersion, visible]);
-
-  // Notify parent whenever the dish GLB or any food GLB becomes available so 2D SVGs hide cleanly.
-  const reportLoaded = () => {
-    onLoadedTray3DChange?.({
-      plateReady: plateTemplateReady,
-      foodIds: new Set(loadedFoodIdsRef.current)
-    });
-  };
-  const reportLoadedRef = useRef(reportLoaded);
-  reportLoadedRef.current = reportLoaded;
-
-  useEffect(() => {
-    reportLoadedRef.current();
-  }, [plateTemplateReady]);
 
   useFrame(({ camera, gl }) => {
     const hudRoot = hudRootRef.current;
@@ -121,7 +93,6 @@ export function KitchenPlates3D({
     const rect = gl.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    // Lock foreground group directly to live camera so orbiting ±45° keeps plates pinned to the tray.
     hudRoot.position.copy(pCam.position);
     hudRoot.quaternion.copy(pCam.quaternion);
 
@@ -134,7 +105,7 @@ export function KitchenPlates3D({
     handlesRef.current.forEach((h) => {
       const slot = slots.get(h.key);
       const sg = h.slotGroup;
-      if (!slot || !sg || !slot.plateAnchorEl || !plateTemplateReady) {
+      if (!slot || !sg || !slot.plateAnchorEl || !assetsReady) {
         if (sg) sg.visible = false;
         return;
       }
@@ -145,7 +116,7 @@ export function KitchenPlates3D({
         return;
       }
       const cx = pr.left + pr.width * 0.5;
-      const cy = pr.bottom - pr.height * 0.24;
+      const cy = pr.bottom - pr.height * f3.plateCenterBottomRatio;
       if (cx < rect.left - 130 || cx > rect.right + 130) {
         sg.visible = false;
         return;
@@ -173,9 +144,7 @@ export function KitchenPlates3D({
       const showFood = h.hasFoodGlb && !slot.isFoodHidden;
       if (h.shadowMesh) {
         h.shadowMesh.visible = showFood;
-        if (showFood) {
-          h.shadowMesh.scale.setScalar(0.95);
-        }
+        h.shadowMesh.position.y = h.plateTopSurfaceY + 0.002;
       }
 
       if (h.foodPivot) {
@@ -189,20 +158,19 @@ export function KitchenPlates3D({
         h.foodPivot.visible = fsx > 0.04 && fsy > 0.04;
         if (!h.foodPivot.visible) return;
 
-        // Mirror DOM vertical bounce / refill drop offset relative to plate center.
         const rawScale = slot.glbScale;
         const gsX = Array.isArray(rawScale) ? rawScale[0] : rawScale;
         const gsY = Array.isArray(rawScale) ? rawScale[1] : rawScale;
         const gsZ = Array.isArray(rawScale) ? rawScale[2] : rawScale;
-        // Convert resting food size into plate-local coordinates (plateScale already applied on parent!).
         const localFoodBase = (f3.plateGlbWidthM * f3.restingFoodScaleRatio) / 0.30;
-        const liftY = Math.max(-0.04, -FOOD_XFORM.ty * 0.004);
+        const liftY = Math.max(0, -FOOD_XFORM.ty * 0.004);
         const finalSy = gsY * localFoodBase * fsy;
 
+        // Seated squarely on plate_ceramic.glb's measured top surface (never sinks below plate!).
         h.foodPivot.position.set(
           FOOD_XFORM.tx * 0.003,
-          f3.plateWellYM - h.foodMinY * finalSy - 0.008 + liftY,
-          0.008
+          h.plateTopSurfaceY - h.foodMinY * finalSy + liftY,
+          0.012
         );
         h.foodPivot.rotation.set(f3.restingFoodTiltXRad, 0, -FOOD_XFORM.rotRad * 0.9);
         h.foodPivot.scale.set(
@@ -218,7 +186,7 @@ export function KitchenPlates3D({
 
   return (
     <group ref={hudRootRef} name="KitchenPlates3D">
-      {plateTemplateReady &&
+      {assetsReady &&
         slotList.map((item) => (
           <PlateSlot3D
             key={item.key}
@@ -226,8 +194,6 @@ export function KitchenPlates3D({
             foodId={item.foodId}
             glbPath={item.glbPath}
             handlesRef={handlesRef}
-            loadedFoodIdsRef={loadedFoodIdsRef}
-            onFoodLoaded={() => reportLoadedRef.current()}
           />
         ))}
     </group>
@@ -239,68 +205,69 @@ interface PlateSlot3DProps {
   foodId: string;
   glbPath: string | null;
   handlesRef: React.MutableRefObject<Map<string, MountedSlotHandle>>;
-  loadedFoodIdsRef: React.MutableRefObject<Set<string>>;
-  onFoodLoaded: () => void;
 }
 
-function PlateSlot3D({
-  slotKey, foodId, glbPath, handlesRef, loadedFoodIdsRef, onFoodLoaded
-}: PlateSlot3DProps) {
+function PlateSlot3D({ slotKey, foodId, glbPath, handlesRef }: PlateSlot3DProps) {
   const slotGroupRef = useRef<Group>(null);
   const platePivotRef = useRef<Group>(null);
   const foodPivotRef = useRef<Group>(null);
   const shadowMeshRef = useRef<Mesh>(null);
-  const [plateObj] = useState<Object3D | null>(() => getCachedGlbClone(FEEDING_CONFIG.food3D.plateGlbPath));
-  const [foodObj, setFoodObj] = useState<Object3D | null>(() => getCachedGlbClone(glbPath));
+  const [plateObj, setPlateObj] = useState<Object3D | null>(() => {
+    const obj = getCachedGlbClone(FEEDING_CONFIG.food3D.plateGlbPath);
+    if (obj) setObjectRenderOrder(obj, PLATE_RENDER_ORDER);
+    return obj;
+  });
+  const [foodObj, setFoodObj] = useState<Object3D | null>(() => {
+    const obj = getCachedGlbClone(glbPath);
+    if (obj) setObjectRenderOrder(obj, PLATE_RENDER_ORDER + 1);
+    return obj;
+  });
 
   useEffect(() => {
+    if (plateObj) return undefined;
     let alive = true;
-    if (!glbPath) {
-      setFoodObj(null);
-      return undefined;
-    }
-    if (foodObj) {
-      if (!loadedFoodIdsRef.current.has(foodId)) {
-        loadedFoodIdsRef.current.add(foodId);
-        onFoodLoaded();
-      }
-      return undefined;
-    }
+    void loadOptionalGlb(FEEDING_CONFIG.food3D.plateGlbPath, 'Dish_plate_ceramic').then((obj) => {
+      if (!alive || !obj) return;
+      setObjectRenderOrder(obj, PLATE_RENDER_ORDER);
+      setPlateObj(obj);
+    });
+    return () => { alive = false; };
+  }, [plateObj]);
+
+  useEffect(() => {
+    if (!glbPath) { setFoodObj(null); return undefined; }
+    let alive = true;
     const cached = getCachedGlbClone(glbPath);
     if (cached) {
+      setObjectRenderOrder(cached, PLATE_RENDER_ORDER + 1);
       setFoodObj(cached);
-      if (!loadedFoodIdsRef.current.has(foodId)) {
-        loadedFoodIdsRef.current.add(foodId);
-        onFoodLoaded();
-      }
       return undefined;
     }
     void loadOptionalGlb(glbPath, `PlateFood_${foodId}`).then((obj) => {
       if (!alive || !obj) return;
+      setObjectRenderOrder(obj, PLATE_RENDER_ORDER + 1);
       setFoodObj(obj);
-      if (!loadedFoodIdsRef.current.has(foodId)) {
-        loadedFoodIdsRef.current.add(foodId);
-        onFoodLoaded();
-      }
     });
     return () => { alive = false; };
-  }, [foodId, foodObj, glbPath, loadedFoodIdsRef, onFoodLoaded]);
+  }, [foodId, glbPath]);
 
   useEffect(() => {
-    const foodMinY = glbPath && foodObj ? getCachedModelMinY(glbPath, foodObj) : -0.15;
+    const platePath = FEEDING_CONFIG.food3D.plateGlbPath;
+    const plateBounds = plateObj ? getCachedModelBounds(platePath, plateObj) : { minY: 0, maxY: 0.057, width: 0.42 };
+    const plateTopSurfaceY = plateBounds.maxY * FEEDING_CONFIG.food3D.plateSurfaceYFactor;
+    const foodMinY = glbPath && foodObj ? getCachedModelBounds(glbPath, foodObj).minY : -0.15;
     handlesRef.current.set(slotKey, {
       key: slotKey,
       slotGroup: slotGroupRef.current,
       platePivot: platePivotRef.current,
       foodPivot: foodPivotRef.current,
       shadowMesh: shadowMeshRef.current,
+      plateTopSurfaceY,
       foodMinY,
       hasFoodGlb: Boolean(foodObj)
     });
-    return () => {
-      handlesRef.current.delete(slotKey);
-    };
-  }, [foodObj, glbPath, handlesRef, slotKey]);
+    return () => { handlesRef.current.delete(slotKey); };
+  }, [foodObj, glbPath, handlesRef, plateObj, slotKey]);
 
   return (
     <group ref={slotGroupRef} name={`KitchenPlateSlot_${slotKey}`} visible={false}>
@@ -310,8 +277,9 @@ function PlateSlot3D({
           ref={shadowMeshRef}
           geometry={SHARED_SHADOW_GEO}
           material={SHARED_SHADOW_MAT}
+          renderOrder={PLATE_RENDER_ORDER}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, FEEDING_CONFIG.food3D.plateWellYM + 0.002, 0]}
+          position={[0, 0.056, 0]}
           visible={false}
         />
         <group ref={foodPivotRef} visible={false}>

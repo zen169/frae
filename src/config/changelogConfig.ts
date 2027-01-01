@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.55.0';
+export const APP_VERSION = '0.56.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.56.0',
+    date: 'Jan 2, 2027',
+    title: 'All-3D Kitchen & Market Store',
+    highlights: [
+      'All-3D Kitchen & Market Store: Fixed 3D food seating on Kitchen plates, added real 3D foods & dishes to the Food Store, and gave each market stall its own background!',
+      'Fixed Kitchen 3D foods sitting below plates (nested on measured plate_ceramic.glb top surface with gentler 0.32 rad tilt) and fixed dragging behind plates (starts closer at 2.40m < 2.95m with renderOrder 50)',
+      'Removed ALL 2D food & dish SVGs from the Kitchen tray and Food Store and quietly preloaded all 15 foods + 4 dishes (~400 KB total) with zero 2D flash',
+      'Added single transparent FoodStoreCanvas3D with 3D dishes, 3D shelf foods, parabolic 3D falling buy arcs, miniature 3D piled items inside the basket, and 3 unique stall awning backgrounds (terracotta, sunny yellow, sky blue)'
+    ]
+  },
   {
     version: '0.55.0',
     date: 'Jan 2, 2027',

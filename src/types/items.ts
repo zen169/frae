@@ -13,6 +13,13 @@ export interface FeedingEvent {
 export interface FoodStoreCategoryDef {
   id: FoodCategory;
   label: string;
+  bgSrc: string;
+  bgWidth: number;
+  bgHeight: number;
+  shelfTopRatio: number;
+  shelfTopLipGap: number;
+  shelfBottomRatio: number;
+  shelfBottomLipGap: number;
 }
 
 export interface FoodItem {
