@@ -45,7 +45,8 @@ export class FreyaPoseSolver {
   private transitionTotalSec = 0;
   private oneShotRemaining = 0;
   private jumpCatchRemaining = 0;
-  private jumpReadyActive = false;
+  private jumpReadyPhase: 'idle' | 'entering' | 'ready' | 'exiting' = 'idle';
+  private jumpReadyTransitionRem = 0;
   private crossfadeGuardSec = 0;
   private hasPoseClips = false;
   private idlePose: FreyaPose = 'stand';
@@ -79,11 +80,12 @@ export class FreyaPoseSolver {
   getCurrentPose(): FreyaPose { return this.targetPose; }
   getPosture(): PosePostureOffsets { return this.posture; }
   isAirborneOrCatching(): boolean { return this.jumpCatchRemaining > 0; }
-  isTransitioningOrBlending(): boolean { return this.pendingTargetPose !== null || this.oneShotRemaining > 0 || this.jumpCatchRemaining > 0 || this.crossfadeGuardSec > 0; }
+  isJumpReadyActive(): boolean { return this.jumpReadyPhase !== 'idle'; }
+  isTransitioningOrBlending(): boolean { return this.pendingTargetPose !== null || this.oneShotRemaining > 0 || this.jumpCatchRemaining > 0 || this.jumpReadyPhase === 'entering' || this.jumpReadyPhase === 'exiting' || this.crossfadeGuardSec > 0; }
 
   /** Trigger optional Blender one-shot clip ('eat' | 'happy'); never force standing clips over sit/lay/sleep or mid-transition/jump. */
   triggerOneShot(kind: 'eat' | 'happy'): void {
-    if (this.jumpCatchRemaining > 0 || this.jumpReadyActive || this.targetPose !== 'stand' || this.activeClipPose !== 'stand' || this.pendingTargetPose !== null) return;
+    if (this.jumpCatchRemaining > 0 || this.jumpReadyPhase !== 'idle' || this.targetPose !== 'stand' || this.activeClipPose !== 'stand' || this.pendingTargetPose !== null) return;
     const action = this.actions[kind];
     if (!this.mixer || !action || !this.hasPoseClips) return;
     const fadeSec = Math.min(0.28, FREYA_POSES_CONFIG.crossfadeSeconds * 0.45);
@@ -105,7 +107,8 @@ export class FreyaPoseSolver {
     this.transitionFromPose = null;
     this.transitionTotalSec = 0;
     this.oneShotRemaining = 0;
-    this.jumpReadyActive = false;
+    this.jumpReadyPhase = 'idle';
+    this.jumpReadyTransitionRem = 0;
     this.idlePose = 'stand';
     this.targetPose = 'stand';
     this.idleTimer = randomIdleDelay();
@@ -116,7 +119,7 @@ export class FreyaPoseSolver {
 
   /** Cancels in-flight transitions/one-shots & resets idle pose/timer on pickup or landing. */
   interruptOnDrop(naturalPose: FreyaPose): void {
-    this.oneShotRemaining = 0; this.jumpCatchRemaining = 0; this.jumpReadyActive = false;
+    this.oneShotRemaining = 0; this.jumpCatchRemaining = 0; this.jumpReadyPhase = 'idle'; this.jumpReadyTransitionRem = 0;
     this.pendingTargetPose = null; this.transitionFromPose = null; this.transitionTotalSec = 0;
     this.idlePose = naturalPose === 'sleep' ? 'stand' : naturalPose;
     this.idleTimer = randomIdleDelay();
@@ -141,7 +144,7 @@ export class FreyaPoseSolver {
 
   update(ctx: PoseStepContext): void {
     const canInteract = !ctx.isSleeping && !ctx.isOnBed && !ctx.isBath && !ctx.isWardrobe && !ctx.isHeld && (ctx.toiletPhase === 'idle' || ctx.toiletPhase === 'exiting');
-    const canCycle = canInteract && !ctx.commandedPose && !ctx.isReacting && !ctx.isJumpReady && this.jumpCatchRemaining <= 0;
+    const canCycle = canInteract && !ctx.commandedPose && !ctx.isReacting && !ctx.isJumpReady && this.jumpReadyPhase === 'idle' && this.jumpCatchRemaining <= 0;
     this.idleTimer -= ctx.dt;
     if (this.idleTimer <= 0) { if (canCycle) this.idlePose = pickNextIdlePose(this.idlePose); this.idleTimer = randomIdleDelay(); }
     const prevPose = this.targetPose, next = resolveTargetPose(ctx, this.idlePose);
@@ -165,29 +168,76 @@ export class FreyaPoseSolver {
       const wantJumpReady = Boolean(ctx.isJumpReady && canInteract && this.actions.jumpReady);
       if (this.oneShotRemaining > 0) this.oneShotRemaining -= ctx.dt;
 
+      const cfg = FREYA_POSES_CONFIG;
+      const stjr = this.actions.standToJumpReady;
+      const stjrFade = cfg.standToJumpReadyFadeSec;
+
       if (wantJumpReady) {
         this.targetPose = 'stand';
-        if (this.activeClipPose === 'stand' && this.pendingTargetPose === null && this.actions.jumpReady) {
-          startCrossfadeAction(this.activeAction, this.actions.jumpReady, FREYA_POSES_CONFIG.transitionEntryFadeSec);
-          this.activeAction = this.actions.jumpReady; this.activeClipPose = null; this.jumpReadyActive = true;
-          this.crossfadeGuardSec = Math.max(this.crossfadeGuardSec, FREYA_POSES_CONFIG.transitionEntryFadeSec + 0.16);
-        } else if (!this.jumpReadyActive && this.pendingTargetPose !== 'stand') {
-          this.handlePoseChange(this.activeClipPose ?? prevPose, 'stand', ctx.isHeld);
-        } else if (!this.jumpReadyActive && this.oneShotRemaining <= 0 && this.pendingTargetPose === 'stand' && this.actions.jumpReady) {
-          startCrossfadeAction(this.activeAction, this.actions.jumpReady, FREYA_POSES_CONFIG.transitionExitFadeSec);
-          this.activeAction = this.actions.jumpReady; this.activeClipPose = null; this.pendingTargetPose = null;
-          this.transitionFromPose = null; this.transitionTotalSec = 0; this.jumpReadyActive = true;
-          this.crossfadeGuardSec = Math.max(this.crossfadeGuardSec, FREYA_POSES_CONFIG.transitionExitFadeSec + 0.16);
+        if (this.jumpReadyPhase === 'idle') {
+          if (this.activeClipPose === 'stand' && this.pendingTargetPose === null && stjr) {
+            // Paw-anchored bend-back from Stand -> JumpReady (zero jumping/sliding!)
+            startCrossfadeAction(this.activeAction, stjr, stjrFade, 0);
+            this.activeAction = stjr; this.activeClipPose = null; this.pendingTargetPose = null;
+            this.transitionFromPose = null; this.transitionTotalSec = 0; this.oneShotRemaining = 0;
+            this.jumpReadyPhase = 'entering';
+            this.jumpReadyTransitionRem = Math.max(0.05, stjr.getClip().duration - stjrFade);
+            this.crossfadeGuardSec = Math.max(this.crossfadeGuardSec, stjr.getClip().duration + 0.14);
+          } else if (this.actions.jumpReady) {
+            // Direct smooth crossfade from Sit/Lay (no standing up first!)
+            startCrossfadeAction(this.activeAction, this.actions.jumpReady, cfg.jumpReadyEntryFadeSec);
+            this.activeAction = this.actions.jumpReady; this.activeClipPose = null; this.pendingTargetPose = null;
+            this.transitionFromPose = null; this.transitionTotalSec = 0; this.oneShotRemaining = 0;
+            this.jumpReadyPhase = 'ready';
+            this.crossfadeGuardSec = Math.max(this.crossfadeGuardSec, cfg.jumpReadyEntryFadeSec + 0.16);
+          }
+        } else if (this.jumpReadyPhase === 'exiting' && stjr) {
+          stjr.enabled = true; stjr.paused = false; stjr.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          this.jumpReadyPhase = 'entering';
+          this.jumpReadyTransitionRem = Math.max(0.04, stjr.getClip().duration - stjr.time - stjrFade);
+        } else if (this.jumpReadyPhase === 'entering') {
+          this.jumpReadyTransitionRem -= ctx.dt;
+          if (this.jumpReadyTransitionRem <= 0 && this.actions.jumpReady) {
+            startCrossfadeAction(this.activeAction, this.actions.jumpReady, stjrFade);
+            this.activeAction = this.actions.jumpReady; this.activeClipPose = null;
+            this.jumpReadyPhase = 'ready';
+          }
         }
         this.mixer.update(ctx.dt);
         return;
       }
 
       this.targetPose = next;
-      if (this.jumpReadyActive) {
-        this.jumpReadyActive = false;
-        if (next === 'stand' || ctx.isHeld) this.crossfadeToPose(next, FREYA_POSES_CONFIG.transitionExitFadeSec);
-        else this.handlePoseChange('stand', next, false);
+      if (this.jumpReadyPhase !== 'idle') {
+        if (ctx.isHeld) {
+          this.jumpReadyPhase = 'idle'; this.jumpReadyTransitionRem = 0;
+          this.crossfadeToPose(next, cfg.interruptFadeSec);
+        } else if (next === 'stand' && stjr && this.jumpReadyPhase === 'ready') {
+          // Reverse paw-anchored transition smoothly back up to Stand!
+          const dur = stjr.getClip().duration;
+          stjr.enabled = true; stjr.paused = false;
+          stjr.reset().setEffectiveTimeScale(-1).setEffectiveWeight(1);
+          stjr.time = Math.max(0, dur - 0.001);
+          stjr.play();
+          if (this.activeAction && this.activeAction !== stjr) this.activeAction.crossFadeTo(stjr, stjrFade, false);
+          this.activeAction = stjr; this.activeClipPose = null;
+          this.jumpReadyPhase = 'exiting';
+          this.jumpReadyTransitionRem = Math.max(0.05, dur - stjrFade);
+          this.crossfadeGuardSec = Math.max(this.crossfadeGuardSec, dur + 0.14);
+        } else if (next === 'stand' && stjr && this.jumpReadyPhase === 'entering') {
+          stjr.enabled = true; stjr.paused = false; stjr.setEffectiveTimeScale(-1).setEffectiveWeight(1).play();
+          this.jumpReadyPhase = 'exiting';
+          this.jumpReadyTransitionRem = Math.max(0.04, stjr.time - stjrFade);
+        } else if (next === 'stand' && stjr && this.jumpReadyPhase === 'exiting') {
+          this.jumpReadyTransitionRem -= ctx.dt;
+          if (this.jumpReadyTransitionRem <= 0) {
+            this.jumpReadyPhase = 'idle'; this.jumpReadyTransitionRem = 0;
+            this.crossfadeToPose('stand', stjrFade);
+          }
+        } else {
+          this.jumpReadyPhase = 'idle'; this.jumpReadyTransitionRem = 0;
+          this.crossfadeToPose(next, cfg.jumpReadyExitFadeSec);
+        }
       } else if (next !== prevPose) this.handlePoseChange(prevPose, next, ctx.isHeld);
       else if (this.oneShotRemaining <= 0 && this.pendingTargetPose !== null) this.crossfadeToPose(this.pendingTargetPose, FREYA_POSES_CONFIG.transitionExitFadeSec);
       else if (this.oneShotRemaining <= 0 && this.activeClipPose !== next) this.crossfadeToPose(next, FREYA_POSES_CONFIG.crossfadeSeconds);
@@ -223,7 +273,7 @@ export class FreyaPoseSolver {
 
   private crossfadeToPose(pose: FreyaPose, fadeSec: number): void {
     const picked = this.pickPoseAction(pose); if (!picked) return;
-    this.pendingTargetPose = null; this.transitionFromPose = null; this.transitionTotalSec = 0; this.oneShotRemaining = 0; this.jumpReadyActive = false;
+    this.pendingTargetPose = null; this.transitionFromPose = null; this.transitionTotalSec = 0; this.oneShotRemaining = 0; this.jumpReadyPhase = 'idle'; this.jumpReadyTransitionRem = 0;
     if (picked.action === this.activeAction) { this.activeClipPose = picked.pose; return; }
     startCrossfadeAction(this.activeAction, picked.action, fadeSec);
     this.activeAction = picked.action; this.activeClipPose = picked.pose;
@@ -235,6 +285,6 @@ export class FreyaPoseSolver {
     if (this.mixer) { this.mixer.stopAllAction(); if (this.root) this.mixer.uncacheRoot(this.root); }
     this.mixer = null; this.root = null; this.actions = {}; this.activeAction = null; this.activeClipPose = null;
     this.pendingTargetPose = null; this.transitionFromPose = null; this.transitionTotalSec = 0; this.oneShotRemaining = 0;
-    this.jumpCatchRemaining = 0; this.jumpReadyActive = false; this.crossfadeGuardSec = 0; this.hasPoseClips = false;
+    this.jumpCatchRemaining = 0; this.jumpReadyPhase = 'idle'; this.jumpReadyTransitionRem = 0; this.crossfadeGuardSec = 0; this.hasPoseClips = false;
   }
 }

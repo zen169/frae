@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.58.0';
+export const APP_VERSION = '0.59.2';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,35 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.59.2',
+    date: 'Jan 2, 2027',
+    title: 'Paw-Anchored Pounce Transition',
+    highlights: [
+      'Added paw-anchored StandToJumpReady transition (0.33s, reversible) so all 4 paws stay planted while Freya smoothly bends her knees and shifts back into her low crouch',
+      'Kept direct crossfade from Sit/Lay straight into JumpReady (0.28s, zero stand-up step first!) and gentle breathing/tail wag while waiting'
+    ]
+  },
+  {
+    version: '0.59.1',
+    date: 'Jan 2, 2027',
+    title: 'Breathing Pounce & Direct Crouch',
+    highlights: [
+      'Added gentle breathing motion (neck, head, ears, eyebrows, and soft panting) during the JumpReady pounce wait while keeping all 4 paws planted still',
+      'Removed the extra stand-up step so Freya now glides smoothly straight from Sit or Lay into her low JumpReady crouch (and back again on cancel)'
+    ]
+  },
+  {
+    version: '0.59.0',
+    date: 'Jan 2, 2027',
+    title: 'Polished Pounce & Jump-Catch',
+    highlights: [
+      'Polished Pounce & Jump-Catch: New low forward crouch, calm tail-wagging wait pose, and a faster, higher, smoother mid-air leap!',
+      'Rebuilt JumpReady in Blender to match a classic low forward play-bow crouch (belly lowered, forward-angled arms, zero chicken-wing elbows, all 4 flat paws locked still while the tail wags smoothly)',
+      'Rebuilt JumpCatch along a true parabolic gravity arc (28 frames / 1.208s, +44% higher apex at t = 0.500s with floaty hang-time, MouthOpen = 1.000 snap, and soft front-first landing)',
+      'Smoothed JumpReady entry/exit crossfades (0.38s / 0.40s), calmed extra body/head/paw fidget overlays during waiting so only the tail wags and eyes/head track up, and re-synced falling 3D food catch timing'
+    ]
+  },
   {
     version: '0.58.0',
     date: 'Jan 2, 2027',

@@ -47,7 +47,7 @@ export type FreyaTransitionKey =
   | 'sitToLay'
   | 'layToSit';
 
-export type FreyaClipKey = FreyaPose | FreyaTransitionKey | 'eat' | 'happy' | 'jumpReady' | 'jumpCatch';
+export type FreyaClipKey = FreyaPose | FreyaTransitionKey | 'eat' | 'happy' | 'jumpReady' | 'standToJumpReady' | 'jumpCatch';
 
 /**
  * Easy-to-edit pose state machine timings, Chat Bubble pose commands, transition easing speeds,
@@ -60,6 +60,11 @@ export const FREYA_POSES_CONFIG = {
   transitionEntryFadeSec: 0.12,
   /** Clean crossfade out of a finishing transition clip into its target loop (seconds). */
   transitionExitFadeSec: 0.14,
+  /** Smooth calm entry/exit blends directly into and out of `JumpReady` from Sit/Lay (seconds). */
+  jumpReadyEntryFadeSec: 0.28,
+  jumpReadyExitFadeSec: 0.28,
+  /** Quick crisp blend into/out of the paw-anchored `StandToJumpReady` clip (seconds). */
+  standToJumpReadyFadeSec: 0.06,
   /** Quick crossfade when interrupting mid-transition or lifting Freya into held pose (seconds). */
   interruptFadeSec: 0.18,
   /** Calibrated bone-space paw floor minimums (meters in model space) for runtime safety guard. */
@@ -130,6 +135,7 @@ export const FREYA_POSES_CONFIG = {
     eat: ['eat', 'eating', 'chomp'],
     happy: ['happy', 'joy', 'excited'],
     jumpReady: ['jumpready', 'jump_ready'],
+    standToJumpReady: ['standtojumpready', 'stand_to_jump_ready'],
     jumpCatch: ['jumpcatch', 'jump_catch']
   } as Record<FreyaClipKey, readonly string[]>,
 

@@ -145,17 +145,17 @@ export const FEEDING_CONFIG = {
     crouchTailWagAmp: 0.78,
     crouchLookUpYOffset: 0.55,
     crouchLookUpClipYOffset: 0.24,
-    /** Synced to exported `JumpCatch` apex (`peak t = 0.542s`, `MouthOpen = 0.980`, `dur = 1.375s`). */
-    foodFallSec: 0.54,
-    jumpDurationSec: 1.375,
+    /** Synced to exported parabolic `JumpCatch` apex (`peak t = 0.500s`, `MouthOpen = 1.000`, `dur = 1.208s`). */
+    foodFallSec: 0.50,
+    jumpDurationSec: 1.208,
     syntheticJumpDurationSec: 0.60,
-    catchApexAtU: 0.394,
-    jumpPeakY: 0.56,
+    catchApexAtU: 0.414,
+    jumpPeakY: 0.72,
     /** Food aims right into Freya's live rising `mouthWorldPosRef` / `mouthScreenPosRef`. */
     catchInterceptAboveMouthRatio: 0.02,
     landCushionSec: 0.24,
-    catchSoundAtMs: 520,
-    chewStartAfterCatchMs: 1260
+    catchSoundAtMs: 480,
+    chewStartAfterCatchMs: 1120
   },
 
   /** Fallback drop zone used only before the 3D mouth coordinate finishes projecting. */

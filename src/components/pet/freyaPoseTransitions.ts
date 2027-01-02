@@ -5,7 +5,7 @@ import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 
 export const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
 export const TRANSITION_KEYS: readonly FreyaTransitionKey[] = ['standToSit', 'sitToStand', 'standToLay', 'layToStand', 'sitToLay', 'layToSit'];
-export const ALL_CLIP_KEYS: readonly FreyaClipKey[] = [...POSE_KEYS, ...TRANSITION_KEYS, 'eat', 'happy', 'jumpReady', 'jumpCatch'];
+export const ALL_CLIP_KEYS: readonly FreyaClipKey[] = [...POSE_KEYS, ...TRANSITION_KEYS, 'eat', 'happy', 'jumpReady', 'standToJumpReady', 'jumpCatch'];
 
 /** Route Stand/Sit/Lay changes (and Sleep <-> Stand/Sit via Lay) through real one-shot transition clips. */
 const TRANSITION_TABLE: Partial<Record<FreyaPose, Partial<Record<FreyaPose, FreyaTransitionKey>>>> = {
