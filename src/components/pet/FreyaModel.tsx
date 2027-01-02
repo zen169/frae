@@ -74,7 +74,7 @@ export function FreyaModel({
   const animTimeRef = useRef(0), tailPhaseRef = useRef(0), moodRef = useRef(createInitialMoodState());
   const reactionRef = useRef<ActiveReaction | null>(null), headLookRef = useRef({ yaw: 0, pitch: 0 }), eyeLookRef = useRef({ yaw: 0, pitch: 0 }), eyebrowRef = useRef({ y: 0, tilt: 0 });
   const eatingStartRef = useRef<number | null>(null), eatingStyleRef = useRef<ConsumeStyle>('eat'), lastFeedIdRef = useRef(0);
-  const catchStartRef = useRef<number | null>(null), crouchWeightRef = useRef(0);
+  const catchStartRef = useRef<number | null>(null), crouchWeightRef = useRef(0), usingRealCatchRef = useRef(false);
   const spinStartRef = useRef<number | null>(null), wetShakeStartRef = useRef<number | null>(null), cmdWagUntilRef = useRef(0);
   const hoverWeightRef = useRef(0), nextTwitchRef = useRef(3.8), prevCmdRef = useRef<FreyaPose | null>(commandedPose);
   const mouthMorphRef = useRef<MouthMorphRef | null>(null), eyelidStateRef = useRef(createEyelidAnimState()), mouthStateRef = useRef(createMouthAnimState());
@@ -108,15 +108,21 @@ export function FreyaModel({
     if (feedingEvent.mode === 'catch') {
       catchStartRef.current = animTimeRef.current;
       eatingStartRef.current = animTimeRef.current + FEEDING_CONFIG.jumpCatch.chewStartAfterCatchMs / 1000;
+      const flags = poseFlagsRef.current;
+      const canLeap = !flags.isSleeping && !flags.isOnBed && !flags.isBath && !flags.isWardrobe && (flags.toiletPhase === 'idle' || flags.toiletPhase === 'exiting');
+      const startedClip = canLeap && solverRef.current.triggerJumpCatch();
+      usingRealCatchRef.current = startedClip;
+      if (startedClip) onClearPoseCommand?.();
       return;
     }
     catchStartRef.current = null;
+    usingRealCatchRef.current = false;
     eatingStartRef.current = animTimeRef.current;
     // Never force standing `Eat` clip when Freya is sitting or laying!
     if (feedingEvent.consumeStyle === 'eat' && canPlayHappyClip()) {
       solverRef.current.triggerOneShot('eat');
     }
-  }, [canPlayHappyClip, feedingEvent]);
+  }, [canPlayHappyClip, feedingEvent, onClearPoseCommand]);
   useEffect(() => { if (wetShakeTrigger > 0) wetShakeStartRef.current = animTimeRef.current; }, [wetShakeTrigger]);
   const handleTap = useCallback((part: TouchPart, pawName: FreyaNodeName | null, clientX: number, clientY: number) => {
     reactionRef.current = { kind: part, pawName, startedAt: animTimeRef.current, duration: PET_LAYOUT_CONFIG.animations.reactionDurations[part] };
@@ -134,36 +140,54 @@ export function FreyaModel({
     if (isHiddenRef.current || !visible || !wrapperRef.current) return;
     const dt = Math.min(rawDelta, 0.05), t = (animTimeRef.current += dt);
     const nodes = nodesRef.current, solver = solverRef.current, phys = stepPhysics(dt), usingMixer = solver.usesMixer();
+    const jc = FEEDING_CONFIG.jumpCatch;
     const poseSleeping = isSleeping || solver.getCurrentPose() === 'sleep';
     const m = moodRef.current, mo = stepMoodState(m, needsRef.current, t, dt, poseSleeping);
+    const hovering = Boolean(!poseSleeping && !isWardrobe && isFoodHoveringRef?.current);
+    const hoveringAbove = Boolean(!poseSleeping && !isWardrobe && isFoodAboveRef?.current);
+    const hasJumpReadyClip = usingMixer && solver.hasClip('jumpReady');
+    const isCatchPlaying = usingRealCatchRef.current && solver.isAirborneOrCatching();
 
     if (usingMixer) solver.restorePreMixer();
     if (mouthMorphRef.current?.mesh.morphTargetInfluences) mouthMorphRef.current.mesh.morphTargetInfluences[mouthMorphRef.current.index] = 0;
-    solver.update({ dt, isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe, isHeld: phys.held, isReacting: Boolean(reactionRef.current) });
+    solver.update({
+      dt, isSleeping, isOnBed, commandedPose, isBath, toiletPhase, isWardrobe,
+      isHeld: phys.held, isReacting: Boolean(reactionRef.current),
+      isJumpReady: hoveringAbove && !isCatchPlaying
+    });
     if (usingMixer) solver.capturePostMixer(nodes);
     const curPose = solver.getCurrentPose();
 
-    const jc = FEEDING_CONFIG.jumpCatch;
-    const hovering = Boolean(!poseSleeping && !isWardrobe && isFoodHoveringRef?.current);
-    const hoveringAbove = Boolean(!poseSleeping && !isWardrobe && isFoodAboveRef?.current);
-    hoverWeightRef.current += ((hovering ? 1 : 0) - hoverWeightRef.current) * Math.min(1, dt * FEEDING_CONFIG.hoverBlendSpeed);
-    crouchWeightRef.current += ((hoveringAbove && catchStartRef.current === null ? 1 : 0) - crouchWeightRef.current) * Math.min(1, dt * jc.crouchBlendSpeed);
+    hoverWeightRef.current += ((hovering && !isCatchPlaying ? 1 : 0) - hoverWeightRef.current) * Math.min(1, dt * FEEDING_CONFIG.hoverBlendSpeed);
+    const wantSynthCrouch = hoveringAbove && catchStartRef.current === null && !hasJumpReadyClip;
+    crouchWeightRef.current += ((wantSynthCrouch ? 1 : 0) - crouchWeightRef.current) * Math.min(1, dt * jc.crouchBlendSpeed);
 
     let leapY = 0, catchMouthOpen = 0, catchLandFlex = 0;
     if (catchStartRef.current !== null) {
-      const elapsed = t - catchStartRef.current;
       if (phys.held) {
         catchStartRef.current = null;
-      } else if (elapsed < jc.jumpDurationSec) {
-        const u = elapsed / jc.jumpDurationSec;
-        leapY = 4 * jc.jumpPeakY * u * (1 - u);
-        const snapU = (u - 0.14) / 0.56;
-        if (snapU > 0 && snapU < 1) catchMouthOpen = Math.sin(snapU * Math.PI);
-      } else if (elapsed < jc.jumpDurationSec + jc.landCushionSec) {
-        const lu = (elapsed - jc.jumpDurationSec) / jc.landCushionSec;
-        catchLandFlex = Math.sin(lu * Math.PI) * 0.65;
+        usingRealCatchRef.current = false;
+        eatingStartRef.current = null;
+      } else if (usingRealCatchRef.current) {
+        // Real Blender `JumpCatch` clip drives the entire leap arc, apex `MouthOpen`, and front-first landing!
+        if (!solver.isAirborneOrCatching()) {
+          catchStartRef.current = null;
+          usingRealCatchRef.current = false;
+        }
       } else {
-        catchStartRef.current = null;
+        const elapsed = t - catchStartRef.current;
+        const synthDur = jc.syntheticJumpDurationSec;
+        if (elapsed < synthDur) {
+          const u = elapsed / synthDur;
+          leapY = 4 * jc.jumpPeakY * u * (1 - u);
+          const snapU = (u - 0.14) / 0.56;
+          if (snapU > 0 && snapU < 1) catchMouthOpen = Math.sin(snapU * Math.PI);
+        } else if (elapsed < synthDur + jc.landCushionSec) {
+          const lu = (elapsed - synthDur) / jc.landCushionSec;
+          catchLandFlex = Math.sin(lu * Math.PI) * 0.65;
+        } else {
+          catchStartRef.current = null;
+        }
       }
     }
 
@@ -201,10 +225,11 @@ export function FreyaModel({
     WET_SHAKE_OUT.active = wsActive; WET_SHAKE_OUT.env = wsEnv; WET_SHAKE_OUT.phase = wsPhase;
     const dragSoap = isBath && soapDragRef?.current?.active ? soapDragRef.current : null;
     if (dragSoap) { const r = state.gl.domElement.getBoundingClientRect(); LOOK_SRC.x = ((dragSoap.clientX - r.left) / r.width) * 2 - 1; LOOK_SRC.y = -((dragSoap.clientY - r.top) / r.height) * 2 + 1; }
-    else if ((hovering || hoveringAbove) && foodPointerRef) { LOOK_SRC.x = foodPointerRef.current.x; LOOK_SRC.y = Math.min(1, foodPointerRef.current.y + (hoveringAbove ? jc.crouchLookUpYOffset : 0)); }
+    else if ((hovering || hoveringAbove) && !isCatchPlaying && foodPointerRef) { LOOK_SRC.x = foodPointerRef.current.x; LOOK_SRC.y = Math.min(1, foodPointerRef.current.y + (hoveringAbove ? (hasJumpReadyClip ? jc.crouchLookUpClipYOffset : jc.crouchLookUpYOffset) : 0)); }
+    else if (isCatchPlaying) { LOOK_SRC.x = 0; LOOK_SRC.y = 0; }
     else { LOOK_SRC.x = state.pointer.x; LOOK_SRC.y = state.pointer.y; }
     const activeModel = customAsset?.scene ?? templateRef.current;
-    if (usingMixer && customAsset && activeModel) pawGuardRef.current.update(activeModel, nodes, solver.isTransitioningOrBlending(), !phys.held && !phys.dropping && leapY <= 0.005 && phys.baseY === 0 && phys.y <= 0.002, baseS, phys.baseY, dt);
+    if (usingMixer && customAsset && activeModel) pawGuardRef.current.update(activeModel, nodes, solver.isTransitioningOrBlending(), !phys.held && !phys.dropping && !solver.isAirborneOrCatching() && leapY <= 0.005 && phys.baseY === 0 && phys.y <= 0.002, baseS, phys.baseY, dt);
     if (mouthScreenPosRef || mouthWorldPosRef) {
       if (nodes.Jaw) {
         nodes.Jaw.getWorldPosition(MOUTH_W);
@@ -229,7 +254,7 @@ export function FreyaModel({
       camera: state.camera, freyaRoot: activeModel,
       nodes, rest: restRef.current, usingMixer, po: solver.getPosture(), m, mo, feed, t, dt, isSleeping: poseSleeping,
       held: phys.held, dangleWeight: phys.dangleWeight, squirming: !poseSleeping && toiletPhase === 'idle' && needsRef.current.bladder < BATHROOM_CONFIG.pottySquirm.bladderThreshold,
-      hovering: hovering || hoveringAbove, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landFlex: phys.landFlex,
+      hovering: (hovering || hoveringAbove) && !isCatchPlaying, energy: needsRef.current.energy, happiness: needsRef.current.happiness, landFlex: phys.landFlex,
       scrubWig, scrubActive: (scrubWiggleRef?.current ?? 0) > 0.1,
       isBeingSoaped: Boolean(isBath && isBeingSoapedRef?.current), isShowering: Boolean(isBath && isSprayingRef?.current),
       wetShake: WET_SHAKE_OUT, cmdWagActive: t < cmdWagUntilRef.current,

@@ -131,7 +131,7 @@ export const FEEDING_CONFIG = {
     maxAboveMouthRatio: 0.42
   },
 
-  /** Excited crouch anticipation & smooth parabolic mid-air treat catch constants. */
+  /** Excited crouch anticipation & mid-air treat catch synced to Blender `JumpReady` / `JumpCatch` clips. */
   jumpCatch: {
     crouchBlendSpeed: 10,
     crouchBodyDropY: -0.055,
@@ -144,14 +144,18 @@ export const FEEDING_CONFIG = {
     crouchTailWagSpeed: 22,
     crouchTailWagAmp: 0.78,
     crouchLookUpYOffset: 0.55,
-    foodFallSec: 0.30,
-    jumpDurationSec: 0.60,
-    catchApexAtU: 0.50,
+    crouchLookUpClipYOffset: 0.24,
+    /** Synced to exported `JumpCatch` apex (`peak t = 0.542s`, `MouthOpen = 0.980`, `dur = 1.375s`). */
+    foodFallSec: 0.54,
+    jumpDurationSec: 1.375,
+    syntheticJumpDurationSec: 0.60,
+    catchApexAtU: 0.394,
     jumpPeakY: 0.56,
-    catchInterceptAboveMouthRatio: 0.14,
+    /** Food aims right into Freya's live rising `mouthWorldPosRef` / `mouthScreenPosRef`. */
+    catchInterceptAboveMouthRatio: 0.02,
     landCushionSec: 0.24,
-    catchSoundAtMs: 280,
-    chewStartAfterCatchMs: 560
+    catchSoundAtMs: 520,
+    chewStartAfterCatchMs: 1260
   },
 
   /** Fallback drop zone used only before the 3D mouth coordinate finishes projecting. */

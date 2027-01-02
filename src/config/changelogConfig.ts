@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.57.0';
+export const APP_VERSION = '0.58.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.58.0',
+    date: 'Jan 2, 2027',
+    title: 'Real Jump-Catch Animation',
+    highlights: [
+      'Real Jump-Catch Animation: Freya now leans forward ready to pounce, leaps athletically to catch treats mid-air, and lands softly!',
+      'Authored looping JumpReady (coiled forward crouch, flat paws, eager upward head/eyes, fast tail wag) and one-shot JumpCatch (takeoff push, diagonal stretch, apex MouthOpen snap, front-first absorbed landing & rebound) NLA clips in Blender',
+      'Exported public/models/freya.glb (783.1 KB <= 1.5 MB) with all 14 verified animation clips, MouthOpen shape key, and zero floor clipping across every frame',
+      'Wired JumpReady (routing Sit/Lay smoothly via SitToStand/LayToStand) and JumpCatch (disabling the synthetic vertical lift, syncing falling 3D food to the live rising mouth apex, and transitioning straight into grounded Stand chew → gulp crumbs)'
+    ]
+  },
   {
     version: '0.57.0',
     date: 'Jan 2, 2027',

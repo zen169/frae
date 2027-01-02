@@ -47,7 +47,7 @@ export type FreyaTransitionKey =
   | 'sitToLay'
   | 'layToSit';
 
-export type FreyaClipKey = FreyaPose | FreyaTransitionKey | 'eat' | 'happy';
+export type FreyaClipKey = FreyaPose | FreyaTransitionKey | 'eat' | 'happy' | 'jumpReady' | 'jumpCatch';
 
 /**
  * Easy-to-edit pose state machine timings, Chat Bubble pose commands, transition easing speeds,
@@ -128,7 +128,9 @@ export const FREYA_POSES_CONFIG = {
     sitToLay: ['sittolay', 'sit_to_lay'],
     layToSit: ['laytosit', 'lay_to_sit'],
     eat: ['eat', 'eating', 'chomp'],
-    happy: ['happy', 'joy', 'excited']
+    happy: ['happy', 'joy', 'excited'],
+    jumpReady: ['jumpready', 'jump_ready'],
+    jumpCatch: ['jumpcatch', 'jump_catch']
   } as Record<FreyaClipKey, readonly string[]>,
 
   /** Articulated quadruped joint angles (radians & meters; paws rest flush on y = 0). */
