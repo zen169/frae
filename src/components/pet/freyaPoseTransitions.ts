@@ -3,17 +3,33 @@ import { FREYA_POSES_CONFIG, type FreyaClipKey, type FreyaTransitionKey } from '
 import type { FreyaNodeName, FreyaPose } from '../../types/game';
 import type { FreyaNodeMap } from '../../utils/loadCustomGlb';
 
-export const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep'];
-export const TRANSITION_KEYS: readonly FreyaTransitionKey[] = ['standToSit', 'sitToStand', 'standToLay', 'layToStand', 'sitToLay', 'layToSit'];
+export const POSE_KEYS: readonly FreyaPose[] = ['stand', 'sit', 'lay', 'sleep', 'sleepBelly'];
+export const TRANSITION_KEYS: readonly FreyaTransitionKey[] = [
+  'standToSit', 'sitToStand', 'standToLay', 'layToStand', 'sitToLay', 'layToSit', 'layToSleepBelly', 'sleepBellyToLay'
+];
 export const ALL_CLIP_KEYS: readonly FreyaClipKey[] = [...POSE_KEYS, ...TRANSITION_KEYS, 'eat', 'happy', 'jumpReady', 'standToJumpReady', 'jumpCatch'];
 
-/** Route Stand/Sit/Lay changes (and Sleep <-> Stand/Sit via Lay) through real one-shot transition clips. */
+/** Route pose changes (including Stand/Sit <-> SleepBelly via Lay) through real one-shot transition clips. */
 const TRANSITION_TABLE: Partial<Record<FreyaPose, Partial<Record<FreyaPose, FreyaTransitionKey>>>> = {
-  stand: { sit: 'standToSit', lay: 'standToLay', sleep: 'standToLay' },
-  sit: { stand: 'sitToStand', lay: 'sitToLay', sleep: 'sitToLay' },
-  lay: { stand: 'layToStand', sit: 'layToSit' },
-  sleep: { stand: 'layToStand', sit: 'layToSit' }
+  stand: { sit: 'standToSit', lay: 'standToLay', sleep: 'standToLay', sleepBelly: 'standToLay' },
+  sit: { stand: 'sitToStand', lay: 'sitToLay', sleep: 'sitToLay', sleepBelly: 'sitToLay' },
+  lay: { stand: 'layToStand', sit: 'layToSit', sleepBelly: 'layToSleepBelly' },
+  sleep: { stand: 'layToStand', sit: 'layToSit', sleepBelly: 'layToSleepBelly' },
+  sleepBelly: { stand: 'sleepBellyToLay', sit: 'sleepBellyToLay', lay: 'sleepBellyToLay', sleep: 'sleepBellyToLay' }
 };
+
+/** Exact resting pose reached at the end frame of a transition clip (used for multi-step chaining). */
+const TRANSITION_LAND_POSE: Record<FreyaTransitionKey, FreyaPose> = {
+  standToSit: 'sit', sitToStand: 'stand',
+  standToLay: 'lay', layToStand: 'stand',
+  sitToLay: 'lay', layToSit: 'sit',
+  layToSleepBelly: 'sleepBelly', sleepBellyToLay: 'lay'
+};
+
+export function randomSleepRollDelay(): number {
+  const { sleepBellyRollMinSec, sleepBellyRollMaxSec } = FREYA_POSES_CONFIG;
+  return sleepBellyRollMinSec + Math.random() * Math.max(0, sleepBellyRollMaxSec - sleepBellyRollMinSec);
+}
 
 export function randomIdleDelay(): number {
   const { idleSwitchMinSec, idleSwitchMaxSec } = FREYA_POSES_CONFIG;
@@ -56,6 +72,7 @@ export function startCrossfadeAction(prev: AnimationAction | null, next: Animati
 export interface TransitionPlan {
   action: AnimationAction;
   fromPose: FreyaPose;
+  landPose: FreyaPose;
   duration: number;
   startTime: number;
   fadeSec: number;
@@ -70,6 +87,7 @@ export function planTransition(
   activeClipPose: FreyaPose | null,
   pendingTargetPose: FreyaPose | null,
   transitionFromPose: FreyaPose | null,
+  transitionLandPose: FreyaPose | null,
   transitionTotalSec: number,
   prevPose: FreyaPose,
   nextPose: FreyaPose
@@ -78,16 +96,18 @@ export function planTransition(
   const rawTime = activeAction ? activeAction.time : 0;
   const midProgress = pendingTargetPose !== null && transitionTotalSec > 0 ? MathUtils.clamp(rawTime / transitionTotalSec, 0, 1) : 0;
   const isReversal = pendingTargetPose !== null && transitionFromPose === nextPose;
-  const fromPose = pendingTargetPose !== null ? (midProgress > 0.5 ? pendingTargetPose : (transitionFromPose ?? prevPose)) : (activeClipPose ?? prevPose);
-  const key = getTransitionClipKey(isReversal ? pendingTargetPose! : fromPose, nextPose);
+  const fromPose = pendingTargetPose !== null ? (midProgress > 0.5 ? (transitionLandPose ?? pendingTargetPose) : (transitionFromPose ?? prevPose)) : (activeClipPose ?? prevPose);
+  const reverseFrom = transitionLandPose ?? pendingTargetPose!;
+  const key = getTransitionClipKey(isReversal ? reverseFrom : fromPose, nextPose);
   const action = key ? actions[key] : undefined;
-  if (!action) return null;
+  if (!action || !key) return null;
   const duration = action.getClip().duration;
   const startTime = isReversal ? MathUtils.clamp((1 - midProgress) * duration, 0, Math.max(0, duration - cfg.transitionExitFadeSec)) : 0;
   const fadeSec = pendingTargetPose !== null ? cfg.interruptFadeSec : cfg.transitionEntryFadeSec;
   return {
     action,
     fromPose,
+    landPose: TRANSITION_LAND_POSE[key],
     duration,
     startTime,
     fadeSec,

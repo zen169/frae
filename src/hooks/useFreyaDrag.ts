@@ -5,6 +5,7 @@ import { BATHROOM_CONFIG } from '../config/bathroomConfig';
 import { PET_LAYOUT_CONFIG } from '../config/petLayoutConfig';
 import { WARDROBE_CONFIG } from '../config/wardrobeConfig';
 import type { ActiveRoom, FreyaNodeName, ToiletPhase, TouchPart } from '../types/game';
+import { triggerBedBounce, type BedBounceState } from '../utils/bedBounce';
 import { detectPropDropAction, resolveLocPose, resolveRoomLoc, type DropTarget, type RoomLoc } from '../utils/freyaDropTargets';
 import { createLandingCushionState, stepLandingCushion, triggerLandingCushion } from '../utils/freyaLandingAnim';
 import { resolveFreyaHitPart } from '../utils/freyaLookAt';
@@ -17,6 +18,7 @@ interface PressState {
 interface UseFreyaDragParams {
   activeRoom: ActiveRoom; isOnBed: boolean; isSleeping: boolean; isWardrobe: boolean; isBath: boolean; toiletPhase: ToiletPhase;
   isDraggingPetRef: React.MutableRefObject<boolean>; isPickedUpRef: React.MutableRefObject<boolean>;
+  bedBounceRef?: React.MutableRefObject<BedBounceState>;
   rootRef?: React.MutableRefObject<Object3D | null>; soundMuted: boolean;
   onSetOnBed: (onBed: boolean) => void; onDropBathroomTub: () => void; onDropBathroomBooth: () => void; onDropBedroomCabinet: () => void;
   onPickupStart?: () => void; onDropLanding?: (onBedDrop: boolean) => void;
@@ -24,7 +26,7 @@ interface UseFreyaDragParams {
 }
 
 const Z_PLANE = new Plane(new Vector3(0, 0, 1), 0), RAY = new Raycaster(), NDC = new Vector2(), HIT = new Vector3();
-const STEP_OUT = { held: false, dropping: false, dangleWeight: 0, x: 0, y: 0, z: 0, baseY: 0, yaw: 0, tiltZ: 0, landFlex: { neck: 0, head: 0, tail: 0 } };
+const STEP_OUT = { held: false, dropping: false, onBed: false, dangleWeight: 0, x: 0, y: 0, z: 0, baseY: 0, yaw: 0, tiltZ: 0, landFlex: { neck: 0, head: 0, tail: 0 } };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -41,7 +43,7 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
   const dropTargetRef = useRef<DropTarget | null>(null), grabOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
   const liftElapsedRef = useRef(0), smoothTiltRef = useRef(0), dropVelRef = useRef(0), isDroppingRef = useRef(false);
   const maxDropHeightRef = useRef(0), landRef = useRef(createLandingCushionState());
-  const prevWardrobeRef = useRef(isWardrobe), spinYawRef = useRef(0), spinVelRef = useRef(0);
+  const prevWardrobeRef = useRef(isWardrobe), prevSleepingRef = useRef(isSleeping), spinYawRef = useRef(0), spinVelRef = useRef(0);
 
   useEffect(() => { if (isOnBed || isWardrobe || isBath || toiletPhase !== 'idle') freeFloorXRef.current = null; }, [isOnBed, isWardrobe, isBath, toiletPhase]);
 
@@ -92,6 +94,7 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
         else { if (L.isOnBed) { prevLocRef.current = 'floor'; L.onSetOnBed(false); } freeFloorXRef.current = posXRef.current; }
         L.onDropLanding?.(action === 'bed');
         if (posYRef.current > 0.005) { isDroppingRef.current = true; dropTargetRef.current = null; dropVelRef.current = 0; maxDropHeightRef.current = Math.max(maxDropHeightRef.current, posYRef.current); }
+        else if (action === 'bed' && L.bedBounceRef) { triggerBedBounce(L.bedBounceRef.current, PET_LAYOUT_CONFIG.bedroomProps.bedBounce.minFallHeight); }
       } else { onTap(p.part, p.pawName, p.curX, p.curY); }
     };
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
@@ -133,6 +136,10 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
     }
 
     const onBedTarget = L.activeRoom === 'bedroom' && L.isOnBed && !L.isWardrobe;
+    if (!prevSleepingRef.current && L.isSleeping && onBedTarget && !isDroppingRef.current && L.bedBounceRef) {
+      triggerBedBounce(L.bedBounceRef.current, PET_LAYOUT_CONFIG.bedroomProps.bedBounce.sleepFlopHeight);
+    }
+    prevSleepingRef.current = L.isSleeping;
     const baseY = dropTargetRef.current ? dropTargetRef.current.y : onBedTarget ? bed.restY + (L.isSleeping ? bed.sleepYOffset : 0) : 0;
     const moveK = 1 - Math.exp(-PET_LAYOUT_CONFIG.bedroomProps.moveLerp * dt);
     let targetTilt = 0;
@@ -158,6 +165,7 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
       if (posYRef.current <= baseY) {
         const fallHeight = Math.max(0, maxDropHeightRef.current);
         posYRef.current = baseY; isDroppingRef.current = false; dropTargetRef.current = null; dropVelRef.current = 0; maxDropHeightRef.current = 0;
+        if (onBedTarget && L.bedBounceRef) triggerBedBounce(L.bedBounceRef.current, fallHeight);
         triggerLandingCushion(landRef.current, fallHeight); playSound('land', L.soundMuted);
       }
     } else {
@@ -171,7 +179,7 @@ export function useFreyaDrag(props: UseFreyaDragParams) {
 
     smoothTiltRef.current += (targetTilt - smoothTiltRef.current) * (1 - Math.exp(-(held ? 12 : 18) * dt));
     const dangleWeight = held || isDroppingRef.current ? clamp((Math.max(0, posYRef.current - baseY) - pk.dangleStartY) / pk.dangleSpanY, 0, 1) : 0;
-    STEP_OUT.held = held; STEP_OUT.dropping = isDroppingRef.current; STEP_OUT.dangleWeight = dangleWeight; STEP_OUT.x = posXRef.current; STEP_OUT.y = posYRef.current; STEP_OUT.z = posZRef.current; STEP_OUT.baseY = baseY; STEP_OUT.yaw = yawRef.current; STEP_OUT.tiltZ = smoothTiltRef.current * dangleWeight; STEP_OUT.landFlex = stepLandingCushion(landRef.current, dt);
+    STEP_OUT.held = held; STEP_OUT.dropping = isDroppingRef.current; STEP_OUT.onBed = onBedTarget; STEP_OUT.dangleWeight = dangleWeight; STEP_OUT.x = posXRef.current; STEP_OUT.y = posYRef.current; STEP_OUT.z = posZRef.current; STEP_OUT.baseY = baseY; STEP_OUT.yaw = yawRef.current; STEP_OUT.tiltZ = smoothTiltRef.current * dangleWeight; STEP_OUT.landFlex = stepLandingCushion(landRef.current, dt);
     return STEP_OUT;
   };
 

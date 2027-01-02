@@ -7,13 +7,15 @@ import { playSound } from '../utils/sound';
 interface UsePoseCommandsParams {
   soundMuted: boolean;
   showToast: (text: string) => void;
-  spawnParticles: (icons: string[], color: string, count: number) => void;
+  spawnParticles: (icons: string[], color: string, count: number, clientX?: number, clientY?: number) => void;
+  headScreenPosRef?: React.MutableRefObject<{ x: number; y: number; valid: boolean }>;
+  frameRef?: React.RefObject<HTMLDivElement>;
 }
 
 /**
  * Manages Chat Bubble `commandedPose` state and the celebratory `Happy / Spin` trick trigger.
  */
-export function usePoseCommands({ soundMuted, showToast, spawnParticles }: UsePoseCommandsParams) {
+export function usePoseCommands({ soundMuted, showToast, spawnParticles, headScreenPosRef, frameRef }: UsePoseCommandsParams) {
   const [commandedPose, setCommandedPose] = useState<FreyaPose | null>(null);
   const [spinTrigger, setSpinTrigger] = useState(0);
   const wagTimerRef = useRef<number | null>(null);
@@ -48,10 +50,13 @@ export function usePoseCommands({ soundMuted, showToast, spawnParticles }: UsePo
     playSound(cmd === 'sleep' ? 'affection' : 'bark', soundMuted);
     if (cmd !== 'sleep') scheduleWag(soundMuted, 190);
     if (cmd === 'sleep') {
-      spawnParticles([GAME_ICONS.sleepZzz], '#B7A9F0', 1);
+      const hp = headScreenPosRef?.current, rect = frameRef?.current?.getBoundingClientRect();
+      const cx = hp?.valid && rect ? rect.left + hp.x * rect.width : undefined;
+      const cy = hp?.valid && rect ? rect.top + hp.y * rect.height : undefined;
+      spawnParticles([GAME_ICONS.sleepZzz], '#B7A9F0', 1, cx, cy);
     }
     showToast(meta?.toast ?? `Freya: ${cmd}`);
-  }, [scheduleWag, showToast, soundMuted, spawnParticles]);
+  }, [frameRef, headScreenPosRef, scheduleWag, showToast, soundMuted, spawnParticles]);
 
   const clearSleepCommand = useCallback(() => {
     setCommandedPose((prev) => (prev === 'sleep' ? null : prev));

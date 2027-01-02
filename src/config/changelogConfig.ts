@@ -12,7 +12,7 @@ export interface ChangelogEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '0.59.2';
+export const APP_VERSION = '0.60.0';
 export const LAST_SEEN_VERSION_KEY = 'frae_last_seen_version';
 
 /**
@@ -23,6 +23,17 @@ const FIRST_RUN_AFTER_VERSION = '0.23.0';
 
 /** Ordered newest first. */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    version: '0.60.0',
+    date: 'Jan 2, 2027',
+    title: 'Fluffy Bed Bounce & Belly-Up Sleep',
+    highlights: [
+      'Fluffy Bed Bounce & Belly-Up Sleep: The bed softly bounces when Freya lands on it, and she now rolls smoothly into a cozy belly-up sleeping pose!',
+      'Added zero-GC damped-spring bed squash-and-rebound (scaleY ~0.80 → 1.06 → 0.98 → 1.0 w/ subtle XZ puff scaled by drop height) synced directly with Freya on both built-in Bed3D and custom .glb beds',
+      'Grounded both Sleep (head, chin, flat paws & fluffy tail flush on floor) and SleepBelly (whole back, head & tail flush on floor, smooth un-crinkled ears, curled bunny paws, splayed back legs) plus floor-cleared LayToSleepBelly & SleepBellyToLay transitions (18 clips, 841.2 KB <= 1.5 MB)',
+      'Added 50/50 belly-up sleep selection, 45–90s nap roll-overs, random cozy dream twitching (ears, paws, tail tip & nose sniff), and Zzz particles rising directly from Freya’s head'
+    ]
+  },
   {
     version: '0.59.2',
     date: 'Jan 2, 2027',

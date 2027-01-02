@@ -58,7 +58,7 @@ export function App() {
   const { state, displayNeeds, displayStreak, syncStatus, xpProgress } = gs;
   const frameRef = useRef<HTMLDivElement>(null), levelBadgeRef = useRef<HTMLButtonElement>(null), fx = useRoomEffects(frameRef);
   const lastSeenAffectionRef = useRef<string | null>(state.lastAffection?.id ?? null);
-  const isFoodHoveringRef = useRef(false), isFoodAboveRef = useRef(false), foodPointerRef = useRef({ x: 0, y: 0 }), mouthScreenPosRef = useRef({ x: 0.5, y: 0.44, valid: false });
+  const isFoodHoveringRef = useRef(false), isFoodAboveRef = useRef(false), foodPointerRef = useRef({ x: 0, y: 0 }), mouthScreenPosRef = useRef({ x: 0.5, y: 0.44, valid: false }), headScreenPosRef = useRef({ x: 0.5, y: 0.42, valid: false });
   const dragVisualRef = useRef(createFoodDragVisualRef()), traySlotsRef = useRef<Map<string, KitchenPlateSlotRef>>(new Map());
   const roomWhipRef = useRef<RoomWhipState>({ phase: 'idle', dir: 1, elapsedMs: 0 });
 
@@ -80,7 +80,7 @@ export function App() {
     activePlayer, syncedSession: state.activeMultiplayer, soundMuted: state.soundMuted,
     onPatchMultiplayer: gs.patchMultiplayer, onFinishArcadeReward: actions.handleArcadeReward, onShowToast: fx.showToast
   });
-  const poseCmd = usePoseCommands({ soundMuted: state.soundMuted, showToast: fx.showToast, spawnParticles: fx.spawnParticles });
+  const poseCmd = usePoseCommands({ soundMuted: state.soundMuted, showToast: fx.showToast, spawnParticles: fx.spawnParticles, headScreenPosRef, frameRef });
   const bath = useBathSession({ soundMuted: state.soundMuted, setUiMode, onFinishBath: actions.handleCompleteBath });
   const toilet = useToiletSequence({ activeRoom, soundMuted: state.soundMuted, onComplete: actions.handleCompleteToiletBooth });
   useEffect(() => { if (uiMode !== 'bath') bath.resetBathState(); }, [uiMode, bath.resetBathState]);
@@ -89,7 +89,12 @@ export function App() {
   useEffect(() => {
     const showSleepZzz = (state.isSleeping && visualRoom === 'bedroom') || (!state.isSleeping && poseCmd.commandedPose === 'sleep');
     if (!showSleepZzz || !activePlayer) return;
-    const id = window.setInterval(() => fx.spawnParticles([GAME_ICONS.sleepZzz], '#B7A9F0', 1), 1900);
+    const id = window.setInterval(() => {
+      const hp = headScreenPosRef.current, rect = frameRef.current?.getBoundingClientRect();
+      const cx = hp.valid && rect ? rect.left + hp.x * rect.width : undefined;
+      const cy = hp.valid && rect ? rect.top + hp.y * rect.height : undefined;
+      fx.spawnParticles([GAME_ICONS.sleepZzz], '#B7A9F0', 1, cx, cy);
+    }, 1900);
     return () => window.clearInterval(id);
   }, [activePlayer, poseCmd.commandedPose, state.isSleeping, visualRoom, fx.spawnParticles]);
   useEffect(() => {
@@ -155,7 +160,7 @@ export function App() {
           bathState={{ sessionEpoch: bath.sessionEpoch, hasToRinse: bath.hasToRinse, dropSplashTrigger: bath.dropSplashTrigger, wetShakeTrigger: bath.wetShakeTrigger, soapDragRef: bath.soapDragRef, showerXLocalRef: bath.showerXLocalRef, isSprayingRef: bath.isSprayingRef, isBeingSoapedRef: bath.isBeingSoapedRef, isDraggingBathControlRef: bath.isDraggingBathControlRef, scrubWiggleRef: bath.scrubWiggleRef, dirtFadeRef: bath.dirtFadeRef, scrubbedCountRef: bath.scrubbedCountRef, rinsedFoamRef: bath.rinsedFoamRef, onHasToRinseChange: bath.setHasToRinse, onCompleteRinse: bath.completeBathRinse }}
           toiletPhase={toilet.toiletPhase} activeDecorSlot={decorSlot} isOnBed={isOnBed} needs={displayNeeds}
           equippedWardrobe={effectiveWardrobe} equippedDecorByRoom={effectiveDecorByRoom} isFoodHoveringRef={isFoodHoveringRef} isFoodAboveRef={isFoodAboveRef}
-          foodPointerRef={foodPointerRef} mouthScreenPosRef={mouthScreenPosRef} dragVisualRef={dragVisualRef} traySlotsRef={traySlotsRef} trayVersion={trayVersion} showKitchenPlates={!isModeOverlay && !anyModal} draggedFood={draggedFood} feedingEvent={feedingEvent} happyPulseId={happyPulseId} commandedPose={poseCmd.commandedPose} spinTrigger={poseCmd.spinTrigger} soundMuted={state.soundMuted} isPlayingMusic={Boolean(spotifyParsed) || !state.bgmMuted} isSpotifyActive={Boolean(spotifyParsed)}
+          foodPointerRef={foodPointerRef} mouthScreenPosRef={mouthScreenPosRef} headScreenPosRef={headScreenPosRef} dragVisualRef={dragVisualRef} traySlotsRef={traySlotsRef} trayVersion={trayVersion} showKitchenPlates={!isModeOverlay && !anyModal} draggedFood={draggedFood} feedingEvent={feedingEvent} happyPulseId={happyPulseId} commandedPose={poseCmd.commandedPose} spinTrigger={poseCmd.spinTrigger} soundMuted={state.soundMuted} isPlayingMusic={Boolean(spotifyParsed) || !state.bgmMuted} isSpotifyActive={Boolean(spotifyParsed)}
           onSelectDecorSlot={handleSelectDecorSlot} onClickHouseRadio={handleOpenRadio} onClickKitchenFridge={handleOpenFoodStore} onClickBathroomTub={handleClickBathroomTub} onClickBathroomBooth={() => { if (state.isSleeping) { fx.showToast('Freya is sleeping in the Bedroom'); return; } poseCmd.clearPoseCommand(); toilet.startToiletSequence(); }}
           onSetOnBed={handleSetOnBed} onClickBedroomBed={handleClickBedroomBed} onClickBedroomLamp={handleToggleLamp}
           onClickBedroomCabinet={handleOpenWardrobe} onClearPoseCommand={poseCmd.clearPoseCommand} onCustomModelStatus={noopModelStatus}

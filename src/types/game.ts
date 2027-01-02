@@ -33,7 +33,7 @@ export type {
 export type TouchPart = 'head' | 'nose' | 'body' | 'paw';
 
 /** Active high-level body pose for Freya (AnimationMixer clip or procedural blend). */
-export type FreyaPose = 'stand' | 'sit' | 'lay' | 'sleep';
+export type FreyaPose = 'stand' | 'sit' | 'lay' | 'sleep' | 'sleepBelly';
 
 /** Interactive pose command triggered from the Chat Bubble pose menu. */
 export type PoseCommand = FreyaPose | 'happy' | 'auto';

@@ -4,6 +4,7 @@ import { AdditiveBlending, CanvasTexture, SRGBColorSpace, type Group } from 'thr
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import { WARDROBE_CONFIG } from '../../config/wardrobeConfig';
 import type { FurnitureItemDef } from '../../utils/catalogLoaders';
+import { stepBedBounce, type BedBounceState } from '../../utils/bedBounce';
 import { OptionalGlbSlot } from './OptionalGlbSlot';
 import { SmoothHoverGroup } from './SmoothHoverGroup';
 
@@ -39,6 +40,7 @@ interface BedroomProps3DProps {
   cabinetDecor?: FurnitureItemDef | null;
   lampDecor?: FurnitureItemDef | null;
   bedDecor?: FurnitureItemDef | null;
+  bedBounceRef?: React.MutableRefObject<BedBounceState>;
   onClickBed: () => void;
   onClickLamp: () => void;
   onClickCabinet: () => void;
@@ -169,10 +171,20 @@ function Lamp3D({ isSleeping, interactive, decor, onClick }: {
   );
 }
 
-function Bed3D({ decor, interactive, onClick }: { decor?: FurnitureItemDef | null; interactive: boolean; onClick: () => void }) {
+function Bed3D({ decor, interactive, bedBounceRef, onClick }: {
+  decor?: FurnitureItemDef | null; interactive: boolean; bedBounceRef?: React.MutableRefObject<BedBounceState>; onClick: () => void;
+}) {
+  const bounceGroupRef = useRef<Group>(null);
   const rimCol = decor?.color ?? '#9B89C7';
   const cushionCol = decor?.accentColor ?? '#EFE9FC';
   const pillowCol = decor?.trimColor ?? '#F4A9B8';
+
+  useFrame((state) => {
+    const g = bounceGroupRef.current;
+    if (!g || !bedBounceRef) return;
+    const b = stepBedBounce(bedBounceRef.current, state.clock.elapsedTime);
+    if (g.scale.y !== b.scaleY || g.scale.x !== b.scaleXZ) g.scale.set(b.scaleXZ, b.scaleY, b.scaleXZ);
+  });
 
   const builtInBed = (
     <>
@@ -193,20 +205,22 @@ function Bed3D({ decor, interactive, onClick }: { decor?: FurnitureItemDef | nul
 
   return (
     <SmoothHoverGroup name="Bed3D" position={PET_LAYOUT_CONFIG.bedroomProps.bed.position} baseScale={[1.05, 1.0, 0.95]} interactive={interactive} onClick={onClick}>
-      <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomBed" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInBed} />
+      <group ref={bounceGroupRef}>
+        <OptionalGlbSlot glbPath={decor?.glbPath} label="CustomBed" scale={decor?.glbScale} offset={decor?.glbOffset} rotationY={decor?.glbRotationY} fallback={builtInBed} />
+      </group>
     </SmoothHoverGroup>
   );
 }
 
 /** Interactive Bedroom 3D furniture: Cabinet3D, Bed3D, Lamp3D (JSON-driven + optional `.glb`). */
 export function BedroomProps3D({
-  isSleeping, isWardrobe, isDecorate, cabinetDecor, lampDecor, bedDecor, onClickBed, onClickLamp, onClickCabinet
+  isSleeping, isWardrobe, isDecorate, cabinetDecor, lampDecor, bedDecor, bedBounceRef, onClickBed, onClickLamp, onClickCabinet
 }: BedroomProps3DProps) {
   const interactive = !isWardrobe && !isDecorate;
   return (
     <>
       <Cabinet3D isSleeping={isSleeping} isWardrobe={isWardrobe} interactive={interactive} decor={cabinetDecor} onClick={onClickCabinet} />
-      <Bed3D decor={bedDecor} interactive={interactive} onClick={onClickBed} />
+      <Bed3D decor={bedDecor} interactive={interactive} bedBounceRef={bedBounceRef} onClick={onClickBed} />
       <Lamp3D isSleeping={isSleeping} interactive={interactive} decor={lampDecor} onClick={onClickLamp} />
     </>
   );

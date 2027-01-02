@@ -105,6 +105,17 @@ export const PET_LAYOUT_CONFIG = {
   bedroomProps: {
     cabinet: { position: [-0.92, 0, -1.68] as [number, number, number], width: 1.42, height: 2.82, depth: 0.62 },
     bed: { position: [0.46, 0, -1.18] as [number, number, number], restY: 0.19, dropRadiusX: 0.4, dropRadiusZ: 0.48, facingYaw: -0.22, sleepYOffset: -0.075 },
+    bedBounce: {
+      cushionHeight: 0.19,
+      stiffness: 195,
+      damping: 9.2,
+      maxDip: 0.2,
+      maxDipCap: 0.24,
+      refFallHeight: 1.3,
+      minFallHeight: 0.2,
+      sleepFlopHeight: 0.28,
+      xzPuffFactor: 0.75
+    },
     lamp: { position: [1.14, 0, -1.36] as [number, number, number] },
     bedCamera: { position: [0.68, 1.24, 3.68] as [number, number, number], lookAt: [0.68, 0.72, -1.2] as [number, number, number], damping: 5.8 },
     moveLerp: 6.5

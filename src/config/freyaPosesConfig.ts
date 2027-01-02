@@ -6,6 +6,8 @@ export interface PosePostureOffsets {
   yOffset: number;
   /** Pitch on Body (radians; -X tilts chest UP for sitting, +X tips nose down). */
   bodyTiltX: number;
+  /** Roll on Body around spine axis (radians; `Math.PI` for belly-up sleep fallback). */
+  bodyRollZ: number;
   /** Neck pitch X relative to Body (radians). */
   neckTiltX: number;
   /** Head pitch X relative to Neck (radians). */
@@ -45,9 +47,15 @@ export type FreyaTransitionKey =
   | 'standToLay'
   | 'layToStand'
   | 'sitToLay'
-  | 'layToSit';
+  | 'layToSit'
+  | 'layToSleepBelly'
+  | 'sleepBellyToLay';
 
 export type FreyaClipKey = FreyaPose | FreyaTransitionKey | 'eat' | 'happy' | 'jumpReady' | 'standToJumpReady' | 'jumpCatch';
+
+export function isSleepPose(pose: FreyaPose): boolean {
+  return pose === 'sleep' || pose === 'sleepBelly';
+}
 
 /**
  * Easy-to-edit pose state machine timings, Chat Bubble pose commands, transition easing speeds,
@@ -86,6 +94,22 @@ export const FREYA_POSES_CONFIG = {
   idleSwitchMaxSec: 18,
   /** Poses eligible for random idle cycling. */
   idleAllowedPoses: ['stand', 'sit', 'lay'] as readonly FreyaPose[],
+  /** Probability of picking belly-up `sleepBelly` when Freya falls asleep. */
+  sleepBellyChance: 0.5,
+  /** Gentle roll-over interval during long naps to alternate `sleep` <-> `sleepBelly` (seconds). */
+  sleepBellyRollMinSec: 45,
+  sleepBellyRollMaxSec: 90,
+  /** Random cute dream-twitching timings & floor-safe amplitudes while asleep. */
+  sleepTwitch: {
+    minIntervalSec: 3.4,
+    maxIntervalSec: 7.4,
+    minDurationSec: 0.38,
+    maxDurationSec: 0.72,
+    earAmpRad: 0.22,
+    pawAmpRad: 0.24,
+    tailAmpRad: 0.26,
+    noseSqAmp: 0.14
+  },
 
   /** Happy / Spin celebratory trick timing & hop height. */
   spinDurationSec: 1.05,
@@ -126,12 +150,15 @@ export const FREYA_POSES_CONFIG = {
     sit: ['sit', 'sitting'],
     lay: ['lay', 'lie', 'laying', 'down'],
     sleep: ['sleep', 'sleeping', 'nap'],
+    sleepBelly: ['sleepbelly', 'sleep_belly', 'bellysleep', 'belly_sleep'],
     standToSit: ['standtosit', 'stand_to_sit'],
     sitToStand: ['sittostand', 'sit_to_stand'],
     standToLay: ['standtolay', 'stand_to_lay'],
     layToStand: ['laytostand', 'lay_to_stand'],
     sitToLay: ['sittolay', 'sit_to_lay'],
     layToSit: ['laytosit', 'lay_to_sit'],
+    layToSleepBelly: ['laytosleepbelly', 'lay_to_sleep_belly', 'sleeptosleepbelly', 'sleep_to_belly'],
+    sleepBellyToLay: ['sleepbellytolay', 'sleep_belly_to_lay', 'belly_to_lay'],
     eat: ['eat', 'eating', 'chomp'],
     happy: ['happy', 'joy', 'excited'],
     jumpReady: ['jumpready', 'jump_ready'],
@@ -142,32 +169,39 @@ export const FREYA_POSES_CONFIG = {
   /** Articulated quadruped joint angles (radians & meters; paws rest flush on y = 0). */
   postures: {
     stand: {
-      yOffset: 0, bodyTiltX: 0, neckTiltX: 0, headTiltX: 0, headRollZ: 0,
+      yOffset: 0, bodyTiltX: 0, bodyRollZ: 0, neckTiltX: 0, headTiltX: 0, headRollZ: 0,
       earDroop: 0, jawOpenAdd: 0, tailPitchX: 0,
       legFrontRotX: 0, pawFrontRotX: 0,
       legBackRotX: 0, pawBackRotX: 0,
       legBackSpreadZ: 0, legFrontSpreadZ: 0
     },
     sit: {
-      yOffset: -0.124, bodyTiltX: -0.58, neckTiltX: 0.52, headTiltX: 0.06, headRollZ: 0,
+      yOffset: -0.124, bodyTiltX: -0.58, bodyRollZ: 0, neckTiltX: 0.52, headTiltX: 0.06, headRollZ: 0,
       earDroop: 0.04, jawOpenAdd: 0.03, tailPitchX: 0.52,
       legFrontRotX: 0.58, pawFrontRotX: 0,
       legBackRotX: -0.47, pawBackRotX: -0.28,
       legBackSpreadZ: 0.18, legFrontSpreadZ: 0
     },
     lay: {
-      yOffset: -0.352, bodyTiltX: 0.03, neckTiltX: -0.06, headTiltX: 0.03, headRollZ: 0,
+      yOffset: -0.352, bodyTiltX: 0.03, bodyRollZ: 0, neckTiltX: -0.06, headTiltX: 0.03, headRollZ: 0,
       earDroop: 0.11, jawOpenAdd: -0.04, tailPitchX: -0.28,
       legFrontRotX: -1.46, pawFrontRotX: 0.02,
       legBackRotX: -1.62, pawBackRotX: 0.14,
       legBackSpreadZ: 0.24, legFrontSpreadZ: 0.06
     },
     sleep: {
-      yOffset: -0.362, bodyTiltX: 0.05, neckTiltX: 0.88, headTiltX: -0.44, headRollZ: 0.18,
+      yOffset: -0.362, bodyTiltX: 0.05, bodyRollZ: 0, neckTiltX: 0.88, headTiltX: -0.44, headRollZ: 0.18,
       earDroop: 0.22, jawOpenAdd: -0.12, tailPitchX: -0.46,
       legFrontRotX: -1.46, pawFrontRotX: 0.04,
       legBackRotX: -1.64, pawBackRotX: 0.16,
       legBackSpreadZ: 0.26, legFrontSpreadZ: 0.08
+    },
+    sleepBelly: {
+      yOffset: -0.362, bodyTiltX: 0, bodyRollZ: Math.PI, neckTiltX: -0.12, headTiltX: 0.08, headRollZ: 0.42,
+      earDroop: 0.12, jawOpenAdd: -0.12, tailPitchX: -0.24,
+      legFrontRotX: -0.82, pawFrontRotX: 1.05,
+      legBackRotX: -0.58, pawBackRotX: 0.62,
+      legBackSpreadZ: 0.48, legFrontSpreadZ: 0.2
     }
   } as Record<FreyaPose, PosePostureOffsets>
 } as const;

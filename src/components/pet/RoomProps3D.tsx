@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { PET_LAYOUT_CONFIG } from '../../config/petLayoutConfig';
 import type { ActiveRoom, EquippedDecorByRoom, ToiletPhase } from '../../types/game';
+import type { BedBounceState } from '../../utils/bedBounce';
 import { getEquippedFurniture, getEquippedSurface } from '../../utils/catalogLoaders';
 import type { ManilaSkyState } from '../../utils/manilaSky';
 import { createBacksplashTexture } from '../../utils/roomTextures';
@@ -24,6 +25,7 @@ interface RoomProps3DProps {
   showerXLocalRef: React.MutableRefObject<number>;
   isSprayingRef: React.MutableRefObject<boolean>;
   isDraggingBathControlRef: React.MutableRefObject<boolean>;
+  bedBounceRef?: React.MutableRefObject<BedBounceState>;
   toiletPhase: ToiletPhase;
   equippedDecorByRoom: EquippedDecorByRoom;
   isPlayingMusic: boolean;
@@ -43,7 +45,7 @@ interface RoomProps3DProps {
  */
 export function RoomProps3D({
   activeRoom, isSleeping, sky, isWardrobe, isDecorate, isFoodStore, isBath, hasToRinse, soundMuted,
-  showerXLocalRef, isSprayingRef, isDraggingBathControlRef, toiletPhase, equippedDecorByRoom,
+  showerXLocalRef, isSprayingRef, isDraggingBathControlRef, bedBounceRef, toiletPhase, equippedDecorByRoom,
   isPlayingMusic, isSpotifyActive, onClickHouseRadio,
   onClickKitchenFridge, onClickBathroomTub, onClickBathroomBooth, onClickBedroomBed, onClickBedroomLamp, onClickBedroomCabinet
 }: RoomProps3DProps) {
@@ -178,6 +180,7 @@ export function RoomProps3D({
           cabinetDecor={cabinetDecor}
           lampDecor={lampDecor}
           bedDecor={bedDecor}
+          bedBounceRef={bedBounceRef}
           onClickBed={onClickBedroomBed}
           onClickLamp={onClickBedroomLamp}
           onClickCabinet={onClickBedroomCabinet}

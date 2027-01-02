@@ -19,15 +19,17 @@ export function useRoomEffects(frameRef: React.RefObject<HTMLDivElement>) {
   const spawnParticles = useCallback(
     (icons: string[], color: string, count: number, clientX?: number, clientY?: number) => {
       const rect = frameRef.current?.getBoundingClientRect();
-      const xPct = rect && clientX !== undefined ? Math.max(10, Math.min(90, ((clientX - rect.left) / rect.width) * 100)) : 50;
-      const yPct = rect && clientY !== undefined ? Math.max(18, Math.min(78, ((clientY - rect.top) / rect.height) * 100)) : 46;
+      const xPct = rect && clientX !== undefined ? Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100)) : 50;
+      const yPct = rect && clientY !== undefined ? Math.max(12, Math.min(82, ((clientY - rect.top) / rect.height) * 100)) : 46;
+      const jx = count === 1 && clientX !== undefined ? 4 : 16;
+      const jy = count === 1 && clientY !== undefined ? 3 : 8;
       const batch: ParticleItem[] = Array.from({ length: count }, (_, idx) => ({
         id: idRef.current++,
         iconPath: icons[idx % icons.length],
         color,
-        xPct: xPct + (Math.random() - 0.5) * 16,
-        yPct: yPct + (Math.random() - 0.5) * 8,
-        driftX: (Math.random() - 0.5) * 64,
+        xPct: xPct + (Math.random() - 0.5) * jx,
+        yPct: yPct + (Math.random() - 0.5) * jy,
+        driftX: count === 1 && clientX !== undefined ? 18 + Math.random() * 18 : (Math.random() - 0.5) * 64,
         sizePx: 22 + Math.round(Math.random() * 10),
         durationMs: 780 + Math.round(Math.random() * 280),
         delayMs: idx * 45
